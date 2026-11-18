@@ -100,24 +100,41 @@ describe('viewport filtering', () => {
 });
 
 describe('user location ordering', () => {
+  const referenceLocation = {longitude: -73.985, latitude: 40.726};
+
   it('uses the first user location as the reference and switches to distance', () => {
-    expect(
-      withUserLocation({sort: 'name'}, {longitude: -73.985, latitude: 40.726}),
-    ).toEqual({
+    expect(withUserLocation({sort: 'name'}, referenceLocation, 15)).toEqual({
       sort: 'distance',
-      referenceLocation: 'point(-73.985, 40.726)',
+      referenceLocation,
     });
   });
 
-  it('updates the reference without overriding a later sort selection', () => {
-    const input = withUserLocation(
-      {sort: 'recently-saved', referenceLocation: 'point(-73.985, 40.726)'},
-      {longitude: -73.98, latitude: 40.72},
-    );
+  it.each([
+    {longitude: -73.98499, accuracy: 2},
+    {longitude: -73.9845, accuracy: 100},
+  ])(
+    'keeps the reference when a reading is within the movement threshold',
+    ({longitude, accuracy}) => {
+      const current = {sort: 'distance', referenceLocation} as const;
 
-    expect(input).toEqual({
+      const next = withUserLocation(
+        current,
+        {longitude, latitude: referenceLocation.latitude},
+        accuracy,
+      );
+
+      expect(next).toBe(current);
+    },
+  );
+
+  it('updates the reference without overriding a later sort selection', () => {
+    const location = {longitude: -73.98, latitude: 40.72};
+
+    expect(
+      withUserLocation({sort: 'recently-saved', referenceLocation}, location, 15),
+    ).toEqual({
       sort: 'recently-saved',
-      referenceLocation: 'point(-73.98, 40.72)',
+      referenceLocation: location,
     });
   });
 });

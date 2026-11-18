@@ -1,6 +1,9 @@
 import type {PlaceSort} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {parseQuery, SearchError} from '@places/common/search';
+import {LngLat} from 'maplibre-gl';
+
+const minimumLocationChangeMeters = 25;
 
 export function parseSearch(search: string) {
   try {
@@ -23,16 +26,29 @@ export interface Bounds {
 
 export interface PlacesOrdering {
   sort: PlaceSort;
-  referenceLocation?: string;
+  referenceLocation?: Point;
 }
 
 export function withUserLocation(
   current: PlacesOrdering,
-  {longitude, latitude}: Point,
+  location: Point,
+  accuracy: number,
 ): PlacesOrdering {
+  const previous = current.referenceLocation;
+
+  if (previous) {
+    const distance = new LngLat(previous.longitude, previous.latitude).distanceTo(
+      new LngLat(location.longitude, location.latitude),
+    );
+
+    if (distance < Math.max(minimumLocationChangeMeters, accuracy)) {
+      return current;
+    }
+  }
+
   return {
-    sort: current.referenceLocation ? current.sort : 'distance',
-    referenceLocation: `point(${longitude}, ${latitude})`,
+    sort: previous ? current.sort : 'distance',
+    referenceLocation: location,
   };
 }
 
