@@ -2,7 +2,7 @@ import {z} from 'zod';
 
 import {namespace} from './namespace.ts';
 import {parseWeeklyHours, place, placeSource, placeTag} from './place.ts';
-import {instagramSource, instagramSourceData} from './source.ts';
+import {instagramSource, instagramSourceData, sourceType} from './source.ts';
 import {tag} from './tag.ts';
 import {publicUser} from './user.ts';
 
@@ -53,6 +53,7 @@ export const catalogNamespace = namespace.pick({
 export const catalogSource = instagramSource
   .pick({id: true, type: true, url: true, externalId: true, description: true})
   .extend({
+    type: sourceType,
     data: z
       .object({
         username: instagramSourceData.shape.username,
