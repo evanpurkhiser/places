@@ -31,13 +31,13 @@ it.skipIf(!testUrl)(
         migration.sql.some(statement => statement.includes('CREATE TABLE "place_saves"')),
       );
       expect(migrationIndex).toBeGreaterThan(0);
+      const setupStatements = migrations
+        .slice(0, migrationIndex)
+        .flatMap(migration => migration.sql);
 
       const connection = await db.$client.connect();
       try {
-        await runStatements(
-          connection,
-          migrations.slice(0, migrationIndex).flatMap(migration => migration.sql),
-        );
+        await runStatements(connection, setupStatements);
 
         const placeId = randomUUID();
         const userId = randomUUID();
