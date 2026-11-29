@@ -10,24 +10,30 @@ import type {TranscriptSegment} from './transcribing.ts';
 /**
  * An extracted frame with its timestamp relative to the source video.
  */
-export type VideoFrame = {url: string; timestampSeconds: number};
+export interface VideoFrame {
+  url: string;
+  timestampSeconds: number;
+}
 
 /**
  * Post identity and display metadata supplied by Instagram.
  */
-export type InstagramPostMetadata = {
+export interface InstagramPostMetadata {
   externalId: string;
   caption: string;
   username: string | null;
   postedAt: string | null;
   thumbnailUrl: string | null;
   location?: string | null;
-};
+}
 
 /**
  * A downloadable image or video in an Instagram post.
  */
-export type InstagramMediaSource = {kind: 'image' | 'video'; url: string};
+export interface InstagramMediaSource {
+  kind: 'image' | 'video';
+  url: string;
+}
 
 /**
  * Resolved post metadata and media URLs in their original order.
@@ -60,7 +66,11 @@ export type InstagramVideo = AsyncDisposable & {
 /**
  * An image held in memory in its original format.
  */
-export type InstagramImage = {id: string; kind: 'image'; image: string};
+export interface InstagramImage {
+  id: string;
+  kind: 'image';
+  image: string;
+}
 
 interface MediaDependencies {
   ffmpeg: FFmpeg;
