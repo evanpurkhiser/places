@@ -45,3 +45,22 @@ use `pnpm --filter @places/server users --config PATH COMMAND`.
 `rotate-token` prints the new bearer token once and replaces any previous token.
 Store it in the client's credential store or token file.
 Revoking a token preserves the user and existing attribution.
+
+## Web catalog sync
+
+Run Electric alongside Places
+and set `catalog.electricUrl` in the Places server config.
+Enable logical replication with `wal_level=logical`
+and give Electric a connection that can publish `places`, `tags`, `namespaces`,
+`place_tags`, `sources`, `place_sources`, `users`, and `place_saves`.
+Persist Electric's shape storage across restarts
+so browsers can resume their cursors.
+
+Keep Electric's HTTP service private.
+If it requires a secret, set `catalog.electricSecret` on the Places server.
+The web app uses a compact catalog snapshot when Electric
+or browser database storage is unavailable.
+
+Enable HTTP/2 on the browser-facing proxy for live catalog sync.
+For nginx, set `http2 on;` in the Places HTTPS server block.
+HTTP/2 lets the catalog feeds and API requests share a connection.
