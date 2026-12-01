@@ -62,14 +62,14 @@ the web build can be previewed with Vite.
 
 ## Map rendering
 
-Voyager provides a colorful street map; the style toggle selects Dark Matter.
+The app follows the system color scheme and uses CARTO Voyager in light mode
+and Dark Matter in dark mode.
 The basemaps require network access.
 MapLibre's worker is bundled by Vite.
 Viewport queries update on map load, resize, and movement ending.
 Pins and labels render in native symbol layers.
-Small black labels with white halos sit below pins and appear
-when space permits; collision detection reserves space for every pin
-before placing labels.
+Labels with contrasting halos sit below pins and appear when space permits;
+collision detection reserves space for every pin before placing labels.
 Canvas sprites preserve color emoji.
 The results list provides keyboard access to the same places,
 and the map ref supplies camera controls.

@@ -27,6 +27,10 @@ maplibregl.setWorkerUrl(workerUrl);
 
 const home = {longitude: -74.002, latitude: 40.726, zoom: 13.2};
 const locationOptions = {enableHighAccuracy: true};
+const mapThemes = {
+  light: {basemap: 'voyager', label: '#111111', halo: '#ffffff', selection: '#ffffff'},
+  dark: {basemap: 'dark-matter', label: '#ecedee', halo: '#17181a', selection: '#a7c49c'},
+};
 
 interface Props {
   places: Place[];
@@ -146,6 +150,8 @@ export function MapView({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const hoveredPlace = places.find(place => place.id === hoveredId);
   const hoverTags = getHoverTags(hoveredPlace?.tags);
+  const colorScheme = useColorScheme();
+  const theme = mapThemes[colorScheme];
   const data = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
@@ -158,14 +164,13 @@ export function MapView({
         properties: {
           id: place.id,
           name: place.name,
-          icon: pinImageId(placeEmoji(place.tags)),
+          icon: pinImageId(colorScheme, placeEmoji(place.tags)),
           selected: place.id === selected?.id,
         },
       })),
     }),
-    [places, selected?.id],
+    [colorScheme, places, selected?.id],
   );
-  const colorScheme = useColorScheme();
   const [error, setError] = useState('');
   const {
     locationError,
@@ -250,7 +255,7 @@ export function MapView({
         mapLib={maplibregl}
         initialViewState={home}
         style={{position: 'absolute', inset: 0}}
-        mapStyle={`https://basemaps.cartocdn.com/gl/${colorScheme === 'dark' ? 'dark-matter' : 'voyager'}-gl-style/style.json`}
+        mapStyle={`https://basemaps.cartocdn.com/gl/${theme.basemap}-gl-style/style.json`}
         attributionControl={{compact: true}}
         interactiveLayerIds={['place-icons', 'place-labels']}
         cursor={hoveredPlace ? 'pointer' : 'grab'}
@@ -317,8 +322,8 @@ export function MapView({
             type="symbol"
             layout={labelLayout}
             paint={{
-              'text-color': '#111111',
-              'text-halo-color': '#ffffff',
+              'text-color': theme.label,
+              'text-halo-color': theme.halo,
               'text-halo-width': 1.5,
             }}
           />
@@ -328,7 +333,7 @@ export function MapView({
             filter={['==', ['get', 'selected'], true]}
             paint={{
               'circle-radius': 15,
-              'circle-color': '#ffffff',
+              'circle-color': theme.selection,
               'circle-opacity': 0.65,
             }}
           />
