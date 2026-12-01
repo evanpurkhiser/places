@@ -64,7 +64,6 @@ export function PlaceList({
               <span className="place-text">
                 <Button className="place-open" onClick={() => onSelect(place)}>
                   <strong>{place.name}</strong>
-                  <span>{place.formattedAddress}</span>
                 </Button>
                 <PlaceTags place={place} />
               </span>

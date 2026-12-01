@@ -347,9 +347,6 @@ kbd {
 }
 .place-open {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
   padding: 0;
   text-align: left;
 }
@@ -364,11 +361,6 @@ kbd {
 .place-open:focus-visible::before {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-}
-.place-open > span {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.35;
 }
 .place-tags {
   display: flex;
