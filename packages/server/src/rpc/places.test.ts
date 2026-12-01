@@ -667,6 +667,7 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
       });
       expect(await client.places.list()).toEqual([]);
       expect(await client.places.list({query: `id["${placeId}"]`})).toEqual([]);
+      expect(await client.places.searchIds({query: `id["${placeId}"]`})).toEqual([]);
       const catalog = await app.request('/api/catalog');
       expect(catalog.status).toBe(200);
       await expect(catalog.json()).resolves.toMatchObject({places: []});
