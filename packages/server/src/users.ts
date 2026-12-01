@@ -24,13 +24,13 @@ const id = argument(zod(z.uuid(), {metavar: 'USER_ID', placeholder: ''}), {
   description: message`User UUID shown by users list.`,
 });
 
+const configOption = option('--config', string({metavar: 'PATH'}), {
+  description: message`Path to the Places server YAML config.`,
+});
+
 const parser = merge(
   object({
-    config: optional(
-      option('--config', string({metavar: 'PATH'}), {
-        description: message`Path to the Places server YAML config.`,
-      }),
-    ),
+    config: optional(configOption),
   }),
   or(
     command('list', object({action: constant('list')}), {

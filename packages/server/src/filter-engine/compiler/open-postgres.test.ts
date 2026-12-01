@@ -75,15 +75,15 @@ describe.skipIf(!testUrl)('opening hours with PostgreSQL', () => {
       {name: 'temporary', hoursWeeklyOpen: null, businessStatus: 'CLOSED_TEMPORARILY'},
       {name: 'utc', hoursWeeklyOpen: [[2520, 2640]], timeZone: 'UTC'},
     ];
-    await db.insert(places).values(
-      fixtures.map(fixture => ({
-        googlePlaceId: fixture.name,
-        formattedAddress: '',
-        coordinates: 'SRID=4326;POINT(-74 40)',
-        timeZone: 'America/New_York',
-        ...fixture,
-      })),
-    );
+    const fixtureRows = fixtures.map(fixture => ({
+      googlePlaceId: fixture.name,
+      formattedAddress: '',
+      coordinates: 'SRID=4326;POINT(-74 40)',
+      timeZone: 'America/New_York',
+      ...fixture,
+    }));
+
+    await db.insert(places).values(fixtureRows);
   }, 30000);
 
   afterAll(async () => {

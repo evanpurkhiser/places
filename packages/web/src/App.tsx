@@ -55,22 +55,22 @@ function PlacesApp({
   const [collapsed, setCollapsed] = useState(false);
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
   const {sort, referenceLocation} = ordering;
-  const result = useQuery(
-    rpc.places.list.queryOptions({
-      input:
-        bounds || zoomToResults
-          ? {
-              query: placesQuery(zoomToResults ? null : bounds, debouncedSearch, ''),
-              sort,
-              referenceLocation,
-            }
-          : skipToken,
-      enabled: !parsedSearch.error && search === debouncedSearch,
-      placeholderData: keepPreviousData,
-      retry: (count, error) =>
-        !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
-    }),
-  );
+  const queryOptions = rpc.places.list.queryOptions({
+    input:
+      bounds || zoomToResults
+        ? {
+            query: placesQuery(zoomToResults ? null : bounds, debouncedSearch, ''),
+            sort,
+            referenceLocation,
+          }
+        : skipToken,
+    enabled: !parsedSearch.error && search === debouncedSearch,
+    placeholderData: keepPreviousData,
+    retry: (count, error) =>
+      !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
+  });
+
+  const result = useQuery(queryOptions);
   const places = result.data ?? emptyPlaces;
   const select = useCallback(
     (place: Place) => {
@@ -104,11 +104,9 @@ function PlacesApp({
       const editing =
         target instanceof HTMLElement &&
         (target.isContentEditable ||
-          Boolean(
-            target.closest(
-              'input, textarea, select, [role="combobox"], [role="listbox"]',
-            ),
-          ));
+          target.closest(
+            'input, textarea, select, [role="combobox"], [role="listbox"]',
+          ) !== null);
 
       if (
         editing ||

@@ -212,24 +212,24 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
 
     it('deduplicates source associations under concurrent imports', async () => {
       const [source] = await db.insert(sources).values({type: 'instagram'}).returning();
-      const results = await Promise.all(
-        [1, 2].map(() =>
-          importPlace(db, google, 'ChIJtest', [], undefined, {
-            sourceId: source!.id,
-            description: 'A recommendation',
-          }),
-        ),
+      const imports = [1, 2].map(() =>
+        importPlace(db, google, 'ChIJtest', [], undefined, {
+          sourceId: source!.id,
+          description: 'A recommendation',
+        }),
       );
+
+      const results = await Promise.all(imports);
       expect(results[0]).toEqual(results[1]);
       expect(await db.select().from(placeSources)).toHaveLength(1);
     });
 
     it('rolls back a new place when its source does not exist', async () => {
-      await expect(
-        importPlace(db, google, 'ChIJtest', [], undefined, {
-          sourceId: randomUUID(),
-        }),
-      ).rejects.toThrow();
+      const importWithUnknownSource = importPlace(db, google, 'ChIJtest', [], undefined, {
+        sourceId: randomUUID(),
+      });
+
+      await expect(importWithUnknownSource).rejects.toThrow();
       expect(await db.select().from(places)).toEqual([]);
       expect(await db.select().from(placeSources)).toEqual([]);
     });
@@ -304,17 +304,11 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
         .insert(tags)
         .values([{name: 'first'}, {name: 'second'}])
         .returning();
-      const results = await Promise.all(
-        importedTags.map(tag =>
-          importPlace(
-            db,
-            google,
-            'ChIJtest',
-            [{tagId: tag.id, note: tag.name}],
-            tag.name,
-          ),
-        ),
+      const imports = importedTags.map(tag =>
+        importPlace(db, google, 'ChIJtest', [{tagId: tag.id, note: tag.name}], tag.name),
       );
+
+      const results = await Promise.all(imports);
       expect(results[0]).toEqual(results[1]);
       const [saved] = await db.select().from(places);
       const winner = importedTags.find(tag => tag.name === saved!.userNote)!;
@@ -569,12 +563,12 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
         const assignments = await db.select().from(placeTags);
 
         expect(assignments).toHaveLength(2);
-        expect(assignments).toEqual(
-          expect.arrayContaining([
-            expect.objectContaining({tagId: bathroom.id, note: expected}),
-            expect.objectContaining({tagId: cafe.id, note: null}),
-          ]),
-        );
+        const expectedAssignments = expect.arrayContaining([
+          expect.objectContaining({tagId: bathroom.id, note: expected}),
+          expect.objectContaining({tagId: cafe.id, note: null}),
+        ]);
+
+        expect(assignments).toEqual(expectedAssignments);
         expect(await client.places.list()).toMatchObject([
           {userNote: 'General place note'},
         ]);
@@ -723,12 +717,15 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
           });
         }
 
-        await expect(
-          client.places.import({
-            input: 'gmaps:ChIJtest',
-            tags: [{tag: 'missing', note: 'Code'}],
-          }),
-        ).rejects.toMatchObject({code: 'BAD_REQUEST', message: 'Tag not found: missing'});
+        const importWithMissingTag = client.places.import({
+          input: 'gmaps:ChIJtest',
+          tags: [{tag: 'missing', note: 'Code'}],
+        });
+
+        await expect(importWithMissingTag).rejects.toMatchObject({
+          code: 'BAD_REQUEST',
+          message: 'Tag not found: missing',
+        });
 
         expect(send).not.toHaveBeenCalled();
       } finally {

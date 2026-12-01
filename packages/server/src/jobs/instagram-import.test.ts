@@ -194,14 +194,14 @@ describe.skipIf(!testUrl)('Instagram ingestion with PostgreSQL and pg-boss', () 
       'first',
       'second',
     ]);
-    expect(
-      payloads.every(
-        payload =>
-          payload.tags.length === 2 &&
-          payload.tags.some(tag => tag.tagId === reviewTagId) &&
-          payload.tags.some(tag => tag.tagId === importedTagId),
-      ),
-    ).toBe(true);
+    const allPayloadsHaveTags = payloads.every(
+      payload =>
+        payload.tags.length === 2 &&
+        payload.tags.some(tag => tag.tagId === reviewTagId) &&
+        payload.tags.some(tag => tag.tagId === importedTagId),
+    );
+
+    expect(allPayloadsHaveTags).toBe(true);
     expect(payloads[0]!.source).toMatchObject({
       sourceId: result.sourceId,
       data: {evidence: 'Caption'},
@@ -364,19 +364,19 @@ describe.skipIf(!testUrl)('Instagram ingestion with PostgreSQL and pg-boss', () 
         });
         await completePlace(child.id);
       }
-      expect(await db.select().from(places)).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({userNote: 'From my saved posts'}),
-        ]),
-      );
-      expect(await db.select().from(placeTags)).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            tagId: reviewTagId,
-            note: 'Check this recommendation',
-          }),
-        ]),
-      );
+      const expectedPlaces = expect.arrayContaining([
+        expect.objectContaining({userNote: 'From my saved posts'}),
+      ]);
+
+      expect(await db.select().from(places)).toEqual(expectedPlaces);
+      const expectedAssignments = expect.arrayContaining([
+        expect.objectContaining({
+          tagId: reviewTagId,
+          note: 'Check this recommendation',
+        }),
+      ]);
+
+      expect(await db.select().from(placeTags)).toEqual(expectedAssignments);
     });
   });
 
@@ -424,11 +424,11 @@ describe.skipIf(!testUrl)('Instagram ingestion with PostgreSQL and pg-boss', () 
       const submitted = await dispatchImport();
       const [child] = await jobs.fetch(googleQueue);
       const job = await jobs.getJobById(googleQueue, child!.id);
-      await expect(
-        withImportRun(db, 'gmaps', () =>
-          Promise.reject(new Error('Transient provider failure')),
-        )(job!.data, job!),
-      ).rejects.toThrow('Transient provider failure');
+      const failedImport = withImportRun(db, 'gmaps', () =>
+        Promise.reject(new Error('Transient provider failure')),
+      )(job!.data, job!);
+
+      await expect(failedImport).rejects.toThrow('Transient provider failure');
       expect(await getImportStatus(submitted.jobId, context())).toMatchObject({
         state: 'active',
         error: 'Transient provider failure',

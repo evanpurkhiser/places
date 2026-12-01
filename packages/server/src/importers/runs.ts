@@ -57,12 +57,12 @@ export async function withImportBatchEnqueue(
     throw new Error('Some place imports could not be queued.');
   }
 
-  await Promise.all(
-    ids.map((id, index) => {
-      const run = runs[index]!;
-      return recordQueuedImport(tx, id, type, run);
-    }),
-  );
+  const queuedImports = ids.map((id, index) => {
+    const run = runs[index]!;
+    return recordQueuedImport(tx, id, type, run);
+  });
+
+  await Promise.all(queuedImports);
 
   return ids;
 }

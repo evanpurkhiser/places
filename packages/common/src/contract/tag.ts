@@ -51,36 +51,33 @@ const writableTag = oc.errors({
   NAMESPACE_NOT_FOUND: {message: 'Namespace not found'},
 });
 
+const createTagInput = tag
+  .pick({name: true, icon: true, description: true})
+  .partial({icon: true, description: true});
+
+const updateTagInput = tag
+  .pick({id: true, name: true, icon: true, description: true, archived: true})
+  .partial({name: true, icon: true, description: true, archived: true})
+  .refine(
+    input =>
+      input.name !== undefined ||
+      input.icon !== undefined ||
+      input.description !== undefined ||
+      input.archived !== undefined,
+    {message: 'Provide a name, icon, description, or archived state to update'},
+  );
+
 export const tagContract = {
   list: oc.meta(mcpTools.tags.list).output(z.array(tag)),
   get: existingTag
     .meta(mcpTools.tags.get)
     .input(tag.pick({id: true}))
     .output(tag),
-  create: writableTag
-    .meta(mcpTools.tags.create)
-    .input(
-      tag
-        .pick({name: true, icon: true, description: true})
-        .partial({icon: true, description: true}),
-    )
-    .output(tag),
+  create: writableTag.meta(mcpTools.tags.create).input(createTagInput).output(tag),
   update: writableTag
     .meta(mcpTools.tags.update)
     .errors({NOT_FOUND: {message: 'Tag not found'}})
-    .input(
-      tag
-        .pick({id: true, name: true, icon: true, description: true, archived: true})
-        .partial({name: true, icon: true, description: true, archived: true})
-        .refine(
-          input =>
-            input.name !== undefined ||
-            input.icon !== undefined ||
-            input.description !== undefined ||
-            input.archived !== undefined,
-          {message: 'Provide a name, icon, description, or archived state to update'},
-        ),
-    )
+    .input(updateTagInput)
     .output(tag),
   delete: existingTag
     .meta(mcpTools.tags.delete)

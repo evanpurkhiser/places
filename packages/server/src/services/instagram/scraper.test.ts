@@ -39,11 +39,11 @@ describe('Instagram scraper', () => {
       caption: expect.stringContaining('Tiffany and Rick Johnson'),
     });
     expect(result.media).toHaveLength(6);
-    expect(
-      result.media.every(
-        item => item.kind === 'image' && item.url.startsWith('https://'),
-      ),
-    ).toBe(true);
+    const allImagesUseHttps = result.media.every(
+      item => item.kind === 'image' && item.url.startsWith('https://'),
+    );
+
+    expect(allImagesUseHttps).toBe(true);
     const positions = result.media.map(item => html.indexOf(item.url));
     expect(positions).toEqual(positions.toSorted((a, b) => a - b));
   });
@@ -65,11 +65,11 @@ describe('Instagram scraper', () => {
       'image',
       'image',
     ]);
-    expect(
-      result.media
-        .filter(item => item.kind === 'video')
-        .every(item => new URL(item.url).pathname.endsWith('.mp4')),
-    ).toBe(true);
+    const allVideosUseMp4 = result.media
+      .filter(item => item.kind === 'video')
+      .every(item => new URL(item.url).pathname.endsWith('.mp4'));
+
+    expect(allVideosUseMp4).toBe(true);
     expect(result).toMatchObject({
       caption: 'new york for design freaks!!!!!!!',
       location: 'Brooklyn, New York',
@@ -85,12 +85,12 @@ describe('Instagram scraper', () => {
   });
 
   it('normalizes a single image into the same post shape', () => {
-    expect(
-      parseInstagramPost(
-        '<script type="application/json">{"code":"Photo","display_uri":"https://cdn.example/photo.jpg"}</script>',
-        'Photo',
-      ),
-    ).toEqual({
+    const post = parseInstagramPost(
+      '<script type="application/json">{"code":"Photo","display_uri":"https://cdn.example/photo.jpg"}</script>',
+      'Photo',
+    );
+
+    expect(post).toEqual({
       externalId: 'Photo',
       username: null,
       postedAt: null,
@@ -158,23 +158,23 @@ describe('Instagram scraper', () => {
   });
 
   it('propagates HTTP failures', async () => {
-    await expect(
-      scrapeInstagramPost('https://instagram.com/p/Abc/', {
-        fetch: () => Promise.resolve(new Response('', {status: 429})),
-      }),
-    ).rejects.toThrow('429');
+    const rateLimitedScrape = scrapeInstagramPost('https://instagram.com/p/Abc/', {
+      fetch: () => Promise.resolve(new Response('', {status: 429})),
+    });
+
+    await expect(rateLimitedScrape).rejects.toThrow('429');
   });
 
   it('propagates cancellation', async () => {
     const signal = AbortSignal.abort();
-    await expect(
-      scrapeInstagramPost('https://instagram.com/p/Abc/', {
-        signal,
-        fetch: (_url, options) => {
-          options?.signal?.throwIfAborted();
-          return Promise.resolve(new Response(''));
-        },
-      }),
-    ).rejects.toMatchObject({name: 'AbortError'});
+    const abortedScrape = scrapeInstagramPost('https://instagram.com/p/Abc/', {
+      signal,
+      fetch: (_url, options) => {
+        options?.signal?.throwIfAborted();
+        return Promise.resolve(new Response(''));
+      },
+    });
+
+    await expect(abortedScrape).rejects.toMatchObject({name: 'AbortError'});
   });
 });

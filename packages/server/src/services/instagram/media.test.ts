@@ -210,20 +210,20 @@ describe('Instagram post preparation', () => {
           ? Promise.resolve(new Response('video'))
           : Promise.reject(new Error('Later download failed')),
       );
-      await expect(
-        prepareInstagramPost(
-          {
-            ...metadata,
-            caption: '',
-            media: [
-              {kind: 'video', url: 'https://cdn.example/first'},
-              {kind, url: 'https://cdn.example/second'},
-            ],
-          },
-          dependencies,
-          {temporaryRoot: root},
-        ),
-      ).rejects.toThrow('Later download failed');
+      const preparedPost = prepareInstagramPost(
+        {
+          ...metadata,
+          caption: '',
+          media: [
+            {kind: 'video', url: 'https://cdn.example/first'},
+            {kind, url: 'https://cdn.example/second'},
+          ],
+        },
+        dependencies,
+        {temporaryRoot: root},
+      );
+
+      await expect(preparedPost).rejects.toThrow('Later download failed');
       expect(ffmpeg.probe).toHaveBeenCalledOnce();
       expect(await readdir(root)).toEqual([]);
     },
@@ -301,14 +301,14 @@ describe('Instagram post preparation', () => {
 
   it('cleans up when its using scope throws', async () => {
     const {prepare} = harness();
-    await expect(
-      (async () => {
-        await using post = await prepare();
-        const media = post.media[0]!;
-        expect(media.kind).toBe('video');
-        throw new Error('Capture failed');
-      })(),
-    ).rejects.toThrow('Capture failed');
+    const failedCapture = (async () => {
+      await using post = await prepare();
+      const media = post.media[0]!;
+      expect(media.kind).toBe('video');
+      throw new Error('Capture failed');
+    })();
+
+    await expect(failedCapture).rejects.toThrow('Capture failed');
     expect(await readdir(root)).toEqual([]);
   });
 });

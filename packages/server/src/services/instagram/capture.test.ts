@@ -148,15 +148,15 @@ describe('Instagram capture', () => {
       tagIds: [fixture.catalog.tags[0]!.id, fixture.catalog.tags[2]!.id],
       evidence: fixture.output.places[0]!.evidence,
     });
-    expect(requests[1]!.input).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          type: 'function_call_output',
-          call_id: 'call_1',
-          output: JSON.stringify(fixture.candidates),
-        }),
-      ]),
-    );
+    const candidateOutput = expect.arrayContaining([
+      expect.objectContaining({
+        type: 'function_call_output',
+        call_id: 'call_1',
+        output: JSON.stringify(fixture.candidates),
+      }),
+    ]);
+
+    expect(requests[1]!.input).toEqual(candidateOutput);
     const format = JSON.stringify(requests[0]!.text?.format);
     expect(requests[0]!.tools).toHaveLength(2);
     expect(requests[0]!.tools![0]).toMatchObject({name: 'searchPlaces'});
@@ -344,16 +344,16 @@ describe('Instagram capture', () => {
 
       await run();
       expect(google.search).toHaveBeenCalledTimes(2);
-      expect(requests[2]!.input).toEqual(
-        expect.arrayContaining([
-          reasoning,
-          expect.objectContaining({
-            type: 'function_call_output',
-            call_id: 'call_2',
-            output: JSON.stringify(fixture.candidates),
-          }),
-        ]),
-      );
+      const candidateOutputWithReasoning = expect.arrayContaining([
+        reasoning,
+        expect.objectContaining({
+          type: 'function_call_output',
+          call_id: 'call_2',
+          output: JSON.stringify(fixture.candidates),
+        }),
+      ]);
+
+      expect(requests[2]!.input).toEqual(candidateOutputWithReasoning);
     });
 
     it('resolves selections from earlier searches in the completed run', async () => {
@@ -401,12 +401,12 @@ describe('Instagram capture', () => {
         {query: 'Cafe Brooklyn', limit: 3, candidates: [fixture.candidates[0]!]},
       ]);
       expect(google.search).toHaveBeenCalledTimes(2);
-      expect(requests[1]!.input).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({type: 'function_call_output', call_id: 'call_1'}),
-          expect.objectContaining({type: 'function_call_output', call_id: 'call_2'}),
-        ]),
-      );
+      const toolOutputs = expect.arrayContaining([
+        expect.objectContaining({type: 'function_call_output', call_id: 'call_1'}),
+        expect.objectContaining({type: 'function_call_output', call_id: 'call_2'}),
+      ]);
+
+      expect(requests[1]!.input).toEqual(toolOutputs);
     });
 
     it('supports multiple places and collapses repeated tag assignments', async () => {
@@ -485,11 +485,11 @@ describe('Instagram capture', () => {
       ]);
       expect(await run()).toMatchObject({places: [], unresolved: []});
       expect(google.search).not.toHaveBeenCalled();
-      expect(requests[1]!.input).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({type: 'function_call_output', call_id: 'call_1'}),
-        ]),
-      );
+      const toolOutput = expect.arrayContaining([
+        expect.objectContaining({type: 'function_call_output', call_id: 'call_1'}),
+      ]);
+
+      expect(requests[1]!.input).toEqual(toolOutput);
     });
 
     it('bounds repeated searches with the SDK turn limit', async () => {
