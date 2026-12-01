@@ -517,17 +517,15 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   gap: 5px;
 }
 .map-controls > button {
-  border: 1px solid var(--border-control);
-  border-radius: 3px;
-  background: var(--surface-raised);
-  box-shadow: 0 1px 3px var(--shadow-subtle);
-}
-.map-controls button {
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
   padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: 3px;
+  background: var(--surface-raised);
+  box-shadow: 0 1px 3px var(--shadow-subtle);
 }
 @media (hover: hover) {
   .map-controls > button:not(:disabled):hover {
@@ -535,25 +533,22 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   }
 }
 @media (hover: none) {
-  .map-container .maplibregl-ctrl-group button:not(:disabled, :active):hover {
-    background-color: transparent;
-  }
   .map-container .maplibregl-ctrl-attrib a:any-link {
     color: var(--text-secondary);
     text-decoration: none;
   }
 }
+.map-location-icon {
+  transform: scale(0.65);
+}
+.map-controls .map-location-icon::before {
+  content: none;
+}
 @media (prefers-color-scheme: dark) and (forced-colors: none) {
-  .map-container .maplibregl-ctrl-group,
   .map-container .maplibregl-ctrl-attrib.maplibregl-compact {
     background: var(--surface-raised);
     color: var(--text-secondary);
     box-shadow: 0 0 0 1px var(--border-raised);
-  }
-  @media (hover: hover) {
-    .map-container .maplibregl-ctrl-group button:not(:disabled):hover {
-      background: var(--control-hover);
-    }
   }
   .map-container .maplibregl-ctrl-attrib a {
     color: inherit;
@@ -562,19 +557,11 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
     background-color: transparent;
     filter: invert(1);
   }
-  .map-container
-    .maplibregl-ctrl-geolocate:not(:disabled, [class*='maplibregl-ctrl-geolocate-'])
-    .maplibregl-ctrl-icon {
-    filter: invert(1);
-  }
-  .map-container .maplibregl-ctrl-geolocate:disabled .maplibregl-ctrl-icon {
-    opacity: 1;
-  }
 }
 .map-error {
   position: absolute;
   top: 10px;
-  right: 50px;
+  right: 10px;
   left: 10px;
   padding: 8px;
   border: 1px solid var(--warning-border);
