@@ -1,10 +1,11 @@
-import {useCallback, useRef, type ReactNode} from 'react';
+import {useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
 import {useVirtualizer} from '@tanstack/react-virtual';
 import {LocateFixed} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
+import {formatOpeningStatus} from './opening-status.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
@@ -22,6 +23,21 @@ export function PlaceList({
   onLocate: (place: Place) => void;
   children: ReactNode;
 }) {
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    let timer: number;
+
+    function tick() {
+      const instant = Date.now();
+      setNow(instant);
+      timer = window.setTimeout(tick, 60_000 - (instant % 60_000));
+    }
+
+    tick();
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const scrollElement = useRef<HTMLDivElement>(null);
   const getItemKey = useCallback((index: number) => places[index]!.id, [places]);
   const virtualizer = useVirtualizer({
@@ -41,6 +57,7 @@ export function PlaceList({
       >
         {virtualizer.getVirtualItems().map(item => {
           const place = places[item.index]!;
+          const status = formatOpeningStatus(place, now);
 
           return (
             <div
@@ -65,6 +82,12 @@ export function PlaceList({
                 <Button className="place-open" onClick={() => onSelect(place)}>
                   <strong>{place.name}</strong>
                 </Button>
+                {status && (
+                  <span className="place-status" data-status={status.kind}>
+                    <span className="place-status-label">{status.label}</span>
+                    {status.detail && ` · ${status.detail}`}
+                  </span>
+                )}
                 <PlaceTags place={place} />
               </span>
               <PlaceSources place={place} />
