@@ -1,15 +1,22 @@
 import type {SymbolLayerSpecification} from 'maplibre-gl';
 
-const imagePrefix = 'place-pin:';
+const pinThemes = {
+  light: {background: '#ffffff', border: '#d6d9d3', glyph: '#61785a'},
+  dark: {background: '#3b4046', border: '#727a82', glyph: '#c0d9b6'},
+};
 
-export const pinImageId = (emoji = '') => `${imagePrefix}${emoji}`;
+export const pinImageId = (colorScheme: keyof typeof pinThemes, emoji = '') =>
+  `place-pin:${colorScheme}:${emoji}`;
 
 // Canvas sprites preserve the platform's color emoji in MapLibre's collision system.
 export function pinImage(id: string) {
-  if (!id.startsWith(imagePrefix)) {
+  const scheme = /^place-pin:(light|dark):/.exec(id);
+
+  if (!scheme) {
     return null;
   }
 
+  const theme = scheme[1] === 'dark' ? pinThemes.dark : pinThemes.light;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 74;
   const context = canvas.getContext('2d');
@@ -19,27 +26,31 @@ export function pinImage(id: string) {
   }
 
   context.scale(2, 2);
-  drawPinBackground(context);
+  drawPinBackground(context, theme.background, theme.border);
 
-  const emoji = id.slice(imagePrefix.length);
-  drawPinGlyph(context, emoji);
+  const emoji = id.slice(scheme[0].length);
+  drawPinGlyph(context, emoji, theme.glyph);
 
   return context.getImageData(0, 0, 74, 74);
 }
 
-function drawPinBackground(context: CanvasRenderingContext2D) {
+function drawPinBackground(
+  context: CanvasRenderingContext2D,
+  background: string,
+  border: string,
+) {
   context.beginPath();
   context.arc(18.5, 18.5, 17, 0, Math.PI * 2);
-  context.fillStyle = '#ffffff';
+  context.fillStyle = background;
   context.fill();
-  context.strokeStyle = '#d6d9d3';
+  context.strokeStyle = border;
   context.lineWidth = 1;
   context.stroke();
 }
 
-function drawPinGlyph(context: CanvasRenderingContext2D, emoji: string) {
-  context.fillStyle = '#61785a';
-  context.strokeStyle = '#61785a';
+function drawPinGlyph(context: CanvasRenderingContext2D, emoji: string, color: string) {
+  context.fillStyle = color;
+  context.strokeStyle = color;
 
   if (emoji) {
     context.font =
