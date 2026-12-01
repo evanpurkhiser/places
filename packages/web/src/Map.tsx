@@ -34,13 +34,13 @@ interface Props {
   target: {place: Place; request: number} | null;
   onSelect: (place: Place) => void;
   onBoundsChange: (bounds: Bounds) => void;
-  onUserLocationChange: (location: Point) => void;
+  onUserLocationChange: (location: Point, accuracy: number) => void;
 }
 
 function useMapLocation(
   map: RefObject<MapRef | null>,
   loaded: boolean,
-  onUserLocationChange: (location: Point) => void,
+  onUserLocationChange: Props['onUserLocationChange'],
 ) {
   const focusUserOnFirstLocation = useRef(false);
   const [locationError, setLocationError] = useState('');
@@ -54,7 +54,7 @@ function useMapLocation(
 
       setLocationError('');
       setUserLocation(location);
-      onUserLocationChange(location);
+      onUserLocationChange(location, coords.accuracy);
     },
     [onUserLocationChange],
   );

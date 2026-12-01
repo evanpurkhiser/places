@@ -71,7 +71,9 @@ function PlacesApp({
     input: {
       query: debouncedSearch.trim(),
       sort,
-      referenceLocation,
+      referenceLocation: referenceLocation
+        ? `point(${referenceLocation.longitude.toFixed(8)}, ${referenceLocation.latitude.toFixed(8)})`
+        : undefined,
     },
     enabled: !parsedSearch.error && search === debouncedSearch,
     placeholderData: keepPreviousData,
@@ -193,8 +195,8 @@ function PlacesApp({
   function showOnMap(place: Place) {
     setMapTarget(current => ({place, request: (current?.request ?? 0) + 1}));
   }
-  const updateUserLocation = useCallback((location: Point) => {
-    setOrdering(current => withUserLocation(current, location));
+  const updateUserLocation = useCallback((location: Point, accuracy: number) => {
+    setOrdering(current => withUserLocation(current, location, accuracy));
   }, []);
 
   return (
