@@ -31,6 +31,26 @@ function validateTarget(origin: Point, target: Point, range: number | undefined)
   }
 }
 
+function validateSectorBounds(
+  bearing: number | undefined,
+  spread: number,
+  range: number | undefined,
+) {
+  if (bearing !== undefined && (bearing < 0 || bearing >= 360)) {
+    throw new InvalidValueError('sector bearing must be from 0deg to below 360deg');
+  }
+
+  if (spread <= 0 || spread > 360) {
+    throw new InvalidValueError(
+      'sector spread must be greater than 0deg and at most 360deg',
+    );
+  }
+
+  if (range !== undefined && range >= 10_000_000) {
+    throw new InvalidValueError('sector range must be less than 10000km');
+  }
+}
+
 export const sector = defineFunction({
   name: 'sector',
   description:
@@ -104,19 +124,7 @@ export const sector = defineFunction({
     const bearingValue = bearing?.value;
     const towardsValue = towards?.value;
 
-    if (bearingValue !== undefined && (bearingValue < 0 || bearingValue >= 360)) {
-      throw new InvalidValueError('sector bearing must be from 0deg to below 360deg');
-    }
-
-    if (spreadValue <= 0 || spreadValue > 360) {
-      throw new InvalidValueError(
-        'sector spread must be greater than 0deg and at most 360deg',
-      );
-    }
-
-    if (rangeValue !== undefined && rangeValue >= 10_000_000) {
-      throw new InvalidValueError('sector range must be less than 10000km');
-    }
+    validateSectorBounds(bearingValue, spreadValue, rangeValue);
 
     if (towardsValue) {
       validateTarget(origin.value, towardsValue, rangeValue);
