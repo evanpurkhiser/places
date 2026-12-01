@@ -8,6 +8,12 @@ const stream = z.record(
   z.string(),
   z.array(z.object({masterUrl: z.string().nullish(), width: z.number().optional()})),
 );
+const image = links.extend({
+  infoList: z.array(links).nullish(),
+  livePhoto: z.boolean().nullish(),
+  stream: stream.nullish(),
+});
+
 const noteSchema = z.object({
   noteId: z.string(),
   type: z.string(),
@@ -16,15 +22,7 @@ const noteSchema = z.object({
   time: z.number().int().nonnegative().max(8640000000000000).nullish(),
   user: z.object({nickName: z.string().nullish()}).nullish(),
   cover: links.nullish(),
-  imageList: z
-    .array(
-      links.extend({
-        infoList: z.array(links).nullish(),
-        livePhoto: z.boolean().nullish(),
-        stream: stream.nullish(),
-      }),
-    )
-    .nullish(),
+  imageList: z.array(image).nullish(),
   video: z.object({media: z.object({stream: stream.nullish()}).nullish()}).nullish(),
 });
 const pageState = z.object({
@@ -98,11 +96,11 @@ export function parseRedNotePost(html: string, externalId: string): MediaPostSou
 function parseState(state: string): unknown {
   try {
     // RedNote emits bare undefined values in the page state script.
-    return JSON.parse(
-      state.replaceAll(/"(?:[^"\\]|\\.)*"|\bundefined\b/g, token =>
-        token === 'undefined' ? 'null' : token,
-      ),
+    const normalizedState = state.replaceAll(/"(?:[^"\\]|\\.)*"|\bundefined\b/g, token =>
+      token === 'undefined' ? 'null' : token,
     );
+
+    return JSON.parse(normalizedState);
   } catch {
     return undefined;
   }

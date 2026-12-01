@@ -96,16 +96,17 @@ export function importPlace(
     }
 
     // Repeat media imports link their run even if some places are still pending.
-    const sourceUsers = source
+    const sourceRun = source
+      ? and(
+          eq(importRuns.sourceId, source.sourceId),
+          inArray(importRuns.type, ['instagram', 'rednote']),
+        )
+      : undefined;
+    const sourceUsers = sourceRun
       ? await tx
           .selectDistinct({userId: importRuns.requestedByUserId})
           .from(importRuns)
-          .where(
-            and(
-              eq(importRuns.sourceId, source.sourceId),
-              inArray(importRuns.type, ['instagram', 'rednote']),
-            ),
-          )
+          .where(sourceRun)
       : [];
     const saverIds = new Set([
       userId ?? defaultUserId(tx),
