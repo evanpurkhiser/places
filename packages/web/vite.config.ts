@@ -2,11 +2,13 @@ import {defineConfig, loadEnv} from 'vite';
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), 'PLACES_');
+  const backend = {
+    target: env.PLACES_API_URL || 'http://127.0.0.1:5188',
+    changeOrigin: true,
+  };
   const proxy = {
-    '/rpc': {
-      target: env.PLACES_API_URL || 'http://127.0.0.1:5188',
-      changeOrigin: true,
-    },
+    '/rpc': backend,
+    '/api/catalog': backend,
   };
 
   return {
