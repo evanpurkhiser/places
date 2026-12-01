@@ -38,7 +38,8 @@ function Thumbnail({url}: {url: string}) {
 }
 
 export function PlaceSources({place}: {place: Place}) {
-  const sources = (place.sources ?? []).filter(({source}) => source.type === 'instagram');
+  const assignments = place.sources ?? [];
+  const sources = assignments.filter(({source}) => source.type === 'instagram');
 
   if (!sources.length) {
     return null;

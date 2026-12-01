@@ -34,10 +34,9 @@ export async function loadConfig(
   try {
     contents = await readFile(path, 'utf8');
   } catch (error) {
-    if (
-      options.config === undefined &&
-      (error as NodeJS.ErrnoException).code === 'ENOENT'
-    ) {
+    const readError = error as NodeJS.ErrnoException;
+
+    if (options.config === undefined && readError.code === 'ENOENT') {
       const {server} = configSchema.parse({server: options.server});
       return {server};
     }

@@ -173,9 +173,12 @@ describe('search grammar', () => {
     'uses the same positional and named syntax in %s',
     template => {
       const result = filter(template.replace('%s', '"type:coffee", "", count:>=3'));
-      const args = template.includes('future')
-        ? (result.arguments[0].value as FunctionValue).arguments
-        : result.arguments;
+      let args = result.arguments;
+
+      if (template.includes('future')) {
+        const future = args[0].value as FunctionValue;
+        args = future.arguments;
+      }
 
       expect(args).toMatchObject([
         {name: null, value: {value: 'type:coffee', quoted: true}},

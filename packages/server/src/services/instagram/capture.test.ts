@@ -188,9 +188,8 @@ describe('Instagram capture', () => {
       expect(getFrames).toHaveBeenCalledWith([2, 5], expect.any(AbortSignal));
       expect(JSON.stringify(requests[0]!.input)).not.toContain('input_image');
       expect(JSON.stringify(requests[0]!.input)).toContain('durationSeconds');
-      const result = (requests[1]!.input as Array<{type: string; output?: unknown}>).find(
-        item => item.type === 'function_call_output',
-      );
+      const responseInput = requests[1]!.input as Array<{type: string; output?: unknown}>;
+      const result = responseInput.find(item => item.type === 'function_call_output');
       expect(result?.output).toEqual([
         {type: 'input_text', text: 'Video media-1 frame at 2s'},
         {type: 'input_image', image_url: 'data:image/jpeg;base64,YQ==', detail: 'auto'},
@@ -245,9 +244,10 @@ describe('Instagram capture', () => {
       );
       expect(first).toHaveBeenCalledWith([2], expect.any(AbortSignal));
       expect(second).toHaveBeenCalledWith([2], expect.any(AbortSignal));
-      const content = (
-        requests[0]!.input as Array<{content: Array<{type: string; text?: string}>}>
-      )[0]!.content;
+      const requestInput = requests[0]!.input as Array<{
+        content: Array<{type: string; text?: string}>;
+      }>;
+      const content = requestInput[0]!.content;
       expect(content.map(item => item.type)).toEqual([
         'input_text',
         'input_text',
@@ -264,9 +264,8 @@ describe('Instagram capture', () => {
         id: 'media-3',
         transcript: [{text: 'Second cafe'}],
       });
-      const outputs = (
-        requests[1]!.input as Array<{type: string; output?: unknown}>
-      ).filter(item => item.type === 'function_call_output');
+      const responseInput = requests[1]!.input as Array<{type: string; output?: unknown}>;
+      const outputs = responseInput.filter(item => item.type === 'function_call_output');
       expect(outputs.map(item => item.output)).toEqual([
         [
           {type: 'input_text', text: 'Video media-1 frame at 2s'},

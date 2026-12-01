@@ -19,7 +19,8 @@ export function TagPicker({excludedIds, onSelect, disabled}: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const tags = useQuery(rpc.tags.list.queryOptions());
-  const items = (tags.data ?? [])
+  const availableTags = tags.data ?? [];
+  const items = availableTags
     .filter(tag => !tag.archived && !excludedIds.includes(tag.id))
     .toSorted((a, b) => a.name.localeCompare(b.name));
 

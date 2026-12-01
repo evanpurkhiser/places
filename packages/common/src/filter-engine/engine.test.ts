@@ -339,7 +339,8 @@ describe('filter engine', () => {
       expect.fail('Expected rejection');
     } catch (error) {
       expect(error).toBeInstanceOf(SearchError);
-      expect((error as SearchError).diagnostics[0]).toMatchObject({code});
+      const searchError = error as SearchError;
+      expect(searchError.diagnostics[0]).toMatchObject({code});
     }
   });
 
