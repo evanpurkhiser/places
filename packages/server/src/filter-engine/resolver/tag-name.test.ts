@@ -48,11 +48,11 @@ it('permits patterns without requiring an existing tag', async () => {
 it('rejects an unknown exact tag', async () => {
   const value = tag('missing');
 
-  await expect(
-    tagNameResolver.resolve(
-      value,
-      context(() => Promise.resolve(false)),
-      null,
-    ),
-  ).rejects.toThrow('Unknown tag: missing');
+  const resolution = tagNameResolver.resolve(
+    value,
+    context(() => Promise.resolve(false)),
+    null,
+  );
+
+  await expect(resolution).rejects.toThrow('Unknown tag: missing');
 });

@@ -289,15 +289,15 @@ async function resolvePlaceTag(
     throw new ORPCError('NOT_FOUND', {message: `Place not found: ${placeId}`});
   }
 
+  const tagMatch = or(
+    eq(tags.name, nameOrId),
+    z.uuid().safeParse(nameOrId).success ? eq(tags.id, nameOrId) : undefined,
+  );
+
   const matches = await db
     .select({id: tags.id})
     .from(tags)
-    .where(
-      or(
-        eq(tags.name, nameOrId),
-        z.uuid().safeParse(nameOrId).success ? eq(tags.id, nameOrId) : undefined,
-      ),
-    )
+    .where(tagMatch)
     .for('key share');
   const tag = matches.find(({id}) => id === nameOrId) ?? matches[0];
 

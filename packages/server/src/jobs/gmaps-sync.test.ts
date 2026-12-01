@@ -220,12 +220,12 @@ describe.skipIf(!testUrl)('place sync with PostgreSQL and pg-boss', () => {
   it('handles deleted places and enforces weekly range bounds', async () => {
     expect(await syncPlace(db, google, randomUUID())).toMatchObject({status: 'missing'});
     expect(google.getMetadata).not.toHaveBeenCalled();
-    await expect(
-      db
-        .update(places)
-        .set({hoursWeeklyOpen: [[0, 10081]]})
-        .where(eq(places.id, placeId)),
-    ).rejects.toThrow();
+    const invalidUpdate = db
+      .update(places)
+      .set({hoursWeeklyOpen: [[0, 10081]]})
+      .where(eq(places.id, placeId));
+
+    await expect(invalidUpdate).rejects.toThrow();
     await db.update(places).set({hoursWeeklyOpen: []}).where(eq(places.id, placeId));
     const saved = await read();
     expect(saved.hoursWeeklyOpen).toEqual([]);

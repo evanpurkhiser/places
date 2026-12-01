@@ -78,13 +78,13 @@ async function resolveImportStatuses(
     preloadedRuns,
   );
 
-  return Promise.all(
-    runs.map(run =>
-      run.type === 'instagram'
-        ? statusResponse(run, instagramStatuses.get(run.id)!)
-        : importStatus(run, context),
-    ),
+  const statusResults = runs.map(run =>
+    run.type === 'instagram'
+      ? statusResponse(run, instagramStatuses.get(run.id)!)
+      : importStatus(run, context),
   );
+
+  return Promise.all(statusResults);
 }
 
 async function importStatus(run: ImportRun, context: Pick<Context, 'db'>) {

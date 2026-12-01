@@ -154,12 +154,12 @@ describe('user location ordering', () => {
   });
 
   it('updates the reference without overriding a later sort selection', () => {
-    expect(
-      withUserLocation(
-        {sort: 'recently-saved', referenceLocation: 'point(-73.985, 40.726)'},
-        {longitude: -73.98, latitude: 40.72},
-      ),
-    ).toEqual({
+    const input = withUserLocation(
+      {sort: 'recently-saved', referenceLocation: 'point(-73.985, 40.726)'},
+      {longitude: -73.98, latitude: 40.72},
+    );
+
+    expect(input).toEqual({
       sort: 'recently-saved',
       referenceLocation: 'point(-73.98, 40.72)',
     });
