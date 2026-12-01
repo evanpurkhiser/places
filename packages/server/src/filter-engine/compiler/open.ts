@@ -155,6 +155,37 @@ function datedCoverage(
   end`;
 }
 
+function weeklyTimeCoverage(
+  start: number,
+  end: number | undefined,
+  elapsed: number | undefined,
+): SQL {
+  if (end === start) {
+    throw new InvalidValueError(
+      'open requires distinct weekly endpoints. Use for:168h for a full week.',
+    );
+  }
+
+  const length =
+    end === undefined
+      ? elapsed === undefined
+        ? undefined
+        : elapsed / 60_000
+      : (end - start + week) % week;
+
+  return weeklyCoverage(start, length);
+}
+
+function datedIntervalLength(start: DatedTime, end: DatedTime | undefined) {
+  if (end?.kind === 'instant' && start.kind === 'instant') {
+    return end.epochMilliseconds - start.epochMilliseconds;
+  }
+
+  if (end?.kind === 'clock' && start.kind === 'clock') {
+    return (end.minuteOfDay - start.minuteOfDay) * 60_000;
+  }
+}
+
 function coverage(
   start: Time,
   until: Time | undefined,
@@ -170,28 +201,11 @@ function coverage(
   if (start.kind === 'weekly') {
     const end = until?.kind === 'weekly' ? until.minuteOfWeek : undefined;
 
-    if (end === start.minuteOfWeek) {
-      throw new InvalidValueError(
-        'open requires distinct weekly endpoints. Use for:168h for a full week.',
-      );
-    }
-
-    const length =
-      end === undefined
-        ? elapsed === undefined
-          ? undefined
-          : elapsed / 60_000
-        : (end - start.minuteOfWeek + week) % week;
-
-    return weeklyCoverage(start.minuteOfWeek, length);
+    return weeklyTimeCoverage(start.minuteOfWeek, end, elapsed);
   }
 
-  const difference =
-    until?.kind === 'instant' && start.kind === 'instant'
-      ? until.epochMilliseconds - start.epochMilliseconds
-      : until?.kind === 'clock' && start.kind === 'clock'
-        ? (until.minuteOfDay - start.minuteOfDay) * 60_000
-        : undefined;
+  const datedUntil = until?.kind === 'weekly' ? undefined : until;
+  const difference = datedIntervalLength(start, datedUntil);
 
   if (difference !== undefined && difference <= 0) {
     throw new InvalidValueError(
@@ -203,7 +217,7 @@ function coverage(
     throw new InvalidValueError('open supports dated intervals up to 31 days (744h).');
   }
 
-  return datedCoverage(start, until?.kind === 'weekly' ? undefined : until, elapsed, now);
+  return datedCoverage(start, datedUntil, elapsed, now);
 }
 
 export const openCompiler = {

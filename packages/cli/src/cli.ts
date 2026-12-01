@@ -376,26 +376,16 @@ export function createClient(server: string, token?: string): Client {
   return createORPCClient(new RPCLink({origin, url: '/rpc', headers}));
 }
 
-export function execute(args: InferValue<typeof parser>, client: Client) {
+type CliArguments = InferValue<typeof parser>;
+
+export function execute(args: CliArguments, client: Client) {
   switch (args.action) {
     case 'search-gmaps':
       return client.places.searchGoogle({query: args.query});
     case 'docs-filter':
       return client.query.describe().then(formatFilterDocs);
-    case 'import': {
-      const pending = client.places.import({
-        input: args.input,
-        tags: [
-          ...args.tags.map(tag => ({tag})),
-          ...args.tagNotes.map(([tag, note]) => ({tag, note})),
-        ],
-        notes: args.notes,
-      });
-
-      return args.wait
-        ? pending.then(({jobId}) => waitForImport(jobId, client))
-        : pending;
-    }
+    case 'import':
+      return importPlace(args, client);
     case 'place-tag':
       return client.places.tag({placeId: args.placeId, tag: args.tag, notes: args.notes});
     case 'place-untag':
@@ -416,9 +406,20 @@ export function execute(args: InferValue<typeof parser>, client: Client) {
     case 'sync-status':
       return client.places.syncStatus({jobId: args.jobId});
     case 'import-runs':
-      return args.selection && 'jobId' in args.selection
-        ? client.places.getImportRun({jobId: args.selection.jobId})
-        : client.places.listImportRuns({limit: args.selection?.limit ?? 50});
+      return importRuns(args, client);
+    default:
+      return executeTagMetadataCommand(args, client);
+  }
+}
+
+function executeTagMetadataCommand(
+  args: Extract<
+    CliArguments,
+    {action: `namespace-${string}` | 'list' | 'get' | 'create' | 'update' | 'delete'}
+  >,
+  client: Client,
+) {
+  switch (args.action) {
     case 'namespace-list':
       return client.namespaces.list();
     case 'namespace-get':
@@ -450,6 +451,28 @@ export function execute(args: InferValue<typeof parser>, client: Client) {
   }
 }
 
+function importPlace(args: Extract<CliArguments, {action: 'import'}>, client: Client) {
+  const pending = client.places.import({
+    input: args.input,
+    tags: [
+      ...args.tags.map(tag => ({tag})),
+      ...args.tagNotes.map(([tag, note]) => ({tag, note})),
+    ],
+    notes: args.notes,
+  });
+
+  return args.wait ? pending.then(({jobId}) => waitForImport(jobId, client)) : pending;
+}
+
+function importRuns(
+  {selection}: Extract<CliArguments, {action: 'import-runs'}>,
+  client: Client,
+) {
+  return selection && 'jobId' in selection
+    ? client.places.getImportRun({jobId: selection.jobId})
+    : client.places.listImportRuns({limit: selection?.limit ?? 50});
+}
+
 async function waitForImport(jobId: string, client: Client) {
   while (true) {
     const status = await client.places.getImportRun({jobId});
@@ -466,10 +489,7 @@ async function waitForImport(jobId: string, client: Client) {
   }
 }
 
-function updateTag(
-  args: Extract<InferValue<typeof parser>, {action: 'update'}>,
-  client: Client,
-) {
+function updateTag(args: Extract<CliArguments, {action: 'update'}>, client: Client) {
   const archived = args.archive ? 'archive' in args.archive : undefined;
 
   if (
@@ -491,7 +511,7 @@ function updateTag(
 }
 
 function updateNamespace(
-  args: Extract<InferValue<typeof parser>, {action: 'namespace-update'}>,
+  args: Extract<CliArguments, {action: 'namespace-update'}>,
   client: Client,
 ) {
   if (
