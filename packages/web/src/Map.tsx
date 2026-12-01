@@ -4,7 +4,7 @@ import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from 
 
 import {Button} from '@base-ui/react/button';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {House, Layers, Maximize, Minus, Plus} from 'lucide-react';
+import {House, Layers, Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import Map, {
@@ -394,14 +394,6 @@ export function MapView({
         >
           <House size={19} />
         </Button>
-        <div className="zoom-controls">
-          <Button aria-label="Zoom in" onClick={() => map.current?.zoomIn()}>
-            <Plus size={20} />
-          </Button>
-          <Button aria-label="Zoom out" onClick={() => map.current?.zoomOut()}>
-            <Minus size={20} />
-          </Button>
-        </div>
       </div>
       <Button className="map-style" onClick={() => setDark(!dark)}>
         <Layers size={16} />

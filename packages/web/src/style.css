@@ -443,7 +443,6 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   gap: 5px;
 }
 .map-controls > button,
-.zoom-controls,
 .map-style {
   border: 1px solid #ccd2c9;
   border-radius: 3px;
@@ -456,9 +455,6 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   width: 30px;
   height: 30px;
   padding: 0;
-}
-.zoom-controls button + button {
-  border-top: 1px solid var(--border);
 }
 .map-style {
   position: absolute;
