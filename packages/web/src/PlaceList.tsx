@@ -1,14 +1,14 @@
-import {useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
+import {useCallback, useRef, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
 import {useVirtualizer} from '@tanstack/react-virtual';
 import {LocateFixed} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
-import {formatOpeningStatus} from './opening-status.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
+import {useOpenHours} from './use-open-hours.ts';
 
 export function PlaceList({
   places,
@@ -23,21 +23,7 @@ export function PlaceList({
   onLocate: (place: Place) => void;
   children: ReactNode;
 }) {
-  const [now, setNow] = useState(Date.now);
-
-  useEffect(() => {
-    let timer: number;
-
-    function tick() {
-      const instant = Date.now();
-      setNow(instant);
-      timer = window.setTimeout(tick, 60_000 - (instant % 60_000));
-    }
-
-    tick();
-    return () => window.clearTimeout(timer);
-  }, []);
-
+  const getOpeningStatus = useOpenHours();
   const scrollElement = useRef<HTMLDivElement>(null);
   const getItemKey = useCallback((index: number) => places[index]!.id, [places]);
   const virtualizer = useVirtualizer({
@@ -57,7 +43,7 @@ export function PlaceList({
       >
         {virtualizer.getVirtualItems().map(item => {
           const place = places[item.index]!;
-          const status = formatOpeningStatus(place, now);
+          const status = getOpeningStatus(place);
 
           return (
             <div
