@@ -21,6 +21,7 @@ import {googleMapsUrl} from './google-maps.ts';
 import {labelLayout, pinImage, pinImageId} from './map-symbols.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
+import {useCanHover} from './use-can-hover.ts';
 import {useColorScheme} from './use-color-scheme.ts';
 
 maplibregl.setWorkerUrl(workerUrl);
@@ -148,7 +149,10 @@ export function MapView({
     return () => observer.disconnect();
   }, []);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const hoveredPlace = places.find(place => place.id === hoveredId);
+  const canHover = useCanHover();
+  const hoveredPlace = canHover
+    ? places.find(place => place.id === hoveredId)
+    : undefined;
   const hoverTags = getHoverTags(hoveredPlace?.tags);
   const colorScheme = useColorScheme();
   const theme = mapThemes[colorScheme];
@@ -259,7 +263,11 @@ export function MapView({
         attributionControl={{compact: true}}
         interactiveLayerIds={['place-icons', 'place-labels']}
         cursor={hoveredPlace ? 'pointer' : 'grab'}
-        onMouseMove={event => setHoveredId(event.features?.[0]?.properties.id ?? null)}
+        onMouseMove={
+          canHover
+            ? event => setHoveredId(event.features?.[0]?.properties.id ?? null)
+            : undefined
+        }
         onMouseLeave={() => setHoveredId(null)}
         onMoveStart={() => setHoveredId(null)}
         onClick={event => {

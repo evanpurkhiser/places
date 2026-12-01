@@ -107,8 +107,10 @@ select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-button:hover {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  button:hover {
+    background: var(--surface-hover);
+  }
 }
 [hidden] {
   display: none !important;
@@ -320,7 +322,6 @@ kbd {
   text-align: left;
   border-bottom: 1px solid var(--border-subtle);
 }
-.place-row:hover,
 .place-row:has(.place-open:focus-visible) {
   background: var(--surface-hover);
 }
@@ -351,9 +352,6 @@ kbd {
   gap: 3px;
   padding: 0;
   text-align: left;
-}
-.place-open:hover {
-  background: transparent;
 }
 .place-open::before {
   content: '';
@@ -395,16 +393,6 @@ kbd {
   border-radius: 4px;
   background: var(--surface-raised);
   color: var(--accent);
-  opacity: 0;
-  pointer-events: none;
-}
-.place-row:hover .place-locate,
-.place-locate:focus-visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-.place-locate:hover {
-  background: var(--control-hover);
 }
 .place-tag-wrap {
   position: relative;
@@ -421,9 +409,6 @@ kbd {
   color: var(--tag-text);
   font-size: 10px;
   overflow-wrap: anywhere;
-}
-.place-tag:hover {
-  background: var(--tag-hover);
 }
 .tag-remove {
   position: absolute;
@@ -444,8 +429,26 @@ kbd {
 html[data-shift-pressed] .tag-remove:not(:disabled) {
   display: inline-flex;
 }
-.tag-remove:hover {
-  background: var(--danger-hover);
+@media (hover: hover) {
+  .place-row:hover {
+    background: var(--surface-hover);
+  }
+  .place-open:hover {
+    background: transparent;
+  }
+  .place-row:not(:hover) .place-locate:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .place-locate:hover {
+    background: var(--control-hover);
+  }
+  .place-tag:hover {
+    background: var(--tag-hover);
+  }
+  .tag-remove:hover {
+    background: var(--danger-hover);
+  }
 }
 .panel-footer {
   padding: 6px 10px;
@@ -526,8 +529,19 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   height: 30px;
   padding: 0;
 }
-.map-controls > button:not(:disabled):hover {
-  background: var(--control-hover);
+@media (hover: hover) {
+  .map-controls > button:not(:disabled):hover {
+    background: var(--control-hover);
+  }
+}
+@media (hover: none) {
+  .map-container .maplibregl-ctrl-group button:not(:disabled, :active):hover {
+    background-color: transparent;
+  }
+  .map-container .maplibregl-ctrl-attrib a:any-link {
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
 }
 @media (prefers-color-scheme: dark) and (forced-colors: none) {
   .map-container .maplibregl-ctrl-group,
@@ -536,8 +550,10 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
     color: var(--text-secondary);
     box-shadow: 0 0 0 1px var(--border-raised);
   }
-  .map-container .maplibregl-ctrl-group button:not(:disabled):hover {
-    background: var(--control-hover);
+  @media (hover: hover) {
+    .map-container .maplibregl-ctrl-group button:not(:disabled):hover {
+      background: var(--control-hover);
+    }
   }
   .map-container .maplibregl-ctrl-attrib a {
     color: inherit;

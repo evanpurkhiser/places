@@ -4,6 +4,7 @@ import {Popover} from '@base-ui/react/popover';
 import {ArrowUpRight, Instagram} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
+import {useCanHover} from './use-can-hover.ts';
 
 function webUrl(value: string | null | undefined) {
   if (!value) {
@@ -38,6 +39,7 @@ function Thumbnail({url}: {url: string}) {
 }
 
 export function PlaceSources({place}: {place: Place}) {
+  const canHover = useCanHover();
   const {sources} = place;
 
   if (!sources.length) {
@@ -48,7 +50,7 @@ export function PlaceSources({place}: {place: Place}) {
     <Popover.Root>
       <Popover.Trigger
         className="source-trigger"
-        openOnHover
+        openOnHover={canHover}
         delay={200}
         closeDelay={150}
         aria-label={`Instagram sources for ${place.name}`}
