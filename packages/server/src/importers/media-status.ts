@@ -57,25 +57,23 @@ export async function getMediaImportStatuses(
     run => run.sourceId!,
   );
 
-  return new Map(
-    await Promise.all(
-      runs.map(async run => {
-        if (run.state !== 'completed') {
-          return [run.id, pendingStatus(run)] as const;
-        }
+  const statusEntries = runs.map(async run => {
+    if (run.state !== 'completed') {
+      return [run.id, pendingStatus(run)] as const;
+    }
 
-        const result = resultsById.get(run.id)!;
-        const children = result.skipped
-          ? (googleRunsBySource.get(result.sourceId) ?? [])
-          : result.jobIds.map(id => runsById.get(id));
-        const placeIds = (savedBySource.get(result.sourceId) ?? []).map(
-          assignment => assignment.placeId,
-        );
+    const result = resultsById.get(run.id)!;
+    const children = result.skipped
+      ? (googleRunsBySource.get(result.sourceId) ?? [])
+      : result.jobIds.map(id => runsById.get(id));
+    const placeIds = (savedBySource.get(result.sourceId) ?? []).map(
+      assignment => assignment.placeId,
+    );
 
-        return [run.id, await mediaImportStatus(children, placeIds, context)] as const;
-      }),
-    ),
-  );
+    return [run.id, await mediaImportStatus(children, placeIds, context)] as const;
+  });
+
+  return new Map(await Promise.all(statusEntries));
 }
 
 async function mediaImportStatus(
@@ -83,17 +81,17 @@ async function mediaImportStatus(
   savedPlaceIds: string[],
   context: Pick<Context, 'db'>,
 ): Promise<ImportStatus> {
-  const statuses = await Promise.all(
-    children.map(child =>
-      child
-        ? googleImporter.getStatus(child, context)
-        : Promise.resolve<ImportStatus>({
-            state: 'failed',
-            placeIds: [],
-            error: 'A place import record is missing; completion cannot be verified.',
-          }),
-    ),
+  const childStatuses = children.map(child =>
+    child
+      ? googleImporter.getStatus(child, context)
+      : Promise.resolve<ImportStatus>({
+          state: 'failed',
+          placeIds: [],
+          error: 'A place import record is missing; completion cannot be verified.',
+        }),
   );
+
+  const statuses = await Promise.all(childStatuses);
   const failed = statuses.find(({state}) => state === 'failed' || state === 'cancelled');
   const pending = statuses.some(({state}) => state !== 'completed');
 

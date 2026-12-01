@@ -208,20 +208,20 @@ describe('Instagram post preparation', () => {
           ? Promise.resolve(new Response('video'))
           : Promise.reject(new Error('Later download failed')),
       );
-      await expect(
-        prepareMediaPost(
-          {
-            ...metadata,
-            caption: '',
-            media: [
-              {kind: 'video', url: 'https://cdn.example/first'},
-              {kind, url: 'https://cdn.example/second'},
-            ],
-          },
-          dependencies,
-          {temporaryRoot: root},
-        ),
-      ).rejects.toThrow('Later download failed');
+      const preparedPost = prepareMediaPost(
+        {
+          ...metadata,
+          caption: '',
+          media: [
+            {kind: 'video', url: 'https://cdn.example/first'},
+            {kind, url: 'https://cdn.example/second'},
+          ],
+        },
+        dependencies,
+        {temporaryRoot: root},
+      );
+
+      await expect(preparedPost).rejects.toThrow('Later download failed');
       expect(ffmpeg.probe).toHaveBeenCalledOnce();
       expect(await readdir(root)).toEqual([]);
     },

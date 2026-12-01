@@ -165,14 +165,14 @@ describe.skipIf(!testUrl)('Media import with PostgreSQL and pg-boss', () => {
       'first',
       'second',
     ]);
-    expect(
-      payloads.every(
-        payload =>
-          payload.tags.length === 2 &&
-          payload.tags.some(tag => tag.tagId === reviewTagId) &&
-          payload.tags.some(tag => tag.tagId === importedTagId),
-      ),
-    ).toBe(true);
+    const allPayloadsHaveTags = payloads.every(
+      payload =>
+        payload.tags.length === 2 &&
+        payload.tags.some(tag => tag.tagId === reviewTagId) &&
+        payload.tags.some(tag => tag.tagId === importedTagId),
+    );
+
+    expect(allPayloadsHaveTags).toBe(true);
     expect(payloads[0]!.source).toMatchObject({
       sourceId: result.sourceId,
       data: {evidence: 'Caption'},
