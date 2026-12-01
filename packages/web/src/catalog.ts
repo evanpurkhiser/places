@@ -1,4 +1,4 @@
-import {createContext, useEffect, useMemo, useState} from 'react';
+import {createContext, useEffect, useMemo, useRef, useState} from 'react';
 
 import {snakeCamelMapper} from '@electric-sql/client';
 import {
@@ -12,9 +12,10 @@ import {
   type ElectricCollectionUtils,
 } from '@tanstack/electric-db-collection';
 import {createCollection, useLiveQuery} from '@tanstack/react-db';
-import {useQuery, type QueryClient} from '@tanstack/react-query';
+import {useQuery, useQueryClient, type QueryClient} from '@tanstack/react-query';
 
 import {decodeCatalogCoordinates} from './catalog-geography.ts';
+import {rpc} from './rpc.ts';
 
 const catalogKey = ['place-catalog'] as const;
 const emptyCatalog: CatalogSnapshot = {
@@ -100,6 +101,8 @@ export function useCatalog() {
   const [collection, setCollection] = useState<Awaited<
     ReturnType<typeof openCatalog>
   > | null>();
+  const queryClient = useQueryClient();
+  const previousRows = useRef<CatalogSnapshot | null>(null);
 
   useEffect(() => {
     void openCatalog().then(setCollection, () => setCollection(null));
@@ -169,6 +172,21 @@ export function useCatalog() {
   const catalog = useMemo(() => readCatalog(rows), [rows]);
   const isReady =
     (places.isEnabled && places.isReady) || (needsSnapshot && snapshot.isSuccess);
+  const readyToRefresh = needsSnapshot
+    ? snapshot.isSuccess
+    : live.every(query => query.isEnabled && query.isReady);
+
+  useEffect(() => {
+    if (!readyToRefresh || previousRows.current === rows) {
+      return;
+    }
+
+    if (previousRows.current) {
+      void queryClient.invalidateQueries({queryKey: rpc.places.searchIds.key()});
+    }
+
+    previousRows.current = rows;
+  }, [readyToRefresh, queryClient, rows]);
 
   return {
     ...catalog,

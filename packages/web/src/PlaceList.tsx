@@ -4,10 +4,10 @@ import {Button} from '@base-ui/react/button';
 import {useVirtualizer} from '@tanstack/react-virtual';
 import {LocateFixed} from 'lucide-react';
 
+import type {Place} from './catalog.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
-import type {Place} from './rpc.ts';
 
 export function PlaceList({
   places,

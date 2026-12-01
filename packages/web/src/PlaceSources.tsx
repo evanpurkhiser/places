@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {Popover} from '@base-ui/react/popover';
 import {ArrowUpRight, Instagram} from 'lucide-react';
 
-import type {Place} from './rpc.ts';
+import type {Place} from './catalog.ts';
 
 function webUrl(value: string | null | undefined) {
   if (!value) {
@@ -38,8 +38,7 @@ function Thumbnail({url}: {url: string}) {
 }
 
 export function PlaceSources({place}: {place: Place}) {
-  const assignments = place.sources ?? [];
-  const sources = assignments.filter(({source}) => source.type === 'instagram');
+  const {sources} = place;
 
   if (!sources.length) {
     return null;
@@ -65,8 +64,7 @@ export function PlaceSources({place}: {place: Place}) {
         >
           <Popover.Popup className="source-card">
             <Popover.Title className="source-card-title">Instagram</Popover.Title>
-            {sources.map(association => {
-              const {source} = association;
+            {sources.map(source => {
               const url =
                 webUrl(source.url) ??
                 (source.externalId
@@ -75,15 +73,11 @@ export function PlaceSources({place}: {place: Place}) {
               const thumbnail = webUrl(source.data?.thumbnailUrl);
 
               return (
-                <article className="source-entry" key={association.sourceId}>
+                <article className="source-entry" key={source.id}>
                   {thumbnail && <Thumbnail key={thumbnail} url={thumbnail} />}
                   <div className="source-text">
                     {source.data?.username && <strong>@{source.data.username}</strong>}
-                    <p>
-                      {association.description ||
-                        source.description ||
-                        'Saved from Instagram.'}
-                    </p>
+                    <p>{source.description || 'Saved from Instagram.'}</p>
                     {url && (
                       <a href={url} target="_blank" rel="noreferrer">
                         Open on Instagram <ArrowUpRight size={12} />

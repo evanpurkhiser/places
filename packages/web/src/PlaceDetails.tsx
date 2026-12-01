@@ -1,21 +1,13 @@
 import {Button} from '@base-ui/react/button';
 import {ArrowLeft, ArrowUpRight, MapPin} from 'lucide-react';
 
+import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
-import type {Place} from './rpc.ts';
 
-export function PlaceDetails({
-  place,
-  onClose,
-  onUpdate,
-}: {
-  place: Place;
-  onClose: () => void;
-  onUpdate: (place: Place) => void;
-}) {
+export function PlaceDetails({place, onClose}: {place: Place; onClose: () => void}) {
   return (
     <>
       <div className="detail-top">
@@ -40,7 +32,7 @@ export function PlaceDetails({
       <div className="detail-content">
         <section>
           <div className="section-label">TAGS</div>
-          <PlaceTags key={place.id} place={place} onUpdate={onUpdate} />
+          <PlaceTags key={place.id} place={place} />
         </section>
         <section>
           <div className="section-label">NOTE</div>
@@ -49,7 +41,7 @@ export function PlaceDetails({
         <section>
           <div className="section-label">SAVED</div>
           <p>
-            {place.createdAt.toLocaleDateString(undefined, {
+            {new Date(place.createdAt).toLocaleDateString(undefined, {
               year: 'numeric',
               month: 'long',
               day: 'numeric',

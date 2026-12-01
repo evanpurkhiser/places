@@ -7,11 +7,9 @@ import {
   appendTagFilter,
   normalizeBounds,
   parseSearch,
-  placesQuery,
+  placesInBounds,
   withUserLocation,
 } from './query.ts';
-
-const bounds = {west: -74.03, north: 40.76, east: -73.95, south: 40.7};
 
 describe('live search parsing', () => {
   it.each(['', '   '])('accepts an empty search: %j', search => {
@@ -61,7 +59,7 @@ it('escapes tag names when starting a search', () => {
   });
 });
 
-describe('viewport queries', () => {
+describe('viewport filtering', () => {
   it.each([
     [
       {west: 170, east: 190, north: 10, south: -10},
@@ -79,67 +77,25 @@ describe('viewport queries', () => {
     expect(normalizeBounds(input)).toEqual(expected);
   });
 
-  it('keeps every OR branch within map bounds and the selected tag', () => {
-    const filter = 'name[coffee] OR notes[espresso]';
-    const query = placesQuery(bounds, filter, 'star.*');
+  const places = [
+    {id: 'east edge', coordinates: {longitude: -170, latitude: 10}},
+    {id: 'midpoint', coordinates: {longitude: 0, latitude: 0}},
+    {id: 'west edge', coordinates: {longitude: 170, latitude: -10}},
+    {id: 'outside latitude', coordinates: {longitude: 175, latitude: 11}},
+  ];
 
-    expect(query).toContain(`(${filter})`);
-    expect(() => placeFilterEngine.prepare(query)).not.toThrow();
-    expect(parseQuery(query)).toMatchObject({
-      type: 'and',
-      children: [
-        {type: 'filter', key: 'location'},
-        {
-          type: 'group',
-          expression: {
-            type: 'or',
-            children: [
-              {type: 'filter', key: 'name'},
-              {type: 'filter', key: 'notes'},
-            ],
-          },
-        },
-        {
-          type: 'filter',
-          key: 'tag',
-          arguments: [{operator: '=', value: {value: 'star.*', wildcards: []}}],
-        },
-      ],
-    });
+  it('includes wrapped bounds edges in the original result order', () => {
+    const matches = placesInBounds(places, {west: 170, east: 190, north: 10, south: -10});
+    expect(matches.map(place => place.id)).toEqual(['east edge', 'west edge']);
   });
 
-  it.each([
-    'tag[type.cafe] !has[notes]',
-    'name["La Cabra"]',
-    'name[cof*]',
-    'location[radius(point(-74, 40.7), 1km)]',
-  ])('passes filter expressions through: %s', filter => {
-    const query = placesQuery(bounds, filter, '');
-    expect(query).toContain(`(${filter})`);
-    expect(() => placeFilterEngine.prepare(query)).not.toThrow();
-  });
-
-  it('preserves invalid input for query diagnostics', () => {
-    expect(() => placeFilterEngine.prepare(placesQuery(bounds, 'name[', ''))).toThrow();
-  });
-
-  it('omits empty search and tag filters', () => {
-    expect(placesQuery(bounds, '   ', '')).toMatch(
-      /^location\[rect\(point\(.+\), point\(.+\)\)\]$/,
-    );
-  });
-
-  it('omits map bounds when searching all places', () => {
-    expect(placesQuery(null, 'name[coffee]', '')).toBe('(name[coffee])');
-  });
-
-  it('serializes near-zero viewport coordinates without exponent notation', () => {
-    const query = placesQuery(
-      {west: 1e-7, east: 2e-7, north: 3e-7, south: -3e-7},
-      '',
-      '',
-    );
-    expect(() => placeFilterEngine.prepare(query)).not.toThrow();
+  it('includes all longitudes for a world-spanning viewport', () => {
+    const matches = placesInBounds(places, {west: 170, east: 530, north: 10, south: -10});
+    expect(matches.map(place => place.id)).toEqual([
+      'east edge',
+      'midpoint',
+      'west edge',
+    ]);
   });
 });
 

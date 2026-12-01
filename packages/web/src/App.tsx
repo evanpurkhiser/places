@@ -4,46 +4,53 @@ import {Button} from '@base-ui/react/button';
 import {ORPCError} from '@orpc/client';
 import type {PlaceSort} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {
-  keepPreviousData,
-  skipToken,
-  useQuery,
-  type UseQueryResult,
-} from '@tanstack/react-query';
+import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
 import {Compass, PanelLeft, Search, X} from 'lucide-react';
 import {parseAsBoolean, useQueryState} from 'nuqs';
 
+import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
 import {MapView} from './Map.tsx';
 import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
 import {
   parseSearch,
-  placesQuery,
+  placesInBounds,
   withUserLocation,
   type Bounds,
   type PlacesOrdering,
 } from './query.ts';
-import {rpc, type Place} from './rpc.ts';
+import {rpc} from './rpc.ts';
 import {SearchProvider, useSearch} from './SearchContext.tsx';
 
 const emptyPlaces: Place[] = [];
 
 export function App() {
-  const [selected, setSelected] = useState<Place | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const catalog = useCatalog();
+  const selected = selectedId ? (catalog.places.get(selectedId) ?? null) : null;
+  const clearSelection = useCallback(() => setSelectedId(null), []);
+
+  if (catalog.isReady && selectedId && !selected) {
+    setSelectedId(null);
+  }
 
   return (
-    <SearchProvider onTagAdded={() => setSelected(null)}>
-      <PlacesApp selected={selected} setSelected={setSelected} />
+    <SearchProvider onTagAdded={clearSelection}>
+      <CatalogTagsContext value={catalog.tags}>
+        <PlacesApp catalog={catalog} selected={selected} setSelectedId={setSelectedId} />
+      </CatalogTagsContext>
     </SearchProvider>
   );
 }
 
 function PlacesApp({
+  catalog,
   selected,
-  setSelected,
+  setSelectedId,
 }: {
+  catalog: ReturnType<typeof useCatalog>;
   selected: Place | null;
-  setSelected: (place: Place | null) => void;
+  setSelectedId: (id: string | null) => void;
 }) {
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [mapTarget, setMapTarget] = useState<{
@@ -60,32 +67,45 @@ function PlacesApp({
   const [collapsed, setCollapsed] = useState(false);
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
   const {sort, referenceLocation} = ordering;
-  const queryOptions = rpc.places.list.queryOptions({
-    input:
-      bounds || zoomToResults
-        ? {
-            query: placesQuery(zoomToResults ? null : bounds, debouncedSearch, ''),
-            sort,
-            referenceLocation,
-          }
-        : skipToken,
+  const searchOptions = rpc.places.searchIds.queryOptions({
+    input: {
+      query: debouncedSearch.trim(),
+      sort,
+      referenceLocation,
+    },
     enabled: !parsedSearch.error && search === debouncedSearch,
     placeholderData: keepPreviousData,
     retry: (count, error) =>
       !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
   });
 
-  const result = useQuery(queryOptions);
-  const places = result.data ?? emptyPlaces;
+  const result = useQuery(searchOptions);
+  const matches = useMemo(() => {
+    if (result.data) {
+      return result.data.flatMap(id => catalog.places.get(id) ?? []);
+    }
+
+    return debouncedSearch.trim() || sort !== 'name'
+      ? emptyPlaces
+      : [...catalog.places.values()].toSorted((a, b) => a.name.localeCompare(b.name));
+  }, [catalog.places, debouncedSearch, result.data, sort]);
+  const places = useMemo(
+    () =>
+      zoomToResults ? matches : bounds ? placesInBounds(matches, bounds) : emptyPlaces,
+    [bounds, matches, zoomToResults],
+  );
   const select = useCallback(
     (place: Place) => {
-      setSelected(place);
+      setSelectedId(place.id);
       setCollapsed(false);
     },
-    [setSelected],
+    [setSelectedId],
   );
   const pending =
-    !parsedSearch.error && (result.isFetching || search !== debouncedSearch);
+    !parsedSearch.error &&
+    ((!catalog.isReady && !catalog.error) ||
+      result.isFetching ||
+      search !== debouncedSearch);
 
   useEffect(() => {
     if (parsedSearch.error) {
@@ -102,7 +122,7 @@ function PlacesApp({
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setSelected(null);
+        setSelectedId(null);
       }
 
       const target = event.target;
@@ -132,7 +152,7 @@ function PlacesApp({
 
       if (event.key === '/') {
         event.preventDefault();
-        setSelected(null);
+        setSelectedId(null);
         setCollapsed(false);
         window.requestAnimationFrame(() => document.getElementById('search')?.focus());
       }
@@ -158,7 +178,7 @@ function PlacesApp({
       window.removeEventListener('blur', releaseShift);
       releaseShift();
     };
-  }, [setSelected]);
+  }, [setSelectedId]);
 
   function resetFilters() {
     setSearch('');
@@ -208,11 +228,7 @@ function PlacesApp({
           aria-label="Places"
         >
           {selected ? (
-            <PlaceDetails
-              place={selected}
-              onClose={() => setSelected(null)}
-              onUpdate={setSelected}
-            />
+            <PlaceDetails place={selected} onClose={() => setSelectedId(null)} />
           ) : (
             <>
               <div className="panel-heading">
@@ -264,6 +280,12 @@ function PlacesApp({
                 onReset={resetFilters}
                 onSortChange={updateSort}
               />
+              {catalog.error && (
+                <div className="query-error" role="alert">
+                  <p>{catalog.error.message}</p>
+                  <Button onClick={() => void catalog.retry()}>Try again</Button>
+                </div>
+              )}
               <SearchResultList
                 listKey={`${debouncedSearch}:${sort}`}
                 places={places}
@@ -280,7 +302,7 @@ function PlacesApp({
                 <span className="green-dot" />
                 {zoomToResults
                   ? 'Map fits the search results.'
-                  : 'Search updates with the map.'}
+                  : 'Showing places in the map area.'}
               </div>
             </>
           )}
@@ -380,7 +402,7 @@ function SearchResultList({
   hasSearch: boolean;
   invalidSearch: boolean;
   pending: boolean;
-  result: UseQueryResult<Place[]>;
+  result: UseQueryResult<string[]>;
   zoomToResults: boolean;
   onReset: () => void;
   onSelect: (place: Place) => void;

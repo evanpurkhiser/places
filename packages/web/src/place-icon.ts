@@ -1,11 +1,10 @@
-import type {Place} from './rpc.ts';
+import type {CatalogTag} from '@places/common/contract/catalog';
 
-export function placeEmoji(associations: Place['tags'] = []) {
-  const tags = associations
-    .map(association => association.tag)
+export function placeEmoji(tags: CatalogTag[] = []) {
+  const withIcons = tags
     .filter(tag => tag.icon?.emoji)
     .toSorted((a, b) => a.name.localeCompare(b.name));
 
-  const primaryTag = tags.find(tag => tag.name.startsWith('type.')) ?? tags[0];
+  const primaryTag = withIcons.find(tag => tag.name.startsWith('type.')) ?? withIcons[0];
   return primaryTag?.icon?.emoji;
 }
