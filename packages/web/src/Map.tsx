@@ -7,14 +7,7 @@ import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import Map, {
-  GeolocateControl,
-  Layer,
-  Marker,
-  Popup,
-  Source,
-  type MapRef,
-} from 'react-map-gl/maplibre';
+import Map, {Layer, Marker, Popup, Source, type MapRef} from 'react-map-gl/maplibre';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
@@ -51,7 +44,7 @@ function useMapLocation(
   const [locationError, setLocationError] = useState('');
   const [userLocation, setUserLocation] = useState<Point | null>(null);
   const receiveLocation = useCallback(
-    ({coords}: Pick<GeolocationPosition, 'coords'>) => {
+    ({coords}: GeolocationPosition) => {
       const location = {
         longitude: coords.longitude,
         latitude: coords.latitude,
@@ -63,23 +56,22 @@ function useMapLocation(
     },
     [onUserLocationChange],
   );
-  const receiveLocationError = useCallback(
-    ({code}: Pick<GeolocationPositionError, 'code'>) => {
-      setLocationError(
-        code === 1
-          ? 'Location access is blocked. Allow location access in your browser settings, then try again.'
-          : 'Your location could not be found. Try the location button again.',
-      );
-    },
-    [],
-  );
+  const receiveLocationError = useCallback(({code}: GeolocationPositionError) => {
+    setLocationError(
+      code === 1
+        ? 'Location access is blocked. Allow location access in your browser settings, then try again.'
+        : 'Your location could not be found.',
+    );
+  }, []);
 
   useEffect(() => {
-    if (!loaded) {
+    const geolocation = navigator.geolocation;
+
+    if (!loaded || !geolocation) {
       return;
     }
 
-    const watchId = window.navigator.geolocation.watchPosition(
+    const watchId = geolocation.watchPosition(
       position => {
         receiveLocation(position);
 
@@ -101,7 +93,7 @@ function useMapLocation(
       locationOptions,
     );
 
-    return () => window.navigator.geolocation.clearWatch(watchId);
+    return () => geolocation.clearWatch(watchId);
   }, [loaded, map, receiveLocation, receiveLocationError]);
 
   const setFocusOnNextLocation = useCallback((focus: boolean) => {
@@ -111,8 +103,6 @@ function useMapLocation(
   return {
     locationError,
     userLocation,
-    receiveLocation,
-    receiveLocationError,
     setFocusOnNextLocation,
   };
 }
@@ -172,13 +162,11 @@ export function MapView({
     [colorScheme, places, selected?.id],
   );
   const [error, setError] = useState('');
-  const {
-    locationError,
-    userLocation,
-    receiveLocation,
-    receiveLocationError,
-    setFocusOnNextLocation,
-  } = useMapLocation(map, loaded, onUserLocationChange);
+  const {locationError, userLocation, setFocusOnNextLocation} = useMapLocation(
+    map,
+    loaded,
+    onUserLocationChange,
+  );
 
   const reportBounds = useCallback(() => {
     const bounds = map.current?.getBounds();
@@ -296,13 +284,6 @@ export function MapView({
         }
         onIdle={() => setError('')}
       >
-        <GeolocateControl
-          position="top-right"
-          positionOptions={locationOptions}
-          showUserLocation={false}
-          onGeolocate={receiveLocation}
-          onError={receiveLocationError}
-        />
         {userLocation && (
           <Marker
             longitude={userLocation.longitude}
@@ -383,6 +364,23 @@ export function MapView({
         </div>
       )}
       <div className="map-controls">
+        <Button
+          title="Find my location"
+          aria-label="Find my location"
+          disabled={!userLocation}
+          onClick={() => {
+            if (userLocation) {
+              map.current?.easeTo({
+                center: [userLocation.longitude, userLocation.latitude],
+              });
+            }
+          }}
+        >
+          <span
+            className="maplibregl-user-location-dot map-location-icon"
+            aria-hidden="true"
+          />
+        </Button>
         <Button
           title="Fit current results"
           aria-label="Fit current results"
