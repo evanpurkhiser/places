@@ -1,6 +1,10 @@
 import {implement, ORPCError} from '@orpc/server';
 import {contract} from '@places/common/contract';
-import {type PlaceSort, placeSource} from '@places/common/contract/place';
+import {
+  type PlaceSearchInput,
+  type PlaceSort,
+  placeSource,
+} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {SearchError} from '@places/common/search';
 import {and, asc, desc, eq, getTableColumns, inArray, isNull, or, sql} from 'drizzle-orm';
@@ -85,12 +89,9 @@ export const placeRouter = api.router({
       return {placeId: input.placeId, tagId, removed: removed.length > 0};
     }),
   ),
-  list: api.list.handler(async ({input, context: {db, google}}) => {
-    const {predicate, referencePoint} = await queryPredicate(
-      input?.query,
-      input?.referenceLocation,
-      {db, google},
-    );
+  list: api.list.handler(async ({input, context}) => {
+    const {db} = context;
+    const {where, orderBy} = await orderedPlaceQuery(context, input);
     const rows = await db
       .select({
         ...getTableColumns(places),
@@ -98,8 +99,8 @@ export const placeRouter = api.router({
         longitude: sql<number>`ST_X(${places.coordinates}::geometry)`,
       })
       .from(places)
-      .where(predicate)
-      .orderBy(...placeOrder(input?.sort ?? 'recently-saved', referencePoint));
+      .where(where)
+      .orderBy(...orderBy);
 
     if (!rows.length) {
       return [];
@@ -155,11 +156,18 @@ export const placeRouter = api.router({
       };
     });
   }),
-  sync: api.sync.handler(async ({input, context: {db, google, jobs, config}}) => {
-    const {predicate} = await queryPredicate(input?.query, input?.referenceLocation, {
-      db,
-      google,
-    });
+  searchIds: api.searchIds.handler(async ({input, context}) => {
+    const {where, orderBy} = await orderedPlaceQuery(context, input);
+    const rows = await context.db
+      .select({id: places.id})
+      .from(places)
+      .where(where)
+      .orderBy(...orderBy);
+    return rows.map(({id}) => id);
+  }),
+  sync: api.sync.handler(async ({input, context}) => {
+    const {db, jobs, config} = context;
+    const {predicate} = await queryPredicate(context, input);
 
     if (!config.google.apiKey) {
       throw new ORPCError('SERVICE_UNAVAILABLE', {
@@ -312,14 +320,24 @@ async function resolvePlaceTag(
   return tag.id;
 }
 
-async function queryPredicate(
-  query: string | undefined,
-  referenceLocation: string | undefined,
+async function orderedPlaceQuery(
   context: Pick<Context, 'db' | 'google'>,
+  input: PlaceSearchInput | undefined,
 ) {
-  const {predicate, referencePoint} = await preparePlaceQuery(query ?? '', {
+  const {predicate, referencePoint} = await queryPredicate(context, input);
+  return {
+    where: predicate,
+    orderBy: placeOrder(input?.sort ?? 'recently-saved', referencePoint),
+  };
+}
+
+async function queryPredicate(
+  context: Pick<Context, 'db' | 'google'>,
+  input: Pick<PlaceSearchInput, 'query' | 'referenceLocation'> | undefined,
+) {
+  const {predicate, referencePoint} = await preparePlaceQuery(input?.query ?? '', {
     ...context,
-    referenceLocation,
+    referenceLocation: input?.referenceLocation,
   }).catch(error => {
     if (error instanceof SearchError) {
       throw new ORPCError('BAD_REQUEST', {

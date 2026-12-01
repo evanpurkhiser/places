@@ -199,7 +199,7 @@ const queryInput = z.object({
     ),
   referenceLocation: referenceLocation.optional(),
 });
-const placeListInput = queryInput
+const placeSearchInput = queryInput
   .extend({sort: placeSort.optional()})
   .refine(
     input => !input.sort?.startsWith('distance') || input.referenceLocation !== undefined,
@@ -272,6 +272,15 @@ const importPlaceResult = z.object({
   importType,
 });
 
+export type PlaceSearchInput = z.infer<typeof placeSearchInput>;
+
+const placeSearch = oc
+  .errors({
+    BAD_REQUEST: {message: 'Invalid place query.', data: queryErrorData},
+    SERVICE_UNAVAILABLE: {message: 'Place resolution is unavailable.'},
+  })
+  .input(placeSearchInput.optional());
+
 export const placeContract = {
   delete: oc
     .meta(mcpTools.places.delete)
@@ -288,14 +297,8 @@ export const placeContract = {
     .meta(mcpTools.places.untag)
     .input(assignmentInput)
     .output(untagPlaceResult),
-  list: oc
-    .meta(mcpTools.places.list)
-    .errors({
-      BAD_REQUEST: {message: 'Invalid place query.', data: queryErrorData},
-      SERVICE_UNAVAILABLE: {message: 'Place resolution is unavailable.'},
-    })
-    .input(placeListInput.optional())
-    .output(z.array(place)),
+  list: placeSearch.meta(mcpTools.places.list).output(z.array(place)),
+  searchIds: placeSearch.output(z.array(placeId)),
   sync: oc
     .errors({
       BAD_REQUEST: {message: 'Invalid place query.', data: queryErrorData},

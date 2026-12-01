@@ -137,6 +137,15 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
     });
   });
 
+  it('returns only IDs in the requested order for web search', async () => {
+    expect(
+      await client.places.searchIds({query: 'name[cafe] OR name[bakery]', sort: 'name'}),
+    ).toEqual([bakeryId, cafeId]);
+    expect(
+      await client.places.searchIds({query: 'tag[cafe]', sort: 'name-desc'}),
+    ).toEqual([cafeId]);
+  });
+
   it('combines tag assignment notes, boolean groups, and missing data', async () => {
     const result = await client.places.list({
       query: '(tag[cafe, notes:outlets] AND notes[coffee]) OR !has[notes]',
