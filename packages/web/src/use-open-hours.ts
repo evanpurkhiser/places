@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 
-import {formatOpeningStatus} from './opening-status.ts';
+import {formatOpeningStatus, millisecondsPerMinute} from './opening-status.ts';
 
 export function useOpenHours() {
   const [now, setNow] = useState(Date.now);
@@ -11,7 +11,8 @@ export function useOpenHours() {
     function tick() {
       const instant = Date.now();
       setNow(instant);
-      timer = window.setTimeout(tick, 60_000 - (instant % 60_000));
+      const untilNextMinute = millisecondsPerMinute - (instant % millisecondsPerMinute);
+      timer = window.setTimeout(tick, untilNextMinute);
     }
 
     tick();

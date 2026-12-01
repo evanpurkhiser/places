@@ -33,6 +33,19 @@ describe('formatOpeningStatus', () => {
     expect(formatOpeningStatus(weekdayHours, Date.parse(instant))).toEqual(status);
   });
 
+  it('names the weekday when the next opening is on the same weekday a week later', () => {
+    const schedule: StatusInput = {
+      ...weekdayHours,
+      hoursWeeklyOpen: [weekdayHours.hoursWeeklyOpen![0]!],
+    };
+
+    expect(formatOpeningStatus(schedule, Date.parse('2026-12-07T23:00:00Z'))).toEqual({
+      kind: 'closed',
+      label: 'Closed',
+      detail: 'opens Monday at 09:00',
+    });
+  });
+
   it('keeps a continuous overnight shift open across the week boundary', () => {
     const schedule = {
       ...weekdayHours,

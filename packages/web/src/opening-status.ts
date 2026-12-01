@@ -8,9 +8,14 @@ interface OpeningStatus {
 
 type Schedule = NonNullable<Place['hoursWeeklyOpen']>;
 
-const minute = 60_000;
-const day = 24 * 60 * minute;
-const week = 7 * day;
+const millisecondsPerSecond = 1000;
+const secondsPerMinute = 60;
+const minutesPerHour = 60;
+const hoursPerDay = 24;
+export const millisecondsPerMinute = secondsPerMinute * millisecondsPerSecond;
+const millisecondsPerHour = minutesPerHour * millisecondsPerMinute;
+const millisecondsPerDay = hoursPerDay * millisecondsPerHour;
+const soonThreshold = 30 * millisecondsPerMinute;
 const weekdays = [
   'Sunday',
   'Monday',
@@ -20,23 +25,33 @@ const weekdays = [
   'Friday',
   'Saturday',
 ];
+const millisecondsPerWeek = weekdays.length * millisecondsPerDay;
 
-function localWeekTime(formatter: Intl.DateTimeFormat, instant: number) {
+function localTime(formatter: Intl.DateTimeFormat, instant: number) {
   const parts = Object.fromEntries(
     formatter.formatToParts(instant).map(part => [part.type, part.value]),
   );
 
-  return (
-    weekdays.indexOf(parts.weekday!) * day +
-    Number(parts.hour) * 60 * minute +
-    Number(parts.minute) * minute +
-    Number(parts.second) * 1000 +
-    Number(parts.fractionalSecond)
-  );
+  const weekTime =
+    weekdays.indexOf(parts.weekday!) * millisecondsPerDay +
+    Number(parts.hour) * millisecondsPerHour +
+    Number(parts.minute) * millisecondsPerMinute +
+    Number(parts.second) * millisecondsPerSecond +
+    Number(parts.fractionalSecond);
+
+  return {
+    weekTime,
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    weekday: parts.weekday,
+    clock: `${parts.hour}:${parts.minute}`,
+  };
 }
 
 function isOpen(schedule: Schedule, local: number) {
-  return schedule.some(([start, end]) => start * minute <= local && local < end * minute);
+  return schedule.some(
+    ([start, end]) =>
+      start * millisecondsPerMinute <= local && local < end * millisecondsPerMinute,
+  );
 }
 
 function nextChange(
@@ -46,25 +61,29 @@ function nextChange(
   open: boolean,
 ) {
   // The split at the week boundary is continuous when both sides are open.
-  const wraps = schedule[0]![0] === 0 && schedule.at(-1)![1] * minute === week;
+  const wraps =
+    schedule[0]![0] === 0 &&
+    schedule.at(-1)![1] * millisecondsPerMinute === millisecondsPerWeek;
   const boundaries = schedule
-    .map(([start, end]) => (open ? end * minute : start * minute))
-    .filter(boundary => !wraps || (boundary !== 0 && boundary !== week));
+    .map(([start, end]) =>
+      open ? end * millisecondsPerMinute : start * millisecondsPerMinute,
+    )
+    .filter(boundary => !wraps || (boundary !== 0 && boundary !== millisecondsPerWeek));
 
   let cursor = instant;
 
   for (;;) {
-    const local = localWeekTime(formatter, cursor);
+    const local = localTime(formatter, cursor).weekTime;
     const distance = Math.min(
       ...boundaries.map(boundary => {
-        const elapsed = (boundary - local + week) % week;
-        return elapsed || week;
+        const elapsed = (boundary - local + millisecondsPerWeek) % millisecondsPerWeek;
+        return elapsed || millisecondsPerWeek;
       }),
     );
     const target = cursor + distance;
 
     const sameOffset = (at: number) =>
-      localWeekTime(formatter, at) === (local + at - cursor) % week;
+      localTime(formatter, at).weekTime === (local + at - cursor) % millisecondsPerWeek;
 
     if (sameOffset(target)) {
       return target;
@@ -85,7 +104,7 @@ function nextChange(
       }
     }
 
-    if (isOpen(schedule, localWeekTime(formatter, after)) !== open) {
+    if (isOpen(schedule, localTime(formatter, after).weekTime) !== open) {
       return after;
     }
 
@@ -97,6 +116,9 @@ function localWeekFormatter(timeZone: string) {
   try {
     return new Intl.DateTimeFormat('en-GB', {
       timeZone,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
       weekday: 'long',
       hourCycle: 'h23',
       hour: '2-digit',
@@ -111,18 +133,6 @@ function localWeekFormatter(timeZone: string) {
 
     throw error;
   }
-}
-
-function formatChangeTime(local: number, nextLocal: number, elapsed: number) {
-  const nextDay = Math.floor(nextLocal / day);
-  const minuteOfDay = Math.floor((nextLocal % day) / minute);
-  const hour = String(Math.floor(minuteOfDay / 60)).padStart(2, '0');
-  const minutes = String(minuteOfDay % 60).padStart(2, '0');
-  const weekday =
-    elapsed >= 6 * day || nextDay !== Math.floor(local / day)
-      ? `${weekdays[nextDay]} `
-      : '';
-  return `${weekday}at ${hour}:${minutes}`;
 }
 
 export function formatOpeningStatus(
@@ -151,7 +161,7 @@ export function formatOpeningStatus(
   if (
     hoursWeeklyOpen.length === 1 &&
     hoursWeeklyOpen[0]![0] === 0 &&
-    hoursWeeklyOpen[0]![1] * minute === week
+    hoursWeeklyOpen[0]![1] * millisecondsPerMinute === millisecondsPerWeek
   ) {
     return {kind: 'open', label: 'Open'};
   }
@@ -166,12 +176,13 @@ export function formatOpeningStatus(
     return null;
   }
 
-  const local = localWeekTime(formatter, now);
-  const open = isOpen(hoursWeeklyOpen, local);
+  const local = localTime(formatter, now);
+  const open = isOpen(hoursWeeklyOpen, local.weekTime);
   const next = nextChange(hoursWeeklyOpen, formatter, now, open);
-  const soon = next - now <= 30 * minute;
-  const nextLocal = localWeekTime(formatter, next);
-  const at = formatChangeTime(local, nextLocal, next - now);
+  const soon = next - now <= soonThreshold;
+  const nextLocal = localTime(formatter, next);
+  const weekday = local.date === nextLocal.date ? '' : `${nextLocal.weekday} `;
+  const at = `${weekday}at ${nextLocal.clock}`;
 
   if (open) {
     return soon
