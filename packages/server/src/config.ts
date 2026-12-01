@@ -86,7 +86,6 @@ export const configSchema = z.strictObject({
   catalog: z
     .strictObject({
       electricUrl: z.url({protocol: /^https?$/}),
-      electricSecret: z.string().min(1).optional(),
     })
     .optional(),
 });

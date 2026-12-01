@@ -108,10 +108,6 @@ catalogApi.get('/shape/:table', async c => {
     upstream.searchParams.set('where', `${places.deletedAt.name} IS NULL`);
   }
 
-  if (catalog.electricSecret) {
-    upstream.searchParams.set('secret', catalog.electricSecret);
-  }
-
   try {
     const response = await fetch(upstream, {
       signal: c.req.raw.signal,

@@ -8,7 +8,6 @@ database:
 # Optional Electric service for incremental web catalog sync.
 # catalog:
 #   electricUrl: http://127.0.0.1:3000
-#   electricSecret: your-electric-secret
 
 # Required for importing places and running the worker.
 # google:

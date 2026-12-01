@@ -56,8 +56,8 @@ and give Electric a connection that can publish `places`, `tags`, `namespaces`,
 Persist Electric's shape storage across restarts
 so browsers can resume their cursors.
 
-Keep Electric's HTTP service private.
-If it requires a secret, set `catalog.electricSecret` on the Places server.
+Keep Electric's HTTP service private to the Places deployment.
+Browsers access it through the authenticated Places catalog API.
 The web app uses a compact catalog snapshot when Electric
 or browser database storage is unavailable.
 
