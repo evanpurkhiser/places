@@ -10,6 +10,7 @@
     "./contract/tag": "./src/contract/tag.ts",
     "./contract/source": "./src/contract/source.ts",
     "./contract/place": "./src/contract/place.ts",
+    "./contract/catalog": "./src/contract/catalog.ts",
     "./search": "./src/search/index.ts",
     "./filter-engine": "./src/filter-engine/index.ts",
     "./filter-engine/operators": "./src/filter-engine/operators.ts",

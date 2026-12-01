@@ -119,3 +119,58 @@ describe('import HTTP API', () => {
     await expect(response.json()).resolves.toEqual({error: 'Import not found.'});
   });
 });
+
+describe('catalog shape proxy', () => {
+  it('keeps an invalidated shape on the authenticated proxy', async () => {
+    const app = createApp({
+      ...context,
+      config: {...context.config, catalog: {electricUrl: 'http://electric.test'}},
+    });
+    const mustRefetchResponse = Response.json([{headers: {control: 'must-refetch'}}], {
+      status: 409,
+      headers: {
+        'electric-handle': 'new-handle',
+        location: 'http://electric.test/v1/shape?handle=new-handle',
+      },
+    });
+
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(mustRefetchResponse);
+
+    try {
+      const response = await app.request(
+        '/api/catalog/shape/namespaces?handle=old-handle&offset=0_0',
+      );
+      expect(response.status).toBe(409);
+      expect(response.headers.get('electric-handle')).toBe('new-handle');
+      expect(response.headers.get('location')).toBe('/api/catalog/shape/namespaces');
+      await expect(response.json()).resolves.toEqual([
+        {headers: {control: 'must-refetch'}},
+      ]);
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
+  it('uses the public user projection for an authenticated catalog request', async () => {
+    const app = createApp({
+      ...context,
+      config: {...context.config, catalog: {electricUrl: 'http://electric.test'}},
+    });
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json([]));
+
+    try {
+      const response = await app.request(
+        '/api/catalog/shape/users?offset=-1&columns=token_hash',
+      );
+      expect(response.status).toBe(200);
+      expect(fetch).toHaveBeenCalledExactlyOnceWith(
+        new URL(
+          'http://electric.test/v1/shape?offset=-1&table=users&columns=id%2Cusername',
+        ),
+        expect.objectContaining({redirect: 'manual'}),
+      );
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+});

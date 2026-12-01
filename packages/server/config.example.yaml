@@ -5,6 +5,10 @@ server:
 database:
   url: postgres://places:places@127.0.0.1:5432/places
 
+# Optional Electric service for incremental web catalog sync.
+# catalog:
+#   electricUrl: http://127.0.0.1:3000
+
 # Required for importing places and running the worker.
 # google:
 #   apiKey: your-google-places-api-key

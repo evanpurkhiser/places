@@ -37,18 +37,14 @@ const sourceFields = z.object({
   updatedAt: z.date().describe('Time the source was last updated.'),
 });
 
-/**
- * Validate source metadata together with the provider that defines its shape.
- * Sources saved without provider metadata have null data.
- */
-export const source = z.discriminatedUnion('type', [
-  sourceFields.extend({
-    type: sourceType,
-    data: instagramSourceData
-      .nullable()
-      .describe('Instagram metadata, or null when unavailable.'),
-  }),
-]);
+export const instagramSource = sourceFields.extend({
+  type: sourceType,
+  data: instagramSourceData
+    .nullable()
+    .describe('Instagram metadata, or null when unavailable.'),
+});
+
+export const source = z.discriminatedUnion('type', [instagramSource]);
 export type Source = z.infer<typeof source>;
 
 export const placeSourceDescription = z

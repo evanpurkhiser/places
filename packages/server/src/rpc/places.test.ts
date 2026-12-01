@@ -126,6 +126,22 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
     const retry = await secondClient.places.import({input: 'gmaps:ChIJtest'});
     await waitForState(retry.jobId, 'completed');
     expect(await client.places.list()).toEqual([shared]);
+
+    const catalog = await app.request('/api/catalog');
+    expect(catalog.status).toBe(200);
+    const snapshot = await catalog.json();
+    const savers = shared!.savedBy;
+
+    const expectedUsers = savers.map(({userId, username}) => ({id: userId, username}));
+    const expectedPlaceSaves = savers.map(({userId, savedAt}) => ({
+      placeId: shared!.id,
+      userId,
+      savedAt: savedAt.toISOString(),
+    }));
+
+    expect(snapshot.users).toEqual(expect.arrayContaining(expectedUsers));
+    expect(snapshot.place_saves).toEqual(expect.arrayContaining(expectedPlaceSaves));
+    expect(snapshot.place_saves).toHaveLength(savers.length);
   }, 20000);
 
   describe('Source associations', () => {
@@ -651,6 +667,9 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
       });
       expect(await client.places.list()).toEqual([]);
       expect(await client.places.list({query: `id["${placeId}"]`})).toEqual([]);
+      const catalog = await app.request('/api/catalog');
+      expect(catalog.status).toBe(200);
+      await expect(catalog.json()).resolves.toMatchObject({places: []});
       expect(await syncPlace(db, google, placeId!)).toEqual({placeId, status: 'missing'});
       await expect(
         client.places.untag({placeId: placeId!, tag: tag.id}),

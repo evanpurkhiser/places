@@ -83,6 +83,11 @@ export const configSchema = z.strictObject({
         .describe('PostgreSQL connection URL, including credentials and database name.'),
     })
     .describe('Database connection settings.'),
+  catalog: z
+    .strictObject({
+      electricUrl: z.url({protocol: /^https?$/}),
+    })
+    .optional(),
 });
 
 export type Config = z.infer<typeof configSchema>;
