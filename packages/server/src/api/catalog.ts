@@ -54,18 +54,20 @@ export const catalogApi = new Hono<{Variables: RequestContext}>();
 
 catalogApi.get('/', async c => {
   const rows = await c.var.db.transaction(
-    async tx =>
-      Object.fromEntries(
-        await Promise.all(
-          Object.entries(shapes).map(async ([key, {table, fields}]) => [
+    async tx => {
+      const tableReads = Object.entries(shapes).map(
+        async ([key, {table, fields}]) =>
+          [
             key,
             await tx
               .select(fields)
               .from(table)
               .where(table === places ? isNull(places.deletedAt) : undefined),
-          ]),
-        ),
-      ),
+          ] as const,
+      );
+
+      return Object.fromEntries(await Promise.all(tableReads));
+    },
     {accessMode: 'read only', isolationLevel: 'repeatable read'},
   );
 

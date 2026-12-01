@@ -8,10 +8,10 @@ export const publicUser = z.object({
   username: z.string().describe('Places username.'),
 });
 
+const userListOutput = z.object({
+  users: publicUser.array().describe('Places users ordered by username.'),
+});
+
 export const userContract = {
-  list: oc.meta(mcpTools.users.list).output(
-    z.object({
-      users: publicUser.array().describe('Places users ordered by username.'),
-    }),
-  ),
+  list: oc.meta(mcpTools.users.list).output(userListOutput),
 };

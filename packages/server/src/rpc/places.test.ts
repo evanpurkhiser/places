@@ -144,20 +144,15 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
     const snapshot = await catalog.json();
     const savers = shared!.savedBy;
 
-    expect(snapshot.users).toEqual(
-      expect.arrayContaining(
-        savers.map(({userId, username}) => ({id: userId, username})),
-      ),
-    );
-    expect(snapshot.place_saves).toEqual(
-      expect.arrayContaining(
-        savers.map(({userId, savedAt}) => ({
-          placeId: shared!.id,
-          userId,
-          savedAt: savedAt.toISOString(),
-        })),
-      ),
-    );
+    const expectedUsers = savers.map(({userId, username}) => ({id: userId, username}));
+    const expectedPlaceSaves = savers.map(({userId, savedAt}) => ({
+      placeId: shared!.id,
+      userId,
+      savedAt: savedAt.toISOString(),
+    }));
+
+    expect(snapshot.users).toEqual(expect.arrayContaining(expectedUsers));
+    expect(snapshot.place_saves).toEqual(expect.arrayContaining(expectedPlaceSaves));
     expect(snapshot.place_saves).toHaveLength(savers.length);
   }, 20000);
 

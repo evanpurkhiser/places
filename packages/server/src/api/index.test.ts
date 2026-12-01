@@ -126,15 +126,15 @@ describe('catalog shape proxy', () => {
       ...context,
       config: {...context.config, catalog: {electricUrl: 'http://electric.test'}},
     });
-    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      Response.json([{headers: {control: 'must-refetch'}}], {
-        status: 409,
-        headers: {
-          'electric-handle': 'new-handle',
-          location: 'http://electric.test/v1/shape?handle=new-handle',
-        },
-      }),
-    );
+    const mustRefetchResponse = Response.json([{headers: {control: 'must-refetch'}}], {
+      status: 409,
+      headers: {
+        'electric-handle': 'new-handle',
+        location: 'http://electric.test/v1/shape?handle=new-handle',
+      },
+    });
+
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(mustRefetchResponse);
 
     try {
       const response = await app.request(
