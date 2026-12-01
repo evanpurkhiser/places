@@ -1,6 +1,7 @@
 packages:
   - packages/*
 allowBuilds:
+  '@journeyapps/wa-sqlite': false
   esbuild: true
   protobufjs: false
 minimumReleaseAgeExclude:
