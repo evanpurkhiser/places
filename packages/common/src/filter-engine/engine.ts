@@ -156,16 +156,16 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
     implementation: FilterEngineImplementation<Definition, Predicate, Context>,
   ) {
     this.#implementation = implementation;
+    const valueResolvers = implementation.valueResolvers as Record<
+      string,
+      RuntimeValue<Context>['resolver']
+    >;
+
     this.#values = registry(
       'value',
       Object.entries(definition.values).map(([key, value]) => ({
         definition: value,
-        resolver: (
-          implementation.valueResolvers as Record<
-            string,
-            RuntimeValue<Context>['resolver']
-          >
-        )[key],
+        resolver: valueResolvers[key],
       })),
       value => value.definition.name,
     );

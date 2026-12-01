@@ -32,7 +32,8 @@ describe('place ID filters', () => {
       expect.fail('Expected invalid place ID filter');
     } catch (error) {
       expect(error).toBeInstanceOf(SearchError);
-      expect((error as SearchError).diagnostics[0]).toMatchObject({
+      const searchError = error as SearchError;
+      expect(searchError.diagnostics[0]).toMatchObject({
         code: 'invalid_value',
         location: {start: {line: 1}},
       });

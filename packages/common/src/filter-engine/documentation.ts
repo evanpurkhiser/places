@@ -79,10 +79,12 @@ export function describeSignature(
     examples?: readonly QueryExample[];
   },
 ): SignatureDescription {
+  const examples = definition.examples ?? [];
+
   return {
     name: definition.name,
     description: definition.description,
-    examples: (definition.examples ?? []).map(example => ({...example})),
+    examples: examples.map(example => ({...example})),
     parameters: Object.entries(definition.parameters).map(([name, parameter]) =>
       describeParameter(name, parameter),
     ),

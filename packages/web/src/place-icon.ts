@@ -6,5 +6,6 @@ export function placeEmoji(associations: Place['tags'] = []) {
     .filter(tag => tag.icon?.emoji)
     .toSorted((a, b) => a.name.localeCompare(b.name));
 
-  return (tags.find(tag => tag.name.startsWith('type.')) ?? tags[0])?.icon?.emoji;
+  const primaryTag = tags.find(tag => tag.name.startsWith('type.')) ?? tags[0];
+  return primaryTag?.icon?.emoji;
 }

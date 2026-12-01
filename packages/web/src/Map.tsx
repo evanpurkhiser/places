@@ -137,7 +137,8 @@ export function MapView({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const hoveredPlace = places.find(place => place.id === hoveredId);
   const primaryEmoji = placeEmoji(hoveredPlace?.tags);
-  const hoverTags = (hoveredPlace?.tags ?? [])
+  const tagAssociations = hoveredPlace?.tags ?? [];
+  const hoverTags = tagAssociations
     .map(({tag}) => tag)
     .filter(tag => tag.icon?.emoji && tag.icon.emoji !== primaryEmoji)
     .toSorted((a, b) => a.name.localeCompare(b.name));

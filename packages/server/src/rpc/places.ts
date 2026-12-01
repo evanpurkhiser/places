@@ -135,21 +135,25 @@ export const placeRouter = api.router({
       .orderBy(placeSaves.savedAt, placeSaves.userId);
     const savesByPlace = Map.groupBy(saves, save => save.placeId);
 
-    return rows.map(({latitude, longitude, ...place}) => ({
-      ...place,
-      coordinates: {latitude, longitude},
-      savedBy:
-        savesByPlace.get(place.id)?.map(({userId, username, savedAt}) => ({
-          userId,
-          username,
-          savedAt,
-        })) ?? [],
-      tags: tagsByPlace.get(place.id) ?? [],
-      sources: (sourcesByPlace.get(place.id) ?? []).map(assignment => ({
-        ...assignment,
-        data: placeSource.shape.data.parse(assignment.data),
-      })),
-    }));
+    return rows.map(({latitude, longitude, ...place}) => {
+      const assignments = sourcesByPlace.get(place.id) ?? [];
+
+      return {
+        ...place,
+        coordinates: {latitude, longitude},
+        savedBy:
+          savesByPlace.get(place.id)?.map(({userId, username, savedAt}) => ({
+            userId,
+            username,
+            savedAt,
+          })) ?? [],
+        tags: tagsByPlace.get(place.id) ?? [],
+        sources: assignments.map(assignment => ({
+          ...assignment,
+          data: placeSource.shape.data.parse(assignment.data),
+        })),
+      };
+    });
   }),
   sync: api.sync.handler(async ({input, context: {db, google, jobs, config}}) => {
     const {predicate} = await queryPredicate(input?.query, input?.referenceLocation, {
