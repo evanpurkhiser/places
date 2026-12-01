@@ -4,7 +4,7 @@ import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from 
 
 import {Button} from '@base-ui/react/button';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {House, Layers, Maximize} from 'lucide-react';
+import {House, Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import Map, {
@@ -21,6 +21,7 @@ import {googleMapsUrl} from './google-maps.ts';
 import {labelLayout, pinImage, pinImageId} from './map-symbols.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
+import {useColorScheme} from './use-color-scheme.ts';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -164,7 +165,7 @@ export function MapView({
     }),
     [places, selected?.id],
   );
-  const [dark, setDark] = useState(false);
+  const colorScheme = useColorScheme();
   const [error, setError] = useState('');
   const {
     locationError,
@@ -249,7 +250,7 @@ export function MapView({
         mapLib={maplibregl}
         initialViewState={home}
         style={{position: 'absolute', inset: 0}}
-        mapStyle={`https://basemaps.cartocdn.com/gl/${dark ? 'dark-matter' : 'voyager'}-gl-style/style.json`}
+        mapStyle={`https://basemaps.cartocdn.com/gl/${colorScheme === 'dark' ? 'dark-matter' : 'voyager'}-gl-style/style.json`}
         attributionControl={{compact: true}}
         interactiveLayerIds={['place-icons', 'place-labels']}
         cursor={hoveredPlace ? 'pointer' : 'grab'}
@@ -395,10 +396,6 @@ export function MapView({
           <House size={19} />
         </Button>
       </div>
-      <Button className="map-style" onClick={() => setDark(!dark)}>
-        <Layers size={16} />
-        {dark ? 'Light map' : 'Dark map'}
-      </Button>
     </div>
   );
 }

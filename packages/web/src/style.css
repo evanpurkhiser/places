@@ -442,8 +442,7 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   flex-direction: column;
   gap: 5px;
 }
-.map-controls > button,
-.map-style {
+.map-controls > button {
   border: 1px solid #ccd2c9;
   border-radius: 3px;
   background: #fff;
@@ -455,16 +454,6 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   width: 30px;
   height: 30px;
   padding: 0;
-}
-.map-style {
-  position: absolute;
-  left: 10px;
-  bottom: 28px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 7px;
-  font-size: 11px;
 }
 .map-error {
   position: absolute;
