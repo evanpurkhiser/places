@@ -4,7 +4,7 @@ import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from 
 
 import {Button} from '@base-ui/react/button';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {House, Maximize} from 'lucide-react';
+import {Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import Map, {
@@ -390,15 +390,6 @@ export function MapView({
           onClick={fit}
         >
           <Maximize size={18} />
-        </Button>
-        <Button
-          title="Back to New York"
-          aria-label="Back to New York"
-          onClick={() =>
-            map.current?.flyTo({center: [home.longitude, home.latitude], zoom: home.zoom})
-          }
-        >
-          <House size={19} />
         </Button>
       </div>
     </div>
