@@ -5,6 +5,7 @@ import type {CatalogTag} from '@places/common/contract/catalog';
 import {Plus, Tag as TagIcon} from 'lucide-react';
 
 import {CatalogTagsContext} from './catalog.ts';
+import {useCanHover} from './use-can-hover.ts';
 
 interface Props {
   excludedIds: string[];
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function TagPicker({excludedIds, onSelect, disabled}: Props) {
+  const canHover = useCanHover();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const tags = useContext(CatalogTagsContext);
@@ -21,6 +23,7 @@ export function TagPicker({excludedIds, onSelect, disabled}: Props) {
   return (
     <Combobox.Root
       items={items}
+      highlightItemOnHover={canHover}
       value={null}
       open={open}
       onOpenChange={value => {
