@@ -14,14 +14,14 @@ function redirect(location: string) {
 
 it('follows share redirects and reads the note page with its retrieval params', async () => {
   const html = '<title>Taipei cafes</title>';
+  const discoveryRedirect = redirect(
+    `https://www.xiaohongshu.com/discovery/item/${externalId}?xsec_token=share&xsec_source=app&share_id=tracking`,
+  );
+
   const fetch = vi
     .fn<typeof globalThis.fetch>()
     .mockResolvedValueOnce(redirect('/o/Next'))
-    .mockResolvedValueOnce(
-      redirect(
-        `https://www.xiaohongshu.com/discovery/item/${externalId}?xsec_token=share&xsec_source=app&share_id=tracking`,
-      ),
-    )
+    .mockResolvedValueOnce(discoveryRedirect)
     .mockResolvedValueOnce(new Response(html));
 
   await expect(fetchRedNotePage(shareLink, {fetch, signal})).resolves.toEqual({

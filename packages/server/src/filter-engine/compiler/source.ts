@@ -26,20 +26,21 @@ function matchSourceType(value: string): SQL {
 }
 
 export const sourceCompiler = {
-  compile: ({type, id, url, text}): SQL =>
-    attachedSource(
-      and(
-        type ? matchSourceType(type.value) : undefined,
-        id ? eq(sources.id, id.value) : undefined,
-        url ? eq(sources.url, url.value) : undefined,
-        text
-          ? or(
-              matchText(sources.description, text.value, text.operator),
-              matchText(sql`${sources.data}->>'caption'`, text.value, text.operator),
-              matchText(placeSources.description, text.value, text.operator),
-            )
-          : undefined,
-      ),
-    ),
+  compile: ({type, id, url, text}): SQL => {
+    const sourcePredicate = and(
+      type ? matchSourceType(type.value) : undefined,
+      id ? eq(sources.id, id.value) : undefined,
+      url ? eq(sources.url, url.value) : undefined,
+      text
+        ? or(
+            matchText(sources.description, text.value, text.operator),
+            matchText(sql`${sources.data}->>'caption'`, text.value, text.operator),
+            matchText(placeSources.description, text.value, text.operator),
+          )
+        : undefined,
+    );
+
+    return attachedSource(sourcePredicate);
+  },
   presence: () => attachedSource(),
 } satisfies FilterCompilerFor<typeof sourceDefinition, SQL, Context>;

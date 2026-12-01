@@ -71,12 +71,12 @@ describe.skipIf(!testUrl)('RedNote imports with PostgreSQL and pg-boss', () => {
   });
 
   it('rejects an import when the provider is unconfigured', async () => {
-    await expect(
-      enqueueImport(shortUrl, {
-        ...context(),
-        config: {...config, rednote: undefined},
-      }),
-    ).rejects.toThrow(ImportUnavailableError);
+    const unconfiguredImport = enqueueImport(shortUrl, {
+      ...context(),
+      config: {...config, rednote: undefined},
+    });
+
+    await expect(unconfiguredImport).rejects.toThrow(ImportUnavailableError);
     expect(await jobs.findJobs(importQueue)).toHaveLength(0);
   });
 
