@@ -91,7 +91,7 @@ function PlacesApp({
       ? emptyPlaces
       : [...catalog.places.values()].toSorted((a, b) => a.name.localeCompare(b.name));
   }, [catalog.places, debouncedSearch, result.data, sort]);
-  const places = useMemo(
+  const sidebarPlaces = useMemo(
     () =>
       zoomToResults ? matches : bounds ? placesInBounds(matches, bounds) : emptyPlaces,
     [bounds, matches, zoomToResults],
@@ -272,7 +272,7 @@ function PlacesApp({
                 </label>
               </div>
               <SearchResultsHeading
-                count={places.length}
+                count={sidebarPlaces.length}
                 hasBounds={Boolean(bounds)}
                 hasSearch={Boolean(search)}
                 invalidSearch={Boolean(parsedSearch.error)}
@@ -290,7 +290,7 @@ function PlacesApp({
               )}
               <SearchResultList
                 listKey={`${debouncedSearch}:${sort}`}
-                places={places}
+                places={sidebarPlaces}
                 hasSearch={Boolean(search)}
                 invalidSearch={Boolean(parsedSearch.error)}
                 pending={pending}
@@ -311,7 +311,7 @@ function PlacesApp({
         </aside>
         <section className="map-pane" aria-label="Map of saved places">
           <MapView
-            places={places}
+            places={matches}
             fitResults={zoomToResults}
             selected={selected}
             target={mapTarget}
