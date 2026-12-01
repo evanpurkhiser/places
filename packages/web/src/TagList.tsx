@@ -1,10 +1,12 @@
+import type {CatalogTag} from '@places/common/contract/catalog';
+
 import {TagChip} from './TagChip.tsx';
-import {TagPicker, type Tag} from './TagPicker.tsx';
+import {TagPicker} from './TagPicker.tsx';
 
 interface Props {
-  tags: Tag[];
-  onAdd: (tag: Tag) => void;
-  onRemove: (tag: Tag) => void;
+  tags: CatalogTag[];
+  onAdd: (tag: CatalogTag) => void;
+  onRemove: (tag: CatalogTag) => void;
   disabled?: boolean;
 }
 

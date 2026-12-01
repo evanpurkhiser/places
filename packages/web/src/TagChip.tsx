@@ -1,6 +1,6 @@
 import {Button} from '@base-ui/react/button';
+import type {CatalogTag} from '@places/common/contract/catalog';
 
-import type {Place} from './rpc.ts';
 import {useSearch} from './SearchContext.tsx';
 
 export function TagChip({
@@ -8,7 +8,7 @@ export function TagChip({
   removing,
   onRemove,
 }: {
-  tag: Place['tags'][number]['tag'];
+  tag: CatalogTag;
   removing?: boolean;
   onRemove?: () => void;
 }) {

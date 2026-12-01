@@ -16,11 +16,11 @@ import Map, {
   type MapRef,
 } from 'react-map-gl/maplibre';
 
+import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {labelLayout, pinImage, pinImageId} from './map-symbols.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
-import type {Place} from './rpc.ts';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -112,6 +112,14 @@ function useMapLocation(
   };
 }
 
+function getHoverTags(tags: Place['tags'] = []) {
+  const primaryEmoji = placeEmoji(tags);
+
+  return tags
+    .filter(tag => tag.icon?.emoji && tag.icon.emoji !== primaryEmoji)
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
 export function MapView({
   places,
   fitResults,
@@ -136,12 +144,7 @@ export function MapView({
   }, []);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const hoveredPlace = places.find(place => place.id === hoveredId);
-  const primaryEmoji = placeEmoji(hoveredPlace?.tags);
-  const tagAssociations = hoveredPlace?.tags ?? [];
-  const hoverTags = tagAssociations
-    .map(({tag}) => tag)
-    .filter(tag => tag.icon?.emoji && tag.icon.emoji !== primaryEmoji)
-    .toSorted((a, b) => a.name.localeCompare(b.name));
+  const hoverTags = getHoverTags(hoveredPlace?.tags);
   const data = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
@@ -184,17 +187,24 @@ export function MapView({
     }
   }, [onBoundsChange]);
 
+  const selectedLatitude = selected?.coordinates.latitude;
+  const selectedLongitude = selected?.coordinates.longitude;
+
   useEffect(() => {
-    if (!map.current || !selected) {
+    if (
+      !map.current ||
+      selectedLongitude === undefined ||
+      selectedLatitude === undefined
+    ) {
       return;
     }
 
     map.current.flyTo({
-      center: [selected.coordinates.longitude, selected.coordinates.latitude],
+      center: [selectedLongitude, selectedLatitude],
       zoom: Math.max(map.current.getZoom(), 15),
       duration: 850,
     });
-  }, [selected]);
+  }, [selected?.id, selectedLatitude, selectedLongitude]);
 
   useEffect(() => {
     if (!map.current || !target) {

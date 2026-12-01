@@ -1,28 +1,22 @@
-import {useState} from 'react';
+import {useContext, useState} from 'react';
 
-import {Button} from '@base-ui/react/button';
 import {Combobox} from '@base-ui/react/combobox';
-import {useQuery} from '@tanstack/react-query';
+import type {CatalogTag} from '@places/common/contract/catalog';
 import {Plus, Tag as TagIcon} from 'lucide-react';
 
-import {rpc, type Place} from './rpc.ts';
-
-export type Tag = Place['tags'][number]['tag'];
+import {CatalogTagsContext} from './catalog.ts';
 
 interface Props {
   excludedIds: string[];
-  onSelect: (tag: Tag) => void;
+  onSelect: (tag: CatalogTag) => void;
   disabled?: boolean;
 }
 
 export function TagPicker({excludedIds, onSelect, disabled}: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const tags = useQuery(rpc.tags.list.queryOptions());
-  const availableTags = tags.data ?? [];
-  const items = availableTags
-    .filter(tag => !tag.archived && !excludedIds.includes(tag.id))
-    .toSorted((a, b) => a.name.localeCompare(b.name));
+  const tags = useContext(CatalogTagsContext);
+  const items = tags.filter(tag => !excludedIds.includes(tag.id));
 
   return (
     <Combobox.Root
@@ -35,7 +29,7 @@ export function TagPicker({excludedIds, onSelect, disabled}: Props) {
       }}
       inputValue={search}
       onInputValueChange={setSearch}
-      itemToStringLabel={(tag: Tag) => tag.name}
+      itemToStringLabel={(tag: CatalogTag) => tag.name}
       filter={(tag, query) =>
         `${tag.name} ${tag.description ?? ''}`
           .toLocaleLowerCase()
@@ -69,24 +63,11 @@ export function TagPicker({excludedIds, onSelect, disabled}: Props) {
               aria-label="Search tags"
               placeholder="Search tags…"
             />
-            {tags.isPending && (
-              <div className="tag-picker-status" role="status">
-                Loading tags…
-              </div>
-            )}
-            {tags.isError && (
-              <div className="tag-picker-status" role="alert">
-                Could not load tags.{' '}
-                <Button onClick={() => void tags.refetch()}>Retry</Button>
-              </div>
-            )}
-            {tags.isSuccess && (
-              <Combobox.Empty className="tag-picker-status">
-                No matching tags.
-              </Combobox.Empty>
-            )}
+            <Combobox.Empty className="tag-picker-status">
+              No matching tags.
+            </Combobox.Empty>
             <Combobox.List className="tag-picker-list">
-              {(tag: Tag) => (
+              {(tag: CatalogTag) => (
                 <Combobox.Item key={tag.id} value={tag} className="tag-picker-item">
                   <span className="tag-picker-icon" aria-hidden="true">
                     {tag.icon?.emoji ?? <TagIcon size={16} />}

@@ -1,4 +1,4 @@
-import type {Place} from './rpc.ts';
+import type {Place} from './catalog.ts';
 
 export function googleMapsUrl(place: Pick<Place, 'googlePlaceId' | 'name'>) {
   const url = new URL('https://www.google.com/maps/search/');
