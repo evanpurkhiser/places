@@ -9,14 +9,13 @@ import type {Context} from '../context.ts';
 const queryBuilder = new QueryBuilder();
 
 export const savedByCompiler = {
-  compile: ({username}) =>
-    exists(
-      queryBuilder
-        .select({placeId: placeSaves.placeId})
-        .from(placeSaves)
-        .innerJoin(users, eq(users.id, placeSaves.userId))
-        .where(
-          and(eq(placeSaves.placeId, places.id), eq(users.username, username.value)),
-        ),
-    ),
+  compile: ({username}) => {
+    const matchingSaves = queryBuilder
+      .select({placeId: placeSaves.placeId})
+      .from(placeSaves)
+      .innerJoin(users, eq(users.id, placeSaves.userId))
+      .where(and(eq(placeSaves.placeId, places.id), eq(users.username, username.value)));
+
+    return exists(matchingSaves);
+  },
 } satisfies FilterCompilerFor<typeof savedByDefinition, SQL, Context>;

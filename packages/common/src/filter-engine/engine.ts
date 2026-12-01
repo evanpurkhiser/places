@@ -156,16 +156,16 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
     implementation: FilterEngineImplementation<Definition, Predicate, Context>,
   ) {
     this.#implementation = implementation;
+    const valueResolvers = implementation.valueResolvers as Record<
+      string,
+      RuntimeValue<Context>['resolver']
+    >;
+
     this.#values = registry(
       'value',
       Object.entries(definition.values).map(([key, value]) => ({
         definition: value,
-        resolver: (
-          implementation.valueResolvers as Record<
-            string,
-            RuntimeValue<Context>['resolver']
-          >
-        )[key],
+        resolver: valueResolvers[key],
       })),
       value => value.definition.name,
     );
@@ -407,13 +407,13 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
     }
 
     return async context => {
-      const resolvedArguments = await Promise.all(
-        plans.map(async ({name, argument, resolve}) => ({
-          name,
-          value: await resolve(context),
-          operator: argument.operator,
-        })),
-      );
+      const argumentResolutions = plans.map(async ({name, argument, resolve}) => ({
+        name,
+        value: await resolve(context),
+        operator: argument.operator,
+      }));
+
+      const resolvedArguments = await Promise.all(argumentResolutions);
       return Object.fromEntries(
         resolvedArguments.map(({name, ...argument}) => [name, argument]),
       );

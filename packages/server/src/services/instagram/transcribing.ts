@@ -1,15 +1,15 @@
 import type OpenAI from 'openai';
 import {z} from 'zod';
 
-export const transcriptSegments = z.array(
-  z
-    .object({
-      start: z.number().nonnegative().finite(),
-      end: z.number().nonnegative().finite(),
-      text: z.string(),
-    })
-    .refine(segment => segment.end >= segment.start),
-);
+const transcriptSegment = z
+  .object({
+    start: z.number().nonnegative().finite(),
+    end: z.number().nonnegative().finite(),
+    text: z.string(),
+  })
+  .refine(segment => segment.end >= segment.start);
+
+export const transcriptSegments = z.array(transcriptSegment);
 
 export type TranscriptSegment = z.infer<typeof transcriptSegments>[number];
 

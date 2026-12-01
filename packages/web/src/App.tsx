@@ -4,7 +4,12 @@ import {Button} from '@base-ui/react/button';
 import {ORPCError} from '@orpc/client';
 import type {PlaceSort} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {keepPreviousData, skipToken, useQuery} from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  skipToken,
+  useQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import {Compass, PanelLeft, Search, X} from 'lucide-react';
 import {parseAsBoolean, useQueryState} from 'nuqs';
 
@@ -55,22 +60,22 @@ function PlacesApp({
   const [collapsed, setCollapsed] = useState(false);
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
   const {sort, referenceLocation} = ordering;
-  const result = useQuery(
-    rpc.places.list.queryOptions({
-      input:
-        bounds || zoomToResults
-          ? {
-              query: placesQuery(zoomToResults ? null : bounds, debouncedSearch, ''),
-              sort,
-              referenceLocation,
-            }
-          : skipToken,
-      enabled: !parsedSearch.error && search === debouncedSearch,
-      placeholderData: keepPreviousData,
-      retry: (count, error) =>
-        !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
-    }),
-  );
+  const queryOptions = rpc.places.list.queryOptions({
+    input:
+      bounds || zoomToResults
+        ? {
+            query: placesQuery(zoomToResults ? null : bounds, debouncedSearch, ''),
+            sort,
+            referenceLocation,
+          }
+        : skipToken,
+    enabled: !parsedSearch.error && search === debouncedSearch,
+    placeholderData: keepPreviousData,
+    retry: (count, error) =>
+      !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
+  });
+
+  const result = useQuery(queryOptions);
   const places = result.data ?? emptyPlaces;
   const select = useCallback(
     (place: Place) => {
@@ -104,11 +109,9 @@ function PlacesApp({
       const editing =
         target instanceof HTMLElement &&
         (target.isContentEditable ||
-          Boolean(
-            target.closest(
-              'input, textarea, select, [role="combobox"], [role="listbox"]',
-            ),
-          ));
+          target.closest(
+            'input, textarea, select, [role="combobox"], [role="listbox"]',
+          ) !== null);
 
       if (
         editing ||
@@ -161,6 +164,10 @@ function PlacesApp({
     setSearch('');
     setDebouncedSearch('');
     applySearch('');
+  }
+
+  function updateSort(sort: PlaceSort) {
+    setOrdering(current => ({...current, sort}));
   }
 
   function showOnMap(place: Place) {
@@ -246,78 +253,29 @@ function PlacesApp({
                   Zoom to results
                 </label>
               </div>
-              <div className="results-heading" role="status">
-                <span>
-                  {parsedSearch.error ? (
-                    'Search is incomplete or invalid'
-                  ) : pending ? (
-                    'Updating places…'
-                  ) : bounds ? (
-                    <>
-                      <strong>{places.length}</strong>{' '}
-                      {zoomToResults ? 'matching places' : 'places in this area'}
-                    </>
-                  ) : (
-                    'Waiting for map…'
-                  )}
-                </span>
-                <span className="results-actions">
-                  {search && <Button onClick={resetFilters}>Reset</Button>}
-                  <label className="sort-control">
-                    Sort
-                    <select
-                      aria-label="Sort places"
-                      value={sort}
-                      onChange={event =>
-                        setOrdering(current => ({
-                          ...current,
-                          sort: event.target.value as PlaceSort,
-                        }))
-                      }
-                    >
-                      <option value="name">Name</option>
-                      <option value="recently-saved">Recently saved</option>
-                      <option value="recently-recommended">Recently recommended</option>
-                      {referenceLocation && (
-                        <>
-                          <option value="distance">Nearest</option>
-                          <option value="distance-desc">Farthest</option>
-                        </>
-                      )}
-                    </select>
-                  </label>
-                </span>
-              </div>
-              {result.isError && !parsedSearch.error && (
-                <div className="query-error" role="alert">
-                  <p>Could not load places.</p>
-                  <p>{result.error.message}</p>
-                  <Button onClick={() => void result.refetch()}>Try again</Button>
-                </div>
-              )}
-              <PlaceList
-                key={`${debouncedSearch}:${sort}`}
-                places={places}
+              <SearchResultsHeading
+                count={places.length}
+                hasBounds={Boolean(bounds)}
+                hasSearch={Boolean(search)}
+                invalidSearch={Boolean(parsedSearch.error)}
+                ordering={ordering}
                 pending={pending}
+                zoomToResults={zoomToResults}
+                onReset={resetFilters}
+                onSortChange={updateSort}
+              />
+              <SearchResultList
+                listKey={`${debouncedSearch}:${sort}`}
+                places={places}
+                hasSearch={Boolean(search)}
+                invalidSearch={Boolean(parsedSearch.error)}
+                pending={pending}
+                result={result}
+                zoomToResults={zoomToResults}
+                onReset={resetFilters}
                 onSelect={select}
                 onLocate={showOnMap}
-              >
-                {result.isSuccess &&
-                  !parsedSearch.error &&
-                  !pending &&
-                  !places.length && (
-                    <div className="empty">
-                      <Search size={26} />
-                      <h2>No places here yet</h2>
-                      <p>
-                        {zoomToResults
-                          ? 'Clear your filters to explore your saved places.'
-                          : `Move the map or zoom out${search ? ', or clear your filters' : ''} to explore your saved places.`}
-                      </p>
-                      {search && <Button onClick={resetFilters}>Clear filters</Button>}
-                    </div>
-                  )}
-              </PlaceList>
+              />
               <div className="panel-footer">
                 <span className="green-dot" />
                 {zoomToResults
@@ -340,5 +298,123 @@ function PlacesApp({
         </section>
       </div>
     </main>
+  );
+}
+
+function SearchResultsHeading({
+  count,
+  hasBounds,
+  hasSearch,
+  invalidSearch,
+  ordering: {sort, referenceLocation},
+  pending,
+  zoomToResults,
+  onReset,
+  onSortChange,
+}: {
+  count: number;
+  hasBounds: boolean;
+  hasSearch: boolean;
+  invalidSearch: boolean;
+  ordering: PlacesOrdering;
+  pending: boolean;
+  zoomToResults: boolean;
+  onReset: () => void;
+  onSortChange: (sort: PlaceSort) => void;
+}) {
+  return (
+    <div className="results-heading" role="status">
+      <span>
+        {invalidSearch ? (
+          'Search is incomplete or invalid'
+        ) : pending ? (
+          'Updating places…'
+        ) : hasBounds ? (
+          <>
+            <strong>{count}</strong>{' '}
+            {zoomToResults ? 'matching places' : 'places in this area'}
+          </>
+        ) : (
+          'Waiting for map…'
+        )}
+      </span>
+      <span className="results-actions">
+        {hasSearch && <Button onClick={onReset}>Reset</Button>}
+        <label className="sort-control">
+          Sort
+          <select
+            aria-label="Sort places"
+            value={sort}
+            onChange={event => onSortChange(event.target.value as PlaceSort)}
+          >
+            <option value="name">Name</option>
+            <option value="recently-saved">Recently saved</option>
+            <option value="recently-recommended">Recently recommended</option>
+            {referenceLocation && (
+              <>
+                <option value="distance">Nearest</option>
+                <option value="distance-desc">Farthest</option>
+              </>
+            )}
+          </select>
+        </label>
+      </span>
+    </div>
+  );
+}
+
+function SearchResultList({
+  listKey,
+  places,
+  hasSearch,
+  invalidSearch,
+  pending,
+  result,
+  zoomToResults,
+  onReset,
+  onSelect,
+  onLocate,
+}: {
+  listKey: string;
+  places: Place[];
+  hasSearch: boolean;
+  invalidSearch: boolean;
+  pending: boolean;
+  result: UseQueryResult<Place[]>;
+  zoomToResults: boolean;
+  onReset: () => void;
+  onSelect: (place: Place) => void;
+  onLocate: (place: Place) => void;
+}) {
+  return (
+    <>
+      {result.isError && !invalidSearch && (
+        <div className="query-error" role="alert">
+          <p>Could not load places.</p>
+          <p>{result.error.message}</p>
+          <Button onClick={() => void result.refetch()}>Try again</Button>
+        </div>
+      )}
+      <PlaceList
+        key={listKey}
+        places={places}
+        pending={pending}
+        onSelect={onSelect}
+        onLocate={onLocate}
+      >
+        {result.isSuccess && !invalidSearch && !pending && !places.length && (
+          <div className="empty">
+            <Search size={26} />
+            <h2>No places here yet</h2>
+            <p>
+              {zoomToResults
+                ? 'Clear your filters to explore your saved places.'
+                : `Move the map or zoom out${hasSearch ? ', or clear your filters' : ''} to explore your saved places.`}
+            </p>
+            {hasSearch && <Button onClick={onReset}>Clear filters</Button>}
+          </div>
+        )}
+      </PlaceList>
+    </>
   );
 }

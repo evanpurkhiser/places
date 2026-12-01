@@ -17,12 +17,12 @@ it('matches only the requested unique constraint on a database query failure', (
   expect(isUniqueViolation(new Error('connection failed'), 'tags_name_unique')).toBe(
     false,
   );
-  expect(
-    isUniqueViolation(
-      {cause: {code: '23505', constraint: 'tags_name_unique'}},
-      'tags_name_unique',
-    ),
-  ).toBe(false);
+  const uniqueViolation = isUniqueViolation(
+    {cause: {code: '23505', constraint: 'tags_name_unique'}},
+    'tags_name_unique',
+  );
+
+  expect(uniqueViolation).toBe(false);
 
   cause.code = '23503';
 

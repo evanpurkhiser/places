@@ -17,11 +17,11 @@ const temporaryDirectories: string[] = [];
 afterEach(async () => {
   vi.restoreAllMocks();
 
-  await Promise.all(
-    temporaryDirectories
-      .splice(0)
-      .map(directory => rm(directory, {recursive: true, force: true})),
-  );
+  const directoryRemovals = temporaryDirectories
+    .splice(0)
+    .map(directory => rm(directory, {recursive: true, force: true}));
+
+  await Promise.all(directoryRemovals);
 });
 
 async function createWebRoot() {
@@ -90,28 +90,28 @@ describe('MCP endpoint', () => {
   it('publishes the centralized tool catalog', async () => {
     const app = createApp(context);
     const response = await post(app, {jsonrpc: '2.0', id: 1, method: 'tools/list'});
+    const toolSchema = z.object({
+      name: z.string(),
+      inputSchema: z.object({
+        properties: z.record(z.string(), z.unknown()).default({}),
+      }),
+      outputSchema: z
+        .object({
+          properties: z.record(z.string(), z.unknown()),
+        })
+        .optional(),
+      annotations: z
+        .object({
+          readOnlyHint: z.boolean().optional(),
+          destructiveHint: z.boolean().optional(),
+        })
+        .optional(),
+    });
+
     const body = z
       .object({
         result: z.object({
-          tools: z.array(
-            z.object({
-              name: z.string(),
-              inputSchema: z.object({
-                properties: z.record(z.string(), z.unknown()).default({}),
-              }),
-              outputSchema: z
-                .object({
-                  properties: z.record(z.string(), z.unknown()),
-                })
-                .optional(),
-              annotations: z
-                .object({
-                  readOnlyHint: z.boolean().optional(),
-                  destructiveHint: z.boolean().optional(),
-                })
-                .optional(),
-            }),
-          ),
+          tools: z.array(toolSchema),
         }),
       })
       .parse(await response.json());

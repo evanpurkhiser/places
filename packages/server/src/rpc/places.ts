@@ -135,21 +135,25 @@ export const placeRouter = api.router({
       .orderBy(placeSaves.savedAt, placeSaves.userId);
     const savesByPlace = Map.groupBy(saves, save => save.placeId);
 
-    return rows.map(({latitude, longitude, ...place}) => ({
-      ...place,
-      coordinates: {latitude, longitude},
-      savedBy:
-        savesByPlace.get(place.id)?.map(({userId, username, savedAt}) => ({
-          userId,
-          username,
-          savedAt,
-        })) ?? [],
-      tags: tagsByPlace.get(place.id) ?? [],
-      sources: (sourcesByPlace.get(place.id) ?? []).map(assignment => ({
-        ...assignment,
-        data: placeSource.shape.data.parse(assignment.data),
-      })),
-    }));
+    return rows.map(({latitude, longitude, ...place}) => {
+      const assignments = sourcesByPlace.get(place.id) ?? [];
+
+      return {
+        ...place,
+        coordinates: {latitude, longitude},
+        savedBy:
+          savesByPlace.get(place.id)?.map(({userId, username, savedAt}) => ({
+            userId,
+            username,
+            savedAt,
+          })) ?? [],
+        tags: tagsByPlace.get(place.id) ?? [],
+        sources: assignments.map(assignment => ({
+          ...assignment,
+          data: placeSource.shape.data.parse(assignment.data),
+        })),
+      };
+    });
   }),
   sync: api.sync.handler(async ({input, context: {db, google, jobs, config}}) => {
     const {predicate} = await queryPredicate(input?.query, input?.referenceLocation, {
@@ -289,15 +293,15 @@ async function resolvePlaceTag(
     throw new ORPCError('NOT_FOUND', {message: `Place not found: ${placeId}`});
   }
 
+  const tagMatch = or(
+    eq(tags.name, nameOrId),
+    z.uuid().safeParse(nameOrId).success ? eq(tags.id, nameOrId) : undefined,
+  );
+
   const matches = await db
     .select({id: tags.id})
     .from(tags)
-    .where(
-      or(
-        eq(tags.name, nameOrId),
-        z.uuid().safeParse(nameOrId).success ? eq(tags.id, nameOrId) : undefined,
-      ),
-    )
+    .where(tagMatch)
     .for('key share');
   const tag = matches.find(({id}) => id === nameOrId) ?? matches[0];
 

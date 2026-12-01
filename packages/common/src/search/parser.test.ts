@@ -52,14 +52,14 @@ describe('search grammar', () => {
     const source = await readFile(new URL('grammar.pegjs', directory), 'utf8');
     const generated = await readFile(new URL('generated.js', directory), 'utf8');
 
-    expect(generated).toBe(
-      peggy.generate(source, {
-        output: 'source',
-        format: 'es',
-        cache: true,
-        allowedStartRules: ['query', 'standalone_value'],
-      }),
-    );
+    const expectedSource = peggy.generate(source, {
+      output: 'source',
+      format: 'es',
+      cache: true,
+      allowedStartRules: ['query', 'standalone_value'],
+    });
+
+    expect(generated).toBe(expectedSource);
   });
 
   it('parses standalone values with the query grammar', () => {
@@ -173,9 +173,12 @@ describe('search grammar', () => {
     'uses the same positional and named syntax in %s',
     template => {
       const result = filter(template.replace('%s', '"type:coffee", "", count:>=3'));
-      const args = template.includes('future')
-        ? (result.arguments[0].value as FunctionValue).arguments
-        : result.arguments;
+      let args = result.arguments;
+
+      if (template.includes('future')) {
+        const future = args[0].value as FunctionValue;
+        args = future.arguments;
+      }
 
       expect(args).toMatchObject([
         {name: null, value: {value: 'type:coffee', quoted: true}},

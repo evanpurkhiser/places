@@ -17,16 +17,16 @@ describe('weekly hours normalization', () => {
   });
 
   it('sorts split shifts and merges overlapping or adjacent periods', () => {
-    expect(
-      normalizeHours({
-        periods: [
-          period(1, 13, 17),
-          period(1, 10, 12),
-          period(1, 9, 11),
-          period(1, 17, 18),
-        ],
-      }),
-    ).toEqual([
+    const hours = normalizeHours({
+      periods: [
+        period(1, 13, 17),
+        period(1, 10, 12),
+        period(1, 9, 11),
+        period(1, 17, 18),
+      ],
+    });
+
+    expect(hours).toEqual([
       [1980, 2160],
       [2220, 2520],
     ]);

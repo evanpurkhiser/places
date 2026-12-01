@@ -144,12 +144,12 @@ describe('named geographic points', () => {
   it('requires a request reference point for @ref', async () => {
     const {context} = setup();
 
-    await expect(
-      placeFilterEngine.resolve(
-        placeFilterEngine.prepare('location[radius(@ref, 1mi)]'),
-        context,
-      ),
-    ).rejects.toMatchObject({
+    const resolution = placeFilterEngine.resolve(
+      placeFilterEngine.prepare('location[radius(@ref, 1mi)]'),
+      context,
+    );
+
+    await expect(resolution).rejects.toMatchObject({
       diagnostics: [
         {
           code: 'invalid_value',

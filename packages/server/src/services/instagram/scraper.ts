@@ -97,7 +97,8 @@ export function parseInstagramPost(html: string, shortcode: string): InstagramPo
     caption: data.caption?.text ?? '',
     location: data.location?.name ?? null,
   };
-  return {...metadata, media: (data.carousel_media ?? [data]).map(resolveMedia)};
+  const media = data.carousel_media ?? [data];
+  return {...metadata, media: media.map(resolveMedia)};
 }
 
 /**

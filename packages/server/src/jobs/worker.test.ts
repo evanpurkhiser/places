@@ -77,11 +77,11 @@ describe.skipIf(!testUrl)('configured batch workers', () => {
       async () => {
         const jobs = await Promise.all(ids!.map(id => boss.getJobById('batch-test', id)));
         expect(jobs.every(job => job?.state === 'completed')).toBe(true);
-        expect(
-          jobs
-            .map(job => z.object({value: z.number()}).parse(job!.output))
-            .sort((a, b) => a.value - b.value),
-        ).toEqual(Array.from({length: 6}, (_, value) => ({value})));
+        const outputs = jobs
+          .map(job => z.object({value: z.number()}).parse(job!.output))
+          .sort((a, b) => a.value - b.value);
+
+        expect(outputs).toEqual(Array.from({length: 6}, (_, value) => ({value})));
       },
       {timeout: 15000},
     );

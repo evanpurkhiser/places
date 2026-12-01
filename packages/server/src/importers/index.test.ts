@@ -115,11 +115,11 @@ describe('getting an import run', () => {
       .mockReturnValueOnce({where: savedWhere});
     const db = {select: vi.fn(() => ({from}))};
 
-    await expect(
-      getImportStatus(instagramRunId, {
-        db,
-      } as unknown as Pick<Context, 'db'>),
-    ).resolves.toMatchObject({
+    const importStatus = getImportStatus(instagramRunId, {
+      db,
+    } as unknown as Pick<Context, 'db'>);
+
+    await expect(importStatus).resolves.toMatchObject({
       jobId: instagramRunId,
       importType: 'instagram',
       state: 'completed',

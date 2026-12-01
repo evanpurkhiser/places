@@ -37,6 +37,12 @@ export type PlaceSource = z.infer<typeof placeSource>;
 export const googleMetadata = z.record(z.string(), z.json());
 export type GoogleMetadata = z.infer<typeof googleMetadata>;
 
+const placeSave = z.object({
+  userId: z.uuid(),
+  username: z.string(),
+  savedAt: z.date(),
+});
+
 export const place = z.object({
   id: placeId,
   googlePlaceId: z.string().describe('Google Places identifier.'),
@@ -80,13 +86,7 @@ export const place = z.object({
     .array(placeTag.extend({tag: tag.describe('Assigned tag.')}))
     .describe('Active tag assignments.'),
   savedBy: z
-    .array(
-      z.object({
-        userId: z.uuid(),
-        username: z.string(),
-        savedAt: z.date(),
-      }),
-    )
+    .array(placeSave)
     .describe('Users who saved the place and when each first saved it.'),
   sources: z.array(placeSource).describe('Sources associated with the place.'),
 });
@@ -177,16 +177,16 @@ const position = z
   })
   .describe('Position in the query source text.');
 
+const queryDiagnostic = z.object({
+  code: z.string().describe('Stable diagnostic code.'),
+  message: z.string().describe('Human-readable diagnostic message.'),
+  location: z
+    .object({start: position, end: position})
+    .describe('Source range containing the query error.'),
+});
+
 export const queryErrorData = z.object({
-  diagnostics: z.array(
-    z.object({
-      code: z.string().describe('Stable diagnostic code.'),
-      message: z.string().describe('Human-readable diagnostic message.'),
-      location: z
-        .object({start: position, end: position})
-        .describe('Source range containing the query error.'),
-    }),
-  ),
+  diagnostics: z.array(queryDiagnostic),
 });
 
 const assignmentAction = oc.errors({NOT_FOUND: {message: 'Place or tag not found'}});
@@ -209,6 +209,69 @@ const placeListInput = queryInput
     },
   );
 
+const googleSearchResult = place
+  .pick({name: true, formattedAddress: true, googleMapsUrl: true})
+  .extend({
+    input: z.string().describe('Import reference for this Google Maps result.'),
+    primaryTypeDisplayName: z
+      .string()
+      .nullable()
+      .describe('Google primary place type label, or null when unavailable.'),
+  });
+
+const googleSearchResults = z.array(googleSearchResult);
+
+const tagPlaceInput = assignmentInput.extend({
+  notes: placeTagNote
+    .unwrap()
+    .optional()
+    .describe(
+      'Assignment note. Omit to preserve the existing note; pass an empty string to clear it.',
+    ),
+});
+
+const untagPlaceResult = placeTag.pick({placeId: true, tagId: true}).extend({
+  removed: z.boolean().describe('Whether an existing assignment was removed.'),
+});
+
+const syncPlacesResult = z.object({
+  matched: z.number().int().describe('Number of places matching the filter.'),
+  queued: z.number().int().describe('Number of new sync jobs queued.'),
+  alreadyQueued: z
+    .number()
+    .int()
+    .describe('Number of matching places with an existing queued sync.'),
+  jobIds: z.array(syncJobId).describe('UUIDs of newly queued sync jobs.'),
+});
+
+const syncStatusResult = z.object({
+  jobId: syncJobId,
+  placeId,
+  state: jobState,
+  result: z
+    .enum(['updated', 'unchanged', 'missing', 'superseded'])
+    .nullable()
+    .describe('Completed sync result, or null while unfinished.'),
+  error: jobError,
+});
+
+const importPlaceInput = z.object({
+  input: importInput,
+  tags: z
+    .array(importTag)
+    .default([])
+    .describe('Existing tags to apply when the import creates a place.'),
+  notes: placeUserNote
+    .unwrap()
+    .optional()
+    .describe('User note for the imported place. An empty string clears the note.'),
+});
+
+const importPlaceResult = z.object({
+  jobId: importJobId.describe('Queued import job UUID.'),
+  importType,
+});
+
 export const placeContract = {
   delete: oc
     .meta(mcpTools.places.delete)
@@ -219,38 +282,12 @@ export const placeContract = {
     .meta(mcpTools.places.searchGoogle)
     .errors({SERVICE_UNAVAILABLE: {message: 'Google Places search is unavailable.'}})
     .input(z.object({query: googleSearchQuery}))
-    .output(
-      z.array(
-        place.pick({name: true, formattedAddress: true, googleMapsUrl: true}).extend({
-          input: z.string().describe('Import reference for this Google Maps result.'),
-          primaryTypeDisplayName: z
-            .string()
-            .nullable()
-            .describe('Google primary place type label, or null when unavailable.'),
-        }),
-      ),
-    ),
-  tag: assignmentAction
-    .meta(mcpTools.places.tag)
-    .input(
-      assignmentInput.extend({
-        notes: placeTagNote
-          .unwrap()
-          .optional()
-          .describe(
-            'Assignment note. Omit to preserve the existing note; pass an empty string to clear it.',
-          ),
-      }),
-    )
-    .output(placeTag),
+    .output(googleSearchResults),
+  tag: assignmentAction.meta(mcpTools.places.tag).input(tagPlaceInput).output(placeTag),
   untag: assignmentAction
     .meta(mcpTools.places.untag)
     .input(assignmentInput)
-    .output(
-      placeTag.pick({placeId: true, tagId: true}).extend({
-        removed: z.boolean().describe('Whether an existing assignment was removed.'),
-      }),
-    ),
+    .output(untagPlaceResult),
   list: oc
     .meta(mcpTools.places.list)
     .errors({
@@ -265,58 +302,20 @@ export const placeContract = {
       SERVICE_UNAVAILABLE: {message: 'Sync service is unavailable.'},
     })
     .input(queryInput.optional())
-    .output(
-      z.object({
-        matched: z.number().int().describe('Number of places matching the filter.'),
-        queued: z.number().int().describe('Number of new sync jobs queued.'),
-        alreadyQueued: z
-          .number()
-          .int()
-          .describe('Number of matching places with an existing queued sync.'),
-        jobIds: z.array(syncJobId).describe('UUIDs of newly queued sync jobs.'),
-      }),
-    ),
+    .output(syncPlacesResult),
   syncStatus: oc
     .meta(mcpTools.places.syncStatus)
     .errors({NOT_FOUND: {message: 'Sync not found or expired.'}})
     .input(z.object({jobId: syncJobId}))
-    .output(
-      z.object({
-        jobId: syncJobId,
-        placeId,
-        state: jobState,
-        result: z
-          .enum(['updated', 'unchanged', 'missing', 'superseded'])
-          .nullable()
-          .describe('Completed sync result, or null while unfinished.'),
-        error: jobError,
-      }),
-    ),
+    .output(syncStatusResult),
   import: oc
     .meta(mcpTools.places.import)
     .errors({
       BAD_REQUEST: {message: 'Unsupported or invalid import input.'},
       SERVICE_UNAVAILABLE: {message: 'Import service is unavailable.'},
     })
-    .input(
-      z.object({
-        input: importInput,
-        tags: z
-          .array(importTag)
-          .default([])
-          .describe('Existing tags to apply when the import creates a place.'),
-        notes: placeUserNote
-          .unwrap()
-          .optional()
-          .describe('User note for the imported place. An empty string clears the note.'),
-      }),
-    )
-    .output(
-      z.object({
-        jobId: importJobId.describe('Queued import job UUID.'),
-        importType,
-      }),
-    ),
+    .input(importPlaceInput)
+    .output(importPlaceResult),
   getImportRun: oc
     .meta(mcpTools.places.getImportRun)
     .errors({NOT_FOUND: {message: 'Import not found.'}})

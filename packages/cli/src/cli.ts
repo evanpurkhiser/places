@@ -40,40 +40,40 @@ const assignmentArguments = {
   }),
 };
 
+const tagIconOption = option(
+  '--icon',
+  zod(z.union([z.literal(''), tagIcon.shape.emoji]), {
+    metavar: 'EMOJI',
+    placeholder: '',
+  }),
+  {
+    description: message`Emoji icon for the tag. An empty string clears it.`,
+  },
+);
+
+const tagDescriptionOption = option('--description', string({metavar: 'TEXT'}), {
+  description: message`Description of the tag. An empty string clears it.`,
+});
+
 const tagMetadata = {
-  icon: optional(
-    option(
-      '--icon',
-      zod(z.union([z.literal(''), tagIcon.shape.emoji]), {
-        metavar: 'EMOJI',
-        placeholder: '',
-      }),
-      {
-        description: message`Emoji icon for the tag. An empty string clears it.`,
-      },
-    ),
-  ),
-  description: optional(
-    option('--description', string({metavar: 'TEXT'}), {
-      description: message`Description of the tag. An empty string clears it.`,
-    }),
-  ),
+  icon: optional(tagIconOption),
+  description: optional(tagDescriptionOption),
 };
 
-const tagArchive = optional(
-  or(
-    object({
-      archive: option('--archive', {
-        description: message`Hide the tag from lists while keeping its assignments.`,
-      }),
+const tagArchiveAction = or(
+  object({
+    archive: option('--archive', {
+      description: message`Hide the tag from lists while keeping its assignments.`,
     }),
-    object({
-      unarchive: option('--unarchive', {
-        description: message`Show the tag and its assignments in lists again.`,
-      }),
+  }),
+  object({
+    unarchive: option('--unarchive', {
+      description: message`Show the tag and its assignments in lists again.`,
     }),
-  ),
+  }),
 );
+
+const tagArchive = optional(tagArchiveAction);
 
 const namespaceId = argument(zod(namespace.shape.id, {metavar: 'ID', placeholder: ''}), {
   description: message`Namespace UUID, shown by namespace list or namespace create.`,
@@ -85,48 +85,106 @@ const namespaceName = argument(
   },
 );
 
+const namespaceIconOption = option(
+  '--icon',
+  zod(z.union([z.literal(''), tagIcon.shape.emoji]), {
+    metavar: 'EMOJI',
+    placeholder: '',
+  }),
+  {
+    description: message`Emoji icon for the namespace. An empty string clears it.`,
+  },
+);
+
+const namespaceDescriptionOption = option('--description', string({metavar: 'TEXT'}), {
+  description: message`Description of the namespace. An empty string clears it.`,
+});
+
 const namespaceMetadata = {
-  icon: optional(
-    option(
-      '--icon',
-      zod(z.union([z.literal(''), tagIcon.shape.emoji]), {
-        metavar: 'EMOJI',
-        placeholder: '',
-      }),
-      {
-        description: message`Emoji icon for the namespace. An empty string clears it.`,
-      },
-    ),
-  ),
-  description: optional(
-    option('--description', string({metavar: 'TEXT'}), {
-      description: message`Description of the namespace. An empty string clears it.`,
-    }),
-  ),
+  icon: optional(namespaceIconOption),
+  description: optional(namespaceDescriptionOption),
 };
 
-const referenceLocationOption = optional(
-  option(
-    '--reference-location',
-    zod(referenceLocation, {metavar: 'POINT', placeholder: ''}),
-    {
-      description: message`Define @ref using a place name or geographic point such as Union Square, NYC or point(-73.985, 40.726).`,
-    },
-  ),
+const referenceLocationArgument = option(
+  '--reference-location',
+  zod(referenceLocation, {metavar: 'POINT', placeholder: ''}),
+  {
+    description: message`Define @ref using a place name or geographic point such as Union Square, NYC or point(-73.985, 40.726).`,
+  },
 );
+
+const referenceLocationOption = optional(referenceLocationArgument);
+
+const configOption = option('--config', string({metavar: 'PATH'}), {
+  description: message`Path to the CLI YAML config.`,
+});
+
+const serverOption = option(
+  '--server',
+  zod(serverUrl, {metavar: 'URL', placeholder: ''}),
+  {
+    description: message`Places server URL; overrides the CLI config.`,
+  },
+);
+
+const jobListOptions = or(
+  object({
+    jobId: argument(zod(z.uuid(), {metavar: 'JOB_ID', placeholder: ''}), {
+      description: message`Import job UUID.`,
+    }),
+  }),
+  object({
+    limit: option('--limit', integer({metavar: 'COUNT', min: 1}), {
+      description: message`Maximum runs to list.`,
+    }),
+  }),
+);
+
+const placeNotesOption = option('--notes', string({metavar: 'TEXT'}), {
+  description: message`Notes for the place. Replaces existing notes; an empty string clears them.`,
+});
+
+const placeTagOption = option(
+  '--tag',
+  zod(tagReference, {metavar: 'NAME_OR_ID', placeholder: ''}),
+  {
+    description: message`Existing tag name or UUID. Repeat to apply multiple tags.`,
+  },
+);
+
+const placeTagNoteOptions = seq(
+  option('--tag-note', zod(tagReference, {metavar: 'NAME_OR_ID', placeholder: ''}), {
+    description: message`Apply an existing tag with a note. Repeat for multiple tags; an empty note clears it.`,
+  }),
+  argument(string({metavar: 'NOTE'}), {
+    description: message`Note for the preceding --tag-note tag. An empty string clears it.`,
+  }),
+);
+
+const assignmentNotesOption = option('--notes', string({metavar: 'TEXT'}), {
+  description: message`Note for this tag assignment. Omit to preserve it; an empty string clears it.`,
+});
+
+const placeSortOption = option(
+  '--sort',
+  zod(placeSort, {metavar: 'ORDER', placeholder: ''}),
+  {
+    description: message`Order by name, distance from the reference location, recently-saved, or recently-recommended. Append -asc or -desc to set direction. Bare name and distance are ascending; bare recency sorts are descending.`,
+  },
+);
+
+const placeQueryOption = option('--query', string({metavar: 'QUERY'}), {
+  description: message`Filter places using tags, notes, and boolean expressions.`,
+});
+
+const syncQueryOption = option('--query', string({metavar: 'QUERY'}), {
+  description: message`Sync only places matching this filter query.`,
+});
 
 export const parser = merge(
   object({
-    config: optional(
-      option('--config', string({metavar: 'PATH'}), {
-        description: message`Path to the CLI YAML config.`,
-      }),
-    ),
-    server: optional(
-      option('--server', zod(serverUrl, {metavar: 'URL', placeholder: ''}), {
-        description: message`Places server URL; overrides the CLI config.`,
-      }),
-    ),
+    config: optional(configOption),
+    server: optional(serverOption),
   }),
   or(
     command(
@@ -153,20 +211,7 @@ export const parser = merge(
           'runs',
           object({
             action: constant('import-runs'),
-            selection: optional(
-              or(
-                object({
-                  jobId: argument(zod(z.uuid(), {metavar: 'JOB_ID', placeholder: ''}), {
-                    description: message`Import job UUID.`,
-                  }),
-                }),
-                object({
-                  limit: option('--limit', integer({metavar: 'COUNT', min: 1}), {
-                    description: message`Maximum runs to list.`,
-                  }),
-                }),
-              ),
-            ),
+            selection: optional(jobListOptions),
           }),
           {
             description: message`List recorded imports, or show one by job ID.`,
@@ -177,30 +222,9 @@ export const parser = merge(
           wait: option('--wait', {
             description: message`Wait for completion and return the import status with saved place IDs.`,
           }),
-          notes: optional(
-            option('--notes', string({metavar: 'TEXT'}), {
-              description: message`Notes for the place. Replaces existing notes; an empty string clears them.`,
-            }),
-          ),
-          tags: multiple(
-            option('--tag', zod(tagReference, {metavar: 'NAME_OR_ID', placeholder: ''}), {
-              description: message`Existing tag name or UUID. Repeat to apply multiple tags.`,
-            }),
-          ),
-          tagNotes: multiple(
-            seq(
-              option(
-                '--tag-note',
-                zod(tagReference, {metavar: 'NAME_OR_ID', placeholder: ''}),
-                {
-                  description: message`Apply an existing tag with a note. Repeat for multiple tags; an empty note clears it.`,
-                },
-              ),
-              argument(string({metavar: 'NOTE'}), {
-                description: message`Note for the preceding --tag-note tag. An empty string clears it.`,
-              }),
-            ),
-          ),
+          notes: optional(placeNotesOption),
+          tags: multiple(placeTagOption),
+          tagNotes: multiple(placeTagNoteOptions),
           input: argument(zod(importInput, {metavar: 'INPUT', placeholder: ''}), {
             description: message`URL or provider reference to import. Supports Google Maps URLs, gmaps:<place_id>, and Instagram post or reel URLs.`,
           }),
@@ -215,11 +239,7 @@ export const parser = merge(
       object({
         action: constant('place-tag'),
         ...assignmentArguments,
-        notes: optional(
-          option('--notes', string({metavar: 'TEXT'}), {
-            description: message`Note for this tag assignment. Omit to preserve it; an empty string clears it.`,
-          }),
-        ),
+        notes: optional(assignmentNotesOption),
       }),
       {description: message`Apply a tag to a saved place, optionally updating its note.`},
     ),
@@ -238,16 +258,8 @@ export const parser = merge(
       'list',
       object({
         action: constant('places-list'),
-        sort: optional(
-          option('--sort', zod(placeSort, {metavar: 'ORDER', placeholder: ''}), {
-            description: message`Order by name, distance from the reference location, recently-saved, or recently-recommended. Append -asc or -desc to set direction. Bare name and distance are ascending; bare recency sorts are descending.`,
-          }),
-        ),
-        query: optional(
-          option('--query', string({metavar: 'QUERY'}), {
-            description: message`Filter places using tags, notes, and boolean expressions.`,
-          }),
-        ),
+        sort: optional(placeSortOption),
+        query: optional(placeQueryOption),
         referenceLocation: referenceLocationOption,
       }),
       {
@@ -258,11 +270,7 @@ export const parser = merge(
       'sync',
       object({
         action: constant('sync'),
-        query: optional(
-          option('--query', string({metavar: 'QUERY'}), {
-            description: message`Sync only places matching this filter query.`,
-          }),
-        ),
+        query: optional(syncQueryOption),
         referenceLocation: referenceLocationOption,
       }),
       {
@@ -368,26 +376,16 @@ export function createClient(server: string, token?: string): Client {
   return createORPCClient(new RPCLink({origin, url: '/rpc', headers}));
 }
 
-export function execute(args: InferValue<typeof parser>, client: Client) {
+type CliArguments = InferValue<typeof parser>;
+
+export function execute(args: CliArguments, client: Client) {
   switch (args.action) {
     case 'search-gmaps':
       return client.places.searchGoogle({query: args.query});
     case 'docs-filter':
       return client.query.describe().then(formatFilterDocs);
-    case 'import': {
-      const pending = client.places.import({
-        input: args.input,
-        tags: [
-          ...args.tags.map(tag => ({tag})),
-          ...args.tagNotes.map(([tag, note]) => ({tag, note})),
-        ],
-        notes: args.notes,
-      });
-
-      return args.wait
-        ? pending.then(({jobId}) => waitForImport(jobId, client))
-        : pending;
-    }
+    case 'import':
+      return importPlace(args, client);
     case 'place-tag':
       return client.places.tag({placeId: args.placeId, tag: args.tag, notes: args.notes});
     case 'place-untag':
@@ -408,9 +406,20 @@ export function execute(args: InferValue<typeof parser>, client: Client) {
     case 'sync-status':
       return client.places.syncStatus({jobId: args.jobId});
     case 'import-runs':
-      return args.selection && 'jobId' in args.selection
-        ? client.places.getImportRun({jobId: args.selection.jobId})
-        : client.places.listImportRuns({limit: args.selection?.limit ?? 50});
+      return importRuns(args, client);
+    default:
+      return executeTagMetadataCommand(args, client);
+  }
+}
+
+function executeTagMetadataCommand(
+  args: Extract<
+    CliArguments,
+    {action: `namespace-${string}` | 'list' | 'get' | 'create' | 'update' | 'delete'}
+  >,
+  client: Client,
+) {
+  switch (args.action) {
     case 'namespace-list':
       return client.namespaces.list();
     case 'namespace-get':
@@ -442,6 +451,28 @@ export function execute(args: InferValue<typeof parser>, client: Client) {
   }
 }
 
+function importPlace(args: Extract<CliArguments, {action: 'import'}>, client: Client) {
+  const pending = client.places.import({
+    input: args.input,
+    tags: [
+      ...args.tags.map(tag => ({tag})),
+      ...args.tagNotes.map(([tag, note]) => ({tag, note})),
+    ],
+    notes: args.notes,
+  });
+
+  return args.wait ? pending.then(({jobId}) => waitForImport(jobId, client)) : pending;
+}
+
+function importRuns(
+  {selection}: Extract<CliArguments, {action: 'import-runs'}>,
+  client: Client,
+) {
+  return selection && 'jobId' in selection
+    ? client.places.getImportRun({jobId: selection.jobId})
+    : client.places.listImportRuns({limit: selection?.limit ?? 50});
+}
+
 async function waitForImport(jobId: string, client: Client) {
   while (true) {
     const status = await client.places.getImportRun({jobId});
@@ -458,10 +489,7 @@ async function waitForImport(jobId: string, client: Client) {
   }
 }
 
-function updateTag(
-  args: Extract<InferValue<typeof parser>, {action: 'update'}>,
-  client: Client,
-) {
+function updateTag(args: Extract<CliArguments, {action: 'update'}>, client: Client) {
   const archived = args.archive ? 'archive' in args.archive : undefined;
 
   if (
@@ -483,7 +511,7 @@ function updateTag(
 }
 
 function updateNamespace(
-  args: Extract<InferValue<typeof parser>, {action: 'namespace-update'}>,
+  args: Extract<CliArguments, {action: 'namespace-update'}>,
   client: Client,
 ) {
   if (

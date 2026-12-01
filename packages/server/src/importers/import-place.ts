@@ -96,16 +96,14 @@ export function importPlace(
     }
 
     // Repeat Instagram imports link their run even if some places are still pending.
-    const sourceUsers = source
+    const sourceRun = source
+      ? and(eq(importRuns.sourceId, source.sourceId), eq(importRuns.type, 'instagram'))
+      : undefined;
+    const sourceUsers = sourceRun
       ? await tx
           .selectDistinct({userId: importRuns.requestedByUserId})
           .from(importRuns)
-          .where(
-            and(
-              eq(importRuns.sourceId, source.sourceId),
-              eq(importRuns.type, 'instagram'),
-            ),
-          )
+          .where(sourceRun)
       : [];
     const saverIds = new Set([
       userId ?? defaultUserId(tx),
@@ -147,15 +145,15 @@ async function applyInitialTags(
   }
 
   if (annotatedTags.length > 0) {
+    const tagAssignments = annotatedTags.map(({tagId, note}) => ({
+      placeId,
+      tagId,
+      note: note === '' ? null : note,
+    }));
+
     await tx
       .insert(placeTags)
-      .values(
-        annotatedTags.map(({tagId, note}) => ({
-          placeId,
-          tagId,
-          note: note === '' ? null : note,
-        })),
-      )
+      .values(tagAssignments)
       .onConflictDoUpdate({
         target: [placeTags.placeId, placeTags.tagId],
         set: {note: sql`excluded.note`},
