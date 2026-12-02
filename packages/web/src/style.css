@@ -857,6 +857,7 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
     --drawer-bottom-inset: env(safe-area-inset-bottom, 0px);
     --drawer-peek-height: calc(var(--drawer-grip-height) + var(--drawer-bottom-inset));
     --drawer-height: var(--drawer-peek-height);
+    position: relative;
     flex: none;
     height: var(--drag-height, var(--drawer-height));
     min-height: min(100%, var(--drawer-peek-height));
@@ -882,16 +883,22 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
     visibility: hidden;
   }
   .drawer-handle {
-    display: grid;
+    display: block;
     flex: 0 0 var(--drawer-grip-height);
-    place-items: center;
     width: 100%;
     padding: 0;
     touch-action: none;
     user-select: none;
     cursor: ns-resize;
   }
-  .drawer-handle span {
+  .places-drawer::before {
+    position: absolute;
+    top: calc(var(--drawer-grip-height) / 2);
+    inset-inline: 0;
+    margin-inline: auto;
+    transform: translateY(-50%);
+    pointer-events: none;
+    content: '';
     width: 36px;
     height: 4px;
     border-radius: 4px;
