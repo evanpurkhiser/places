@@ -428,7 +428,8 @@ export function MapView({
               'icon-size': 0.6,
               'icon-allow-overlap': true,
               'icon-ignore-placement': false,
-              'icon-padding': 2,
+              // The sprite includes space around the pin for its shadow.
+              'icon-padding': 0,
               'symbol-sort-key': ['case', ['get', 'selected'], 1, 0],
             }}
           />
@@ -438,7 +439,7 @@ export function MapView({
             longitude={hoveredPlace.coordinates.longitude}
             latitude={hoveredPlace.coordinates.latitude}
             anchor="bottom"
-            offset={12}
+            offset={14}
             closeButton={false}
             closeOnClick={false}
             focusAfterOpen={false}
