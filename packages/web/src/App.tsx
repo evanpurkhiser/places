@@ -330,9 +330,10 @@ function PlaceSearch({
     <div className="panel-search">
       <div className="search-wrap">
         <Search size={18} />
-        <textarea
+        <input
           id="search"
-          rows={1}
+          type="search"
+          enterKeyHint="search"
           aria-label="Filter saved places"
           aria-invalid={Boolean(error)}
           aria-describedby={error ? 'search-error' : undefined}

@@ -238,28 +238,23 @@ kbd {
   flex: 0 0 auto;
   margin-top: 9px;
 }
-.search-wrap textarea {
+.search-wrap input {
   flex: 1;
   min-width: 0;
   width: 100%;
-  min-height: 19px;
-  max-height: 154px;
   padding: 8px 0;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--text);
-  field-sizing: content;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.45;
-  overflow-wrap: anywhere;
-  resize: none;
 }
-.search-wrap textarea:focus-visible {
+.search-wrap input:focus-visible {
   outline: none;
 }
-.search-wrap textarea::placeholder,
+.search-wrap input::placeholder,
 .tag-picker-search::placeholder {
   color: var(--muted);
 }
@@ -818,8 +813,7 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
     box-shadow: 0 2px 8px var(--shadow);
     pointer-events: auto;
   }
-  .search-wrap textarea {
-    max-height: calc(var(--mobile-search-height) - 8px);
+  .search-wrap input {
     padding: 0;
     font-size: 16px;
     line-height: 1.25;
