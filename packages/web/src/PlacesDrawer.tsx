@@ -35,13 +35,16 @@ export function PlacesDrawer({
     }
 
     const height = drawer.current.getBoundingClientRect().height;
+    const bottomInset = Number.parseFloat(getComputedStyle(drawer.current).paddingBottom);
+    const max = slot.current.clientHeight;
+
     drag.current = {
       pointerId: event.pointerId,
       startY: event.clientY,
       startHeight: height,
       height,
-      min: event.currentTarget.offsetHeight,
-      max: slot.current.clientHeight,
+      min: Math.min(max, event.currentTarget.offsetHeight + bottomInset),
+      max,
       lastY: event.clientY,
       lastTime: event.timeStamp,
       velocity: 0,

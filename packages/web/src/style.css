@@ -860,12 +860,15 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
     justify-content: flex-end;
   }
   .places-drawer {
-    --drawer-peek-height: 44px;
+    --drawer-grip-height: 44px;
+    --drawer-bottom-inset: env(safe-area-inset-bottom, 0px);
+    --drawer-peek-height: calc(var(--drawer-grip-height) + var(--drawer-bottom-inset));
     --drawer-height: var(--drawer-peek-height);
     flex: none;
     height: var(--drag-height, var(--drawer-height));
     min-height: min(100%, var(--drawer-peek-height));
     max-height: 100%;
+    padding-bottom: var(--drawer-bottom-inset);
     overflow: hidden;
     border-radius: 16px 16px 0 0;
     background: var(--surface);
@@ -887,10 +890,10 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   }
   .drawer-handle {
     display: grid;
-    flex: 0 0 var(--drawer-peek-height);
+    flex: 0 0 var(--drawer-grip-height);
     place-items: center;
     width: 100%;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: 0;
     touch-action: none;
     user-select: none;
     cursor: ns-resize;
@@ -900,9 +903,6 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
     height: 4px;
     border-radius: 4px;
     background: var(--muted);
-  }
-  .panel-content {
-    padding-bottom: env(safe-area-inset-bottom);
   }
   .place-list,
   .detail-content {
