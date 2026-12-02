@@ -82,6 +82,9 @@
 * {
   box-sizing: border-box;
 }
+html {
+  touch-action: pan-x pan-y;
+}
 body {
   margin: 0;
 }

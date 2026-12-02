@@ -330,6 +330,7 @@ export function MapView({
         style={{position: 'absolute', inset: 0}}
         mapStyle={`https://basemaps.cartocdn.com/gl/${theme.basemap}-gl-style/style.json`}
         attributionControl={false}
+        touchZoomRotate={false}
         interactiveLayerIds={['place-icons', 'place-labels']}
         cursor={hoveredPlace ? 'pointer' : 'grab'}
         onMouseMove={
