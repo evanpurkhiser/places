@@ -1,13 +1,21 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from 'react';
+import {createPortal} from 'react-dom';
 
 import {Button} from '@base-ui/react/button';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {Maximize} from 'lucide-react';
+import {Info, Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import Map, {Layer, Marker, Popup, Source, type MapRef} from 'react-map-gl/maplibre';
+import Map, {
+  Layer,
+  Marker,
+  Popup,
+  Source,
+  useControl,
+  type MapRef,
+} from 'react-map-gl/maplibre';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
@@ -114,6 +122,79 @@ function getHoverTags(tags: Place['tags'] = []) {
   return tags
     .filter(tag => tag.icon?.emoji && tag.icon.emoji !== primaryEmoji)
     .toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+function MapActions({
+  canFit,
+  onFit,
+  onLocate,
+  canLocate,
+}: {
+  canFit: boolean;
+  onFit: () => void;
+  onLocate: () => void;
+  canLocate: boolean;
+}) {
+  const {actions, credits} = useControl(
+    () => {
+      const actions = document.createElement('div');
+      actions.className = 'map-actions';
+      const credits = document.createElement('div');
+      credits.className = 'map-credits';
+      const attribution = new maplibregl.AttributionControl({compact: false});
+
+      return {
+        actions,
+        credits,
+        onAdd(map: maplibregl.Map) {
+          credits.append(attribution.onAdd(map));
+          return actions;
+        },
+        onRemove() {
+          attribution.onRemove();
+          actions.remove();
+        },
+      };
+    },
+    {position: 'top-right'},
+  );
+  const mountCredits = useCallback(
+    (element: HTMLDivElement | null) => {
+      element?.append(credits);
+    },
+    [credits],
+  );
+
+  return createPortal(
+    <>
+      <Button
+        title="Find my location"
+        aria-label="Find my location"
+        disabled={!canLocate}
+        onClick={onLocate}
+      >
+        <span
+          className="maplibregl-user-location-dot map-location-icon"
+          aria-hidden="true"
+        />
+      </Button>
+      <Button
+        title="Fit current results"
+        aria-label="Fit current results"
+        disabled={!canFit}
+        onClick={onFit}
+      >
+        <Maximize size={18} />
+      </Button>
+      <details className="map-attribution">
+        <summary aria-label="Map attribution" title="Map attribution">
+          <Info size={18} />
+        </summary>
+        <div ref={mountCredits} />
+      </details>
+    </>,
+    actions,
+  );
 }
 
 export function MapView({
@@ -248,7 +329,7 @@ export function MapView({
         initialViewState={home}
         style={{position: 'absolute', inset: 0}}
         mapStyle={`https://basemaps.cartocdn.com/gl/${theme.basemap}-gl-style/style.json`}
-        attributionControl={{compact: true}}
+        attributionControl={false}
         interactiveLayerIds={['place-icons', 'place-labels']}
         cursor={hoveredPlace ? 'pointer' : 'grab'}
         onMouseMove={
@@ -292,6 +373,18 @@ export function MapView({
         }
         onIdle={() => setError('')}
       >
+        <MapActions
+          canFit={places.length > 0}
+          onFit={fit}
+          canLocate={Boolean(userLocation)}
+          onLocate={() => {
+            if (userLocation) {
+              map.current?.easeTo({
+                center: [userLocation.longitude, userLocation.latitude],
+              });
+            }
+          }}
+        />
         {userLocation && (
           <Marker
             longitude={userLocation.longitude}
@@ -371,33 +464,6 @@ export function MapView({
           {error || locationError}
         </div>
       )}
-      <div className="map-controls">
-        <Button
-          title="Find my location"
-          aria-label="Find my location"
-          disabled={!userLocation}
-          onClick={() => {
-            if (userLocation) {
-              map.current?.easeTo({
-                center: [userLocation.longitude, userLocation.latitude],
-              });
-            }
-          }}
-        >
-          <span
-            className="maplibregl-user-location-dot map-location-icon"
-            aria-hidden="true"
-          />
-        </Button>
-        <Button
-          title="Fit current results"
-          aria-label="Fit current results"
-          disabled={!places.length}
-          onClick={fit}
-        >
-          <Maximize size={18} />
-        </Button>
-      </div>
     </div>
   );
 }
