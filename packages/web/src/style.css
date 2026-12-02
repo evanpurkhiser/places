@@ -201,7 +201,7 @@ kbd {
   margin: 0 8px 8px;
   min-height: 38px;
   max-height: 156px;
-  padding: 7px;
+  padding: 0 0 0 7px;
   border: 1px solid var(--border-control);
   border-radius: 3px;
   color: var(--muted);
@@ -213,15 +213,15 @@ kbd {
 }
 .search-wrap > svg {
   flex: 0 0 auto;
-  margin-top: 1px;
+  margin-top: 9px;
 }
 .search-wrap textarea {
   flex: 1;
   min-width: 0;
   width: 100%;
   min-height: 19px;
-  max-height: 142px;
-  padding: 0;
+  max-height: 154px;
+  padding: 8px 0;
   border: 0;
   outline: none;
   background: transparent;
@@ -240,14 +240,73 @@ kbd {
 .tag-picker-search::placeholder {
   color: var(--muted);
 }
-.search-wrap button {
-  padding: 2px;
-  display: flex;
-}
-.search-wrap > button,
-.search-wrap > kbd {
+.search-filter-trigger {
+  display: grid;
   flex: 0 0 auto;
-  margin-top: 1px;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 3px;
+}
+.search-filter-trigger[data-popup-open] {
+  color: var(--accent);
+  background: var(--control-hover);
+}
+.search-filter-positioner {
+  z-index: 20;
+}
+.search-filter-popup {
+  display: flex;
+  flex-direction: column;
+  width: min(280px, var(--available-width));
+  max-height: var(--available-height);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  box-shadow: 0 4px 16px var(--shadow);
+}
+.search-filter-row {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  text-align: start;
+  font-size: 13px;
+}
+.search-filter-row svg {
+  color: var(--muted);
+}
+.search-filter-chevron {
+  margin-inline-start: auto;
+}
+.search-filter-divider {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.search-filter-back {
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+.search-filter-popup .tag-picker-list {
+  max-height: 260px;
+}
+.search-filter-popup .tag-picker-search {
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border-radius: 0;
+  font-size: 13px;
+}
+.search-filter-popup .tag-picker-item {
+  align-content: center;
+  min-height: 36px;
+}
+.search-filter-popup .tag-picker-label {
+  font-size: 12px;
 }
 .search-options {
   display: flex;
@@ -695,6 +754,23 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   }
   .search-wrap {
     margin-top: 6px;
+  }
+  .search-filter-trigger {
+    width: 44px;
+    height: 44px;
+  }
+  .search-wrap textarea {
+    padding-block: 12px;
+  }
+  .search-wrap > svg {
+    margin-top: 13px;
+  }
+  .search-filter-row,
+  .search-filter-popup .tag-picker-item {
+    min-height: 44px;
+  }
+  .search-filter-popup .tag-picker-search {
+    font-size: 16px;
   }
   .place-row {
     padding-block: 6px;

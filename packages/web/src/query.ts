@@ -88,7 +88,10 @@ export function placesInBounds<T extends {coordinates: Point}>(
 }
 
 export function appendTagFilter(search: string, tag: string) {
-  const filter = `tag[=${quote(tag)}]`;
+  return appendFilter(search, `tag[=${quote(tag)}]`);
+}
+
+export function appendFilter(search: string, filter: string) {
   const current = search.trim();
 
   return current ? `(${current}) ${filter}` : filter;

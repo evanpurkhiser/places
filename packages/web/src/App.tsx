@@ -5,7 +5,7 @@ import {ORPCError} from '@orpc/client';
 import type {PlaceSort} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
-import {Compass, PanelLeft, Search, X} from 'lucide-react';
+import {Compass, PanelLeft, Search} from 'lucide-react';
 import {parseAsBoolean, useQueryState} from 'nuqs';
 
 import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
@@ -21,6 +21,7 @@ import {
 } from './query.ts';
 import {rpc} from './rpc.ts';
 import {SearchProvider, useSearch} from './SearchContext.tsx';
+import {SearchFilterMenu} from './SearchFilterMenu.tsx';
 
 const emptyPlaces: Place[] = [];
 
@@ -248,13 +249,7 @@ function PlacesApp({
                   value={search}
                   onChange={event => setSearch(event.target.value)}
                 />
-                {search ? (
-                  <Button aria-label="Clear search" onClick={() => setSearch('')}>
-                    <X size={15} />
-                  </Button>
-                ) : (
-                  <kbd>/</kbd>
-                )}
+                <SearchFilterMenu onClear={resetFilters} />
               </div>
               {parsedSearch.error && (
                 <div id="search-error" className="query-error" role="status">
