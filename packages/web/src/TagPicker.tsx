@@ -8,27 +8,55 @@ import {CatalogTagsContext} from './catalog.ts';
 import {useCanHover} from './use-can-hover.ts';
 
 interface Props {
-  excludedIds: string[];
+  excludedIds?: string[];
+  inline?: boolean;
   onSelect: (tag: CatalogTag) => void;
   disabled?: boolean;
 }
 
-export function TagPicker({excludedIds, onSelect, disabled}: Props) {
+export function TagPicker({excludedIds, inline, onSelect, disabled}: Props) {
   const canHover = useCanHover();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const tags = useContext(CatalogTagsContext);
-  const items = tags.filter(tag => !excludedIds.includes(tag.id));
+  const items = excludedIds ? tags.filter(tag => !excludedIds.includes(tag.id)) : tags;
+
+  const options = (
+    <>
+      <Combobox.Input
+        className="tag-picker-search"
+        aria-label="Search tags"
+        placeholder="Search tags…"
+      />
+      <Combobox.Empty className="tag-picker-status">No matching tags.</Combobox.Empty>
+      <Combobox.List className="tag-picker-list">
+        {(tag: CatalogTag) => (
+          <Combobox.Item key={tag.id} value={tag} className="tag-picker-item">
+            <span className="tag-picker-icon" aria-hidden="true">
+              {tag.icon?.emoji ?? <TagIcon size={16} />}
+            </span>
+            <span className="tag-picker-label">{tag.name}</span>
+            {tag.description && (
+              <span className="tag-picker-description">{tag.description}</span>
+            )}
+          </Combobox.Item>
+        )}
+      </Combobox.List>
+    </>
+  );
 
   return (
     <Combobox.Root
       items={items}
       highlightItemOnHover={canHover}
       value={null}
-      open={open}
+      inline={inline}
+      open={inline || open}
       onOpenChange={value => {
-        setOpen(value);
-        setSearch('');
+        if (!inline) {
+          setOpen(value);
+          setSearch('');
+        }
       }}
       inputValue={search}
       onInputValueChange={setSearch}
@@ -47,44 +75,28 @@ export function TagPicker({excludedIds, onSelect, disabled}: Props) {
         setOpen(false);
       }}
     >
-      <Combobox.Trigger
-        className="place-tag tag-picker-trigger"
-        aria-label="Add tag"
-        disabled={disabled}
-      >
-        <Plus size={12} />
-      </Combobox.Trigger>
-      <Combobox.Portal>
-        <Combobox.Positioner
-          className="tag-picker-positioner"
-          sideOffset={4}
-          align="start"
-        >
-          <Combobox.Popup className="tag-picker-popup">
-            <Combobox.Input
-              className="tag-picker-search"
-              aria-label="Search tags"
-              placeholder="Search tags…"
-            />
-            <Combobox.Empty className="tag-picker-status">
-              No matching tags.
-            </Combobox.Empty>
-            <Combobox.List className="tag-picker-list">
-              {(tag: CatalogTag) => (
-                <Combobox.Item key={tag.id} value={tag} className="tag-picker-item">
-                  <span className="tag-picker-icon" aria-hidden="true">
-                    {tag.icon?.emoji ?? <TagIcon size={16} />}
-                  </span>
-                  <span className="tag-picker-label">{tag.name}</span>
-                  {tag.description && (
-                    <span className="tag-picker-description">{tag.description}</span>
-                  )}
-                </Combobox.Item>
-              )}
-            </Combobox.List>
-          </Combobox.Popup>
-        </Combobox.Positioner>
-      </Combobox.Portal>
+      {inline ? (
+        options
+      ) : (
+        <>
+          <Combobox.Trigger
+            className="place-tag tag-picker-trigger"
+            aria-label="Add tag"
+            disabled={disabled}
+          >
+            <Plus size={12} />
+          </Combobox.Trigger>
+          <Combobox.Portal>
+            <Combobox.Positioner
+              className="tag-picker-positioner"
+              sideOffset={4}
+              align="start"
+            >
+              <Combobox.Popup className="tag-picker-popup">{options}</Combobox.Popup>
+            </Combobox.Positioner>
+          </Combobox.Portal>
+        </>
+      )}
     </Combobox.Root>
   );
 }
