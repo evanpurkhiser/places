@@ -335,12 +335,18 @@ function PlaceSearch({
         <textarea
           id="search"
           rows={1}
+          enterKeyHint="search"
           aria-label="Filter saved places"
           aria-invalid={Boolean(error)}
           aria-describedby={error ? 'search-error' : undefined}
           placeholder="name[coffee] or tag[type.cafe]"
           value={search}
-          onChange={event => onChange(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+            }
+          }}
+          onChange={event => onChange(event.currentTarget.value.replaceAll('\n', ' '))}
         />
         {filterMenu}
       </div>
