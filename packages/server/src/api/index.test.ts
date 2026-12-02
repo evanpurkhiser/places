@@ -151,6 +151,26 @@ describe('catalog shape proxy', () => {
     }
   });
 
+  it('includes opening hours and their time zone in the places shape', async () => {
+    const app = createApp({
+      ...context,
+      config: {...context.config, catalog: {electricUrl: 'http://electric.test'}},
+    });
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json([]));
+
+    try {
+      const response = await app.request('/api/catalog/shape/places?offset=-1');
+      expect(response.status).toBe(200);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      const [url] = fetch.mock.calls[0]!;
+      expect(new URL(String(url)).searchParams.get('columns')?.split(',')).toEqual(
+        expect.arrayContaining(['business_status', 'time_zone', 'hours_weekly_open']),
+      );
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
   it('uses the public user projection for an authenticated catalog request', async () => {
     const app = createApp({
       ...context,

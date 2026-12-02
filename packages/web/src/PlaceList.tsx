@@ -8,6 +8,7 @@ import type {Place} from './catalog.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
+import {useOpenHours} from './use-open-hours.ts';
 
 export function PlaceList({
   places,
@@ -22,6 +23,7 @@ export function PlaceList({
   onLocate: (place: Place) => void;
   children: ReactNode;
 }) {
+  const getOpeningStatus = useOpenHours();
   const scrollElement = useRef<HTMLDivElement>(null);
   const getItemKey = useCallback((index: number) => places[index]!.id, [places]);
   const virtualizer = useVirtualizer({
@@ -41,6 +43,7 @@ export function PlaceList({
       >
         {virtualizer.getVirtualItems().map(item => {
           const place = places[item.index]!;
+          const status = getOpeningStatus(place);
 
           return (
             <div
@@ -65,6 +68,12 @@ export function PlaceList({
                 <Button className="place-open" onClick={() => onSelect(place)}>
                   <strong>{place.name}</strong>
                 </Button>
+                {status && (
+                  <span className="place-status" data-status={status.kind}>
+                    <span className="place-status-label">{status.label}</span>
+                    {status.detail && ` · ${status.detail}`}
+                  </span>
+                )}
                 <PlaceTags place={place} />
               </span>
               <PlaceSources place={place} />

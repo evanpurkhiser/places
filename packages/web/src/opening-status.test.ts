@@ -1,0 +1,112 @@
+import {describe, expect, it} from 'vitest';
+
+import {formatOpeningStatus} from './opening-status.ts';
+
+type StatusInput = Parameters<typeof formatOpeningStatus>[0];
+
+const weekdayHours: StatusInput = {
+  businessStatus: 'OPERATIONAL',
+  timeZone: 'America/New_York',
+  hoursWeeklyOpen: [
+    [1440 + 9 * 60, 1440 + 18 * 60],
+    [3 * 1440 + 6 * 60 + 30, 3 * 1440 + 18 * 60],
+  ],
+};
+
+describe('formatOpeningStatus', () => {
+  it.each([
+    ['2026-12-07T13:29:59Z', {kind: 'closed', label: 'Closed', detail: 'opens at 09:00'}],
+    [
+      '2026-12-07T13:30:00Z',
+      {kind: 'opens-soon', label: 'Opens soon', detail: 'at 09:00'},
+    ],
+    ['2026-12-07T14:00:00Z', {kind: 'open', label: 'Open', detail: 'closes at 18:00'}],
+    [
+      '2026-12-07T22:30:00Z',
+      {kind: 'closes-soon', label: 'Closes soon', detail: 'at 18:00'},
+    ],
+    [
+      '2026-12-07T23:00:00Z',
+      {kind: 'closed', label: 'Closed', detail: 'opens Wednesday at 06:30'},
+    ],
+  ])('formats the status in the place time zone at %s', (instant, status) => {
+    expect(formatOpeningStatus(weekdayHours, Date.parse(instant))).toEqual(status);
+  });
+
+  it('names the weekday when the next opening is on the same weekday a week later', () => {
+    const schedule: StatusInput = {
+      ...weekdayHours,
+      hoursWeeklyOpen: [weekdayHours.hoursWeeklyOpen![0]!],
+    };
+
+    expect(formatOpeningStatus(schedule, Date.parse('2026-12-07T23:00:00Z'))).toEqual({
+      kind: 'closed',
+      label: 'Closed',
+      detail: 'opens Monday at 09:00',
+    });
+  });
+
+  it('keeps a continuous overnight shift open across the week boundary', () => {
+    const schedule = {
+      ...weekdayHours,
+      hoursWeeklyOpen: [
+        [0, 60],
+        [10020, 10080],
+      ] satisfies StatusInput['hoursWeeklyOpen'],
+    };
+
+    expect(formatOpeningStatus(schedule, Date.parse('2026-12-06T04:45:00Z'))).toEqual({
+      kind: 'open',
+      label: 'Open',
+      detail: 'closes Sunday at 01:00',
+    });
+  });
+
+  it('uses elapsed time across the spring clock jump', () => {
+    const schedule = {
+      ...weekdayHours,
+      hoursWeeklyOpen: [[195, 240]] satisfies StatusInput['hoursWeeklyOpen'],
+    };
+
+    expect(formatOpeningStatus(schedule, Date.parse('2026-03-08T06:50:00Z'))).toEqual({
+      kind: 'opens-soon',
+      label: 'Opens soon',
+      detail: 'at 03:15',
+    });
+  });
+
+  it('reopens when the fall clock jump repeats an open period', () => {
+    const schedule = {
+      ...weekdayHours,
+      hoursWeeklyOpen: [[30, 90]] satisfies StatusInput['hoursWeeklyOpen'],
+    };
+
+    expect(formatOpeningStatus(schedule, Date.parse('2026-11-01T05:45:00Z'))).toEqual({
+      kind: 'opens-soon',
+      label: 'Opens soon',
+      detail: 'at 01:00',
+    });
+  });
+
+  it.each<[Partial<StatusInput>, ReturnType<typeof formatOpeningStatus>]>([
+    [{businessStatus: 'CLOSED_PERMANENTLY'}, {kind: 'closed', label: 'Closed'}],
+    [
+      {businessStatus: 'CLOSED_TEMPORARILY', hoursWeeklyOpen: null},
+      {kind: 'closed', label: 'Closed'},
+    ],
+    [{hoursWeeklyOpen: []}, {kind: 'closed', label: 'Closed'}],
+    [
+      {hoursWeeklyOpen: [[0, 10080]], timeZone: null},
+      {kind: 'open', label: 'Open'},
+    ],
+    [{hoursWeeklyOpen: null}, null],
+    [{timeZone: null}, null],
+    [{timeZone: 'invalid'}, null],
+  ])('handles availability without a next change (%j)', (overrides, status) => {
+    const place = {...weekdayHours, ...overrides};
+
+    expect(formatOpeningStatus(place, Date.parse('2026-12-07T16:00:00Z'))).toEqual(
+      status,
+    );
+  });
+});

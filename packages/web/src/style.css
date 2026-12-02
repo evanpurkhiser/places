@@ -33,6 +33,8 @@
   --warning-border: #e3c58e;
   --warning-text: #292d29;
   --status-success: #7c9572;
+  --hours-open: #35683c;
+  --hours-soon: #945000;
   --shadow: #17231726;
   --shadow-subtle: #17231714;
 }
@@ -68,6 +70,8 @@
     --warning-border: #6d5435;
     --warning-text: #f1d4a8;
     --status-success: #9cbc8f;
+    --hours-open: #a2cf98;
+    --hours-soon: #ffb665;
     --shadow: #0007;
     --shadow-subtle: #0005;
   }
@@ -361,6 +365,21 @@ kbd {
 .place-open:focus-visible::before {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
+}
+.place-status {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.place-status-label {
+  font-weight: 600;
+  color: var(--hours-soon);
+}
+.place-status[data-status='open'] .place-status-label {
+  color: var(--hours-open);
+}
+.place-status[data-status='closed'] .place-status-label {
+  color: var(--danger-text);
 }
 .place-tags {
   display: flex;

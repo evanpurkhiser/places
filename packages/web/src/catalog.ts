@@ -78,7 +78,7 @@ async function openCatalog() {
       }),
       persistence,
       // Rebuild caches for shapes that changed during development.
-      schemaVersion: table === 'places' || table === 'tags' ? 2 : 1,
+      schemaVersion: table === 'places' ? 3 : table === 'tags' ? 2 : 1,
       initialRender: {strategy: 'network-first', networkTimeoutMs: 0},
     });
 
