@@ -249,23 +249,17 @@ function PlacesApp({
                   value={search}
                   onChange={event => setSearch(event.target.value)}
                 />
-                <SearchFilterMenu onClear={resetFilters} />
+                <SearchFilterMenu
+                  onClear={resetFilters}
+                  zoomToResults={zoomToResults}
+                  onZoomToResultsChange={value => void setZoomToResults(value)}
+                />
               </div>
               {parsedSearch.error && (
                 <div id="search-error" className="query-error" role="status">
                   <p>{parsedSearch.error.message}</p>
                 </div>
               )}
-              <div className="search-options">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={zoomToResults}
-                    onChange={event => void setZoomToResults(event.target.checked)}
-                  />
-                  Zoom to results
-                </label>
-              </div>
               <SearchResultsHeading
                 count={sidebarPlaces.length}
                 hasBounds={Boolean(bounds)}
