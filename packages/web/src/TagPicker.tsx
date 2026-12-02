@@ -8,18 +8,22 @@ import {CatalogTagsContext} from './catalog.ts';
 import {useCanHover} from './use-can-hover.ts';
 
 interface Props {
+  tags?: CatalogTag[];
   excludedIds?: string[];
   inline?: boolean;
   onSelect: (tag: CatalogTag) => void;
   disabled?: boolean;
 }
 
-export function TagPicker({excludedIds, inline, onSelect, disabled}: Props) {
+export function TagPicker({tags, excludedIds, inline, onSelect, disabled}: Props) {
   const canHover = useCanHover();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const tags = useContext(CatalogTagsContext);
-  const items = excludedIds ? tags.filter(tag => !excludedIds.includes(tag.id)) : tags;
+  const catalogTags = useContext(CatalogTagsContext);
+  const availableTags = tags ?? catalogTags;
+  const items = excludedIds
+    ? availableTags.filter(tag => !excludedIds.includes(tag.id))
+    : availableTags;
 
   const options = (
     <>

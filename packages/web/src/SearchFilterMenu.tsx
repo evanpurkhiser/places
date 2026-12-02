@@ -1,10 +1,11 @@
-import {useRef, useState} from 'react';
+import {useContext, useMemo, useRef, useState} from 'react';
 
 import {Button} from '@base-ui/react/button';
 import {Popover} from '@base-ui/react/popover';
 import {ChevronLeft, ChevronRight, Clock, ListFilter, Tag, X} from 'lucide-react';
 
-import {appendFilter, appendTagFilter} from './query.ts';
+import {CatalogTagsContext, type Place} from './catalog.ts';
+import {appendFilter, appendTagFilter, countPlaceTags, sortSearchTags} from './query.ts';
 import {useSearch} from './SearchContext.tsx';
 import {TagPicker} from './TagPicker.tsx';
 
@@ -22,10 +23,14 @@ function focusBack(button: HTMLButtonElement | null) {
 }
 
 export function SearchFilterMenu({
+  visiblePlaces,
+  allPlaces,
   onClear,
   zoomToResults,
   onZoomToResultsChange,
 }: {
+  visiblePlaces: Place[];
+  allPlaces: ReadonlyMap<string, Place>;
   onClear: () => void;
   zoomToResults: boolean;
   onZoomToResultsChange: (value: boolean) => void;
@@ -34,6 +39,12 @@ export function SearchFilterMenu({
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState<Page>('filters');
   const popup = useRef<HTMLDivElement>(null);
+  const catalogTags = useContext(CatalogTagsContext);
+  const totalTagCounts = useMemo(() => countPlaceTags(allPlaces.values()), [allPlaces]);
+  const tags = useMemo(
+    () => sortSearchTags(catalogTags, countPlaceTags(visiblePlaces), totalTagCounts),
+    [catalogTags, visiblePlaces, totalTagCounts],
+  );
 
   return (
     <Popover.Root
@@ -107,6 +118,7 @@ export function SearchFilterMenu({
                 {page === 'tag' ? (
                   <TagPicker
                     inline
+                    tags={tags}
                     onSelect={tag => {
                       setSearch(current => appendTagFilter(current, tag.name));
                       setOpen(false);

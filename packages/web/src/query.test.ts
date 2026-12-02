@@ -5,9 +5,11 @@ import {placeFilterEngine} from '../../server/src/filter-engine/index.ts';
 
 import {
   appendTagFilter,
+  countPlaceTags,
   normalizeBounds,
   parseSearch,
   placesInBounds,
+  sortSearchTags,
   withUserLocation,
 } from './query.ts';
 
@@ -96,6 +98,33 @@ describe('viewport filtering', () => {
       'midpoint',
       'west edge',
     ]);
+  });
+});
+
+describe('search tag ordering', () => {
+  const tags = ['arcade', 'bakery', 'bar', 'cafe', 'gallery', 'park', 'zoo'].map(
+    name => ({id: name, name}),
+  );
+  const places = [
+    {longitude: 0, tagIds: ['cafe', 'bar']},
+    {longitude: 0, tagIds: ['cafe', 'bakery']},
+    {longitude: 20, tagIds: ['bar', 'gallery', 'park']},
+    {longitude: 20, tagIds: ['bar', 'gallery', 'bakery']},
+    {longitude: 20, tagIds: ['bar']},
+  ].map(({longitude, tagIds}) => ({
+    coordinates: {longitude, latitude: 0},
+    tags: tagIds.map(id => ({id})),
+  }));
+
+  it.each([
+    [-10, 10, ['cafe', 'bar', 'bakery', 'gallery', 'park', 'arcade', 'zoo']],
+    [10, 30, ['bar', 'gallery', 'bakery', 'park', 'cafe', 'arcade', 'zoo']],
+    [30, 50, ['bar', 'bakery', 'cafe', 'gallery', 'park', 'arcade', 'zoo']],
+  ])('ranks tags for viewport %d to %d', (west, east, expected) => {
+    const visible = placesInBounds(places, {west, east, north: 10, south: -10});
+    const ranked = sortSearchTags(tags, countPlaceTags(visible), countPlaceTags(places));
+
+    expect(ranked.map(tag => tag.name)).toEqual(expected);
   });
 });
 

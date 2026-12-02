@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
 import {ORPCError} from '@orpc/client';
@@ -94,11 +94,11 @@ function PlacesApp({
       ? emptyPlaces
       : [...catalog.places.values()].toSorted((a, b) => a.name.localeCompare(b.name));
   }, [catalog.places, debouncedSearch, result.data, sort]);
-  const sidebarPlaces = useMemo(
-    () =>
-      zoomToResults ? matches : bounds ? placesInBounds(matches, bounds) : emptyPlaces,
-    [bounds, matches, zoomToResults],
-  );
+  const {visiblePlaces, sidebarPlaces} = useMemo(() => {
+    const visible = bounds ? placesInBounds(matches, bounds) : emptyPlaces;
+
+    return {visiblePlaces: visible, sidebarPlaces: zoomToResults ? matches : visible};
+  }, [bounds, matches, zoomToResults]);
   const select = useCallback(
     (place: Place) => {
       setSelectedId(place.id);
@@ -243,9 +243,15 @@ function PlacesApp({
           <PlaceSearch
             search={search}
             error={parsedSearch.error?.message}
-            onClear={resetFilters}
-            zoomToResults={zoomToResults}
-            onZoomToResultsChange={value => void setZoomToResults(value)}
+            filterMenu={
+              <SearchFilterMenu
+                visiblePlaces={visiblePlaces}
+                allPlaces={catalog.places}
+                onClear={resetFilters}
+                zoomToResults={zoomToResults}
+                onZoomToResultsChange={value => void setZoomToResults(value)}
+              />
+            }
             onChange={value => {
               setSelectedId(null);
               setSearch(value);
@@ -314,17 +320,13 @@ function PlacesApp({
 function PlaceSearch({
   search,
   error,
+  filterMenu,
   onChange,
-  onClear,
-  zoomToResults,
-  onZoomToResultsChange,
 }: {
   search: string;
   error: string | undefined;
+  filterMenu: ReactNode;
   onChange: (value: string) => void;
-  onClear: () => void;
-  zoomToResults: boolean;
-  onZoomToResultsChange: (value: boolean) => void;
 }) {
   return (
     <div className="panel-search">
@@ -340,11 +342,7 @@ function PlaceSearch({
           value={search}
           onChange={event => onChange(event.target.value)}
         />
-        <SearchFilterMenu
-          onClear={onClear}
-          zoomToResults={zoomToResults}
-          onZoomToResultsChange={onZoomToResultsChange}
-        />
+        {filterMenu}
       </div>
       {error && (
         <div id="search-error" className="query-error" role="status">

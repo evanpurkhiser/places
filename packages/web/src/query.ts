@@ -1,3 +1,4 @@
+import type {CatalogTag} from '@places/common/contract/catalog';
 import type {PlaceSort} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {parseQuery, SearchError} from '@places/common/search';
@@ -84,6 +85,33 @@ export function placesInBounds<T extends {coordinates: Point}>(
       (west <= east
         ? longitude >= west && longitude <= east
         : longitude >= west || longitude <= east),
+  );
+}
+
+export function countPlaceTags(
+  places: Iterable<{tags: ReadonlyArray<Pick<CatalogTag, 'id'>>}>,
+) {
+  const counts = new Map<string, number>();
+
+  for (const place of places) {
+    for (const {id} of place.tags) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  }
+
+  return counts;
+}
+
+export function sortSearchTags<T extends Pick<CatalogTag, 'id' | 'name'>>(
+  tags: readonly T[],
+  visibleCounts: ReadonlyMap<string, number>,
+  totalCounts: ReadonlyMap<string, number>,
+) {
+  return tags.toSorted(
+    (a, b) =>
+      (visibleCounts.get(b.id) ?? 0) - (visibleCounts.get(a.id) ?? 0) ||
+      (totalCounts.get(b.id) ?? 0) - (totalCounts.get(a.id) ?? 0) ||
+      a.name.localeCompare(b.name),
   );
 }
 
