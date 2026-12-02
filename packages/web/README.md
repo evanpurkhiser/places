@@ -30,7 +30,9 @@ Select a pin or list entry to see its saved address and note,
 or open it in Google Maps.
 Escape closes details, `/` focuses search, and `[` toggles the docked sidebar.
 These shortcuts leave text entry intact.
-On narrow screens the list sits above the map.
+On narrow screens, search floats above the map
+and the results sit in a bottom drawer.
+Drag the handle to move between collapsed, middle, and full height.
 Base UI provides the buttons, search input, and tag picker.
 Details are read-only.
 

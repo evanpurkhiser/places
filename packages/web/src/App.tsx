@@ -12,6 +12,7 @@ import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
 import {MapView} from './Map.tsx';
 import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
+import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
 import {
   parseSearch,
   placesInBounds,
@@ -66,6 +67,7 @@ function PlacesApp({
   const parsedSearch = useMemo(() => parseSearch(search), [search]);
   const [debouncedSearch, setDebouncedSearch] = useState(appliedSearch);
   const [collapsed, setCollapsed] = useState(false);
+  const [snapPoint, setSnapPoint] = useState<DrawerSnapPoint>('peek');
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
   const {sort, referenceLocation} = ordering;
   const searchOptions = rpc.places.searchIds.queryOptions({
@@ -101,6 +103,7 @@ function PlacesApp({
     (place: Place) => {
       setSelectedId(place.id);
       setCollapsed(false);
+      setSnapPoint(point => (point === 'peek' ? 'middle' : point));
     },
     [setSelectedId],
   );
@@ -194,6 +197,7 @@ function PlacesApp({
   }
 
   function showOnMap(place: Place) {
+    setSnapPoint('peek');
     setMapTarget(current => ({place, request: (current?.request ?? 0) + 1}));
   }
   const updateUserLocation = useCallback((location: Point, accuracy: number) => {
@@ -227,76 +231,69 @@ function PlacesApp({
         <aside
           id="places-sidebar"
           className="places-panel"
-          hidden={collapsed}
+          data-sidebar-collapsed={collapsed || undefined}
+          data-showing-details={Boolean(selected) || undefined}
           aria-label="Places"
         >
-          {selected ? (
-            <PlaceDetails place={selected} onClose={() => setSelectedId(null)} />
-          ) : (
-            <>
-              <div className="panel-heading">
-                <h1>Places</h1>
-              </div>
-              <div className="search-wrap">
-                <Search size={18} />
-                <textarea
-                  id="search"
-                  rows={1}
-                  aria-label="Filter saved places"
-                  aria-invalid={Boolean(parsedSearch.error)}
-                  aria-describedby={parsedSearch.error ? 'search-error' : undefined}
-                  placeholder="name[coffee] or tag[type.cafe]"
-                  value={search}
-                  onChange={event => setSearch(event.target.value)}
-                />
-                <SearchFilterMenu
-                  onClear={resetFilters}
-                  zoomToResults={zoomToResults}
-                  onZoomToResultsChange={value => void setZoomToResults(value)}
-                />
-              </div>
-              {parsedSearch.error && (
-                <div id="search-error" className="query-error" role="status">
-                  <p>{parsedSearch.error.message}</p>
-                </div>
-              )}
-              <SearchResultsHeading
-                count={sidebarPlaces.length}
-                hasBounds={Boolean(bounds)}
-                hasSearch={Boolean(search)}
-                invalidSearch={Boolean(parsedSearch.error)}
-                ordering={ordering}
-                pending={pending}
-                zoomToResults={zoomToResults}
-                onReset={resetFilters}
-                onSortChange={updateSort}
-              />
-              {catalog.error && (
-                <div className="query-error" role="alert">
-                  <p>{catalog.error.message}</p>
-                  <Button onClick={() => void catalog.retry()}>Try again</Button>
-                </div>
-              )}
-              <SearchResultList
-                listKey={`${debouncedSearch}:${sort}`}
-                places={sidebarPlaces}
-                hasSearch={Boolean(search)}
-                invalidSearch={Boolean(parsedSearch.error)}
-                pending={pending}
-                result={result}
-                zoomToResults={zoomToResults}
-                onReset={resetFilters}
-                onSelect={select}
-                onLocate={showOnMap}
-              />
-              <div className="panel-footer">
-                <span className="green-dot" />
-                {zoomToResults
-                  ? 'Map fits the search results.'
-                  : 'Showing places in the map area.'}
-              </div>
-            </>
+          {!selected && (
+            <div className="panel-heading">
+              <h1>Places</h1>
+            </div>
           )}
+          <PlaceSearch
+            search={search}
+            error={parsedSearch.error?.message}
+            onClear={resetFilters}
+            zoomToResults={zoomToResults}
+            onZoomToResultsChange={value => void setZoomToResults(value)}
+            onChange={value => {
+              setSelectedId(null);
+              setSearch(value);
+            }}
+          />
+          <PlacesDrawer snapPoint={snapPoint} onSnapPointChange={setSnapPoint}>
+            {selected ? (
+              <PlaceDetails place={selected} onClose={() => setSelectedId(null)} />
+            ) : (
+              <>
+                <SearchResultsHeading
+                  count={sidebarPlaces.length}
+                  hasBounds={Boolean(bounds)}
+                  hasSearch={Boolean(search)}
+                  invalidSearch={Boolean(parsedSearch.error)}
+                  ordering={ordering}
+                  pending={pending}
+                  zoomToResults={zoomToResults}
+                  onReset={resetFilters}
+                  onSortChange={updateSort}
+                />
+                {catalog.error && (
+                  <div className="query-error" role="alert">
+                    <p>{catalog.error.message}</p>
+                    <Button onClick={() => void catalog.retry()}>Try again</Button>
+                  </div>
+                )}
+                <SearchResultList
+                  listKey={`${debouncedSearch}:${sort}`}
+                  places={sidebarPlaces}
+                  hasSearch={Boolean(search)}
+                  invalidSearch={Boolean(parsedSearch.error)}
+                  pending={pending}
+                  result={result}
+                  zoomToResults={zoomToResults}
+                  onReset={resetFilters}
+                  onSelect={select}
+                  onLocate={showOnMap}
+                />
+                <div className="panel-footer">
+                  <span className="green-dot" />
+                  {zoomToResults
+                    ? 'Map fits the search results.'
+                    : 'Showing places in the map area.'}
+                </div>
+              </>
+            )}
+          </PlacesDrawer>
         </aside>
         <section className="map-pane" aria-label="Map of saved places">
           <MapView
@@ -311,6 +308,50 @@ function PlacesApp({
         </section>
       </div>
     </main>
+  );
+}
+
+function PlaceSearch({
+  search,
+  error,
+  onChange,
+  onClear,
+  zoomToResults,
+  onZoomToResultsChange,
+}: {
+  search: string;
+  error: string | undefined;
+  onChange: (value: string) => void;
+  onClear: () => void;
+  zoomToResults: boolean;
+  onZoomToResultsChange: (value: boolean) => void;
+}) {
+  return (
+    <div className="panel-search">
+      <div className="search-wrap">
+        <Search size={18} />
+        <textarea
+          id="search"
+          rows={1}
+          aria-label="Filter saved places"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? 'search-error' : undefined}
+          placeholder="name[coffee] or tag[type.cafe]"
+          value={search}
+          onChange={event => onChange(event.target.value)}
+        />
+        <SearchFilterMenu
+          onClear={onClear}
+          zoomToResults={zoomToResults}
+          onZoomToResultsChange={onZoomToResultsChange}
+        />
+      </div>
+      {error && (
+        <div id="search-error" className="query-error" role="status">
+          <p>{error}</p>
+        </div>
+      )}
+    </div>
   );
 }
 
