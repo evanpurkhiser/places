@@ -244,6 +244,8 @@ function PlacesApp({
             search={search}
             error={parsedSearch.error?.message}
             onClear={resetFilters}
+            zoomToResults={zoomToResults}
+            onZoomToResultsChange={value => void setZoomToResults(value)}
             onChange={value => {
               setSelectedId(null);
               setSearch(value);
@@ -254,16 +256,6 @@ function PlacesApp({
               <PlaceDetails place={selected} onClose={() => setSelectedId(null)} />
             ) : (
               <>
-                <div className="search-options">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={zoomToResults}
-                      onChange={event => void setZoomToResults(event.target.checked)}
-                    />
-                    Zoom to results
-                  </label>
-                </div>
                 <SearchResultsHeading
                   count={sidebarPlaces.length}
                   hasBounds={Boolean(bounds)}
@@ -324,11 +316,15 @@ function PlaceSearch({
   error,
   onChange,
   onClear,
+  zoomToResults,
+  onZoomToResultsChange,
 }: {
   search: string;
   error: string | undefined;
   onChange: (value: string) => void;
   onClear: () => void;
+  zoomToResults: boolean;
+  onZoomToResultsChange: (value: boolean) => void;
 }) {
   return (
     <div className="panel-search">
@@ -344,7 +340,11 @@ function PlaceSearch({
           value={search}
           onChange={event => onChange(event.target.value)}
         />
-        <SearchFilterMenu onClear={onClear} />
+        <SearchFilterMenu
+          onClear={onClear}
+          zoomToResults={zoomToResults}
+          onZoomToResultsChange={onZoomToResultsChange}
+        />
       </div>
       {error && (
         <div id="search-error" className="query-error" role="status">

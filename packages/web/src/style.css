@@ -300,6 +300,15 @@ kbd {
   text-align: start;
   font-size: 13px;
 }
+.search-filter-checkbox {
+  cursor: pointer;
+}
+.search-filter-checkbox input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
 .search-filter-row svg {
   color: var(--muted);
 }
@@ -330,22 +339,6 @@ kbd {
 }
 .search-filter-popup .tag-picker-label {
   font-size: 12px;
-}
-.search-options {
-  display: flex;
-  padding: 0 10px 7px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.search-options label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}
-.search-options input {
-  margin: 0;
-  accent-color: var(--accent);
 }
 .results-heading {
   display: flex;
