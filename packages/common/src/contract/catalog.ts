@@ -1,7 +1,7 @@
 import {z} from 'zod';
 
 import {namespace} from './namespace.ts';
-import {place, placeSource, placeTag} from './place.ts';
+import {parseWeeklyHours, place, placeSource, placeTag} from './place.ts';
 import {instagramSource, instagramSourceData} from './source.ts';
 import {tag} from './tag.ts';
 import {publicUser} from './user.ts';
@@ -17,7 +17,22 @@ export const catalogPlace = place
     coordinates: true,
     userNote: true,
   })
-  .extend({coordinates: z.string(), createdAt: z.string()});
+  .extend({
+    coordinates: z.string(),
+    createdAt: z.string(),
+    businessStatus: place.shape.businessStatus.default(null),
+    timeZone: place.shape.timeZone.default(null),
+    hoursWeeklyOpen: z
+      .union([
+        place.shape.hoursWeeklyOpen,
+        // Electric sends PostgreSQL's text representation; snapshots send tuples.
+        z
+          .string()
+          .regex(/^\{(?:\[\d+,\d+\)(?:,\[\d+,\d+\))*)?\}$/)
+          .transform(parseWeeklyHours),
+      ])
+      .default(null),
+  });
 
 export const catalogTag = tag.pick({
   id: true,

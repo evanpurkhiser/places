@@ -18,6 +18,19 @@ import {decodeCatalogCoordinates} from './catalog-geography.ts';
 import {rpc} from './rpc.ts';
 
 const catalogKey = ['place-catalog'] as const;
+
+// Bump a table's version when its persisted shape changes.
+const catalogSchemaVersions: Record<keyof CatalogSnapshot, number> = {
+  places: 3,
+  tags: 2,
+  namespaces: 1,
+  place_tags: 1,
+  sources: 1,
+  place_sources: 1,
+  users: 1,
+  place_saves: 1,
+};
+
 const emptyCatalog: CatalogSnapshot = {
   places: [],
   tags: [],
@@ -77,8 +90,7 @@ async function openCatalog() {
         },
       }),
       persistence,
-      // Rebuild caches for shapes that changed during development.
-      schemaVersion: table === 'places' || table === 'tags' ? 2 : 1,
+      schemaVersion: catalogSchemaVersions[table],
       initialRender: {strategy: 'network-first', networkTimeoutMs: 0},
     });
 

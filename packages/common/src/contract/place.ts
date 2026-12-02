@@ -43,6 +43,13 @@ const placeSave = z.object({
   savedAt: z.date(),
 });
 
+export function parseWeeklyHours(value: string): Array<[number, number]> {
+  return [...value.matchAll(/\[(\d+),(\d+)\)/g)].map(match => [
+    Number(match[1]),
+    Number(match[2]),
+  ]);
+}
+
 export const place = z.object({
   id: placeId,
   googlePlaceId: z.string().describe('Google Places identifier.'),

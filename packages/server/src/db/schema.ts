@@ -1,4 +1,4 @@
-import type {GoogleMetadata} from '@places/common/contract/place';
+import {parseWeeklyHours, type GoogleMetadata} from '@places/common/contract/place';
 import type {Source} from '@places/common/contract/source';
 import type {TagIcon} from '@places/common/contract/tag';
 import {inArray, sql} from 'drizzle-orm';
@@ -31,11 +31,7 @@ const geographyPoint = customType<{data: string; driverData: string}>({
 const weeklyHours = customType<{data: Array<[number, number]>; driverData: string}>({
   dataType: () => 'int4multirange',
   toDriver: ranges => `{${ranges.map(([start, end]) => `[${start},${end})`).join(',')}}`,
-  fromDriver: value =>
-    [...value.matchAll(/\[(\d+),(\d+)\)/g)].map(match => [
-      Number(match[1]),
-      Number(match[2]),
-    ]),
+  fromDriver: parseWeeklyHours,
 });
 
 const createdAt = () =>
