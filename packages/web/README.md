@@ -1,8 +1,8 @@
 # Places web
 
 React + Vite map interface using TanStack Query and the shared oRPC contract.
-MapLibre renders CARTO Voyager
-and Dark Matter basemaps through `react-map-gl/maplibre`;
+MapLibre renders the OpenFreeMap Liberty
+and CARTO Dark Matter basemaps through `react-map-gl/maplibre`;
 map integration lives in `src/Map.tsx`.
 
 From the repository root:
@@ -62,8 +62,9 @@ the web build can be previewed with Vite.
 
 ## Map rendering
 
-The app follows the system color scheme and uses CARTO Voyager in light mode
-and Dark Matter in dark mode.
+The app follows the system color scheme
+and uses OpenFreeMap Liberty in light mode and CARTO Dark Matter in dark mode.
+Liberty shows buildings as flat footprints at street zoom.
 The basemaps require network access.
 MapLibre's worker is bundled by Vite.
 Viewport queries update on map load, resize, and movement ending.

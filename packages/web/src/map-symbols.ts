@@ -72,7 +72,6 @@ function drawPinGlyph(context: CanvasRenderingContext2D, emoji: string, color: s
 
 export const labelLayout: SymbolLayerSpecification['layout'] = {
   'text-field': ['get', 'name'],
-  'text-font': ['Open Sans Regular', 'Noto Sans Regular'],
   'text-size': 11,
   'text-anchor': 'top',
   'text-offset': [0, 1.8],
