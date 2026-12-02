@@ -22,8 +22,20 @@ maplibregl.setWorkerUrl(workerUrl);
 const home = {longitude: -74.002, latitude: 40.726, zoom: 13.2};
 const locationOptions = {enableHighAccuracy: true};
 const mapThemes = {
-  light: {basemap: 'voyager', label: '#111111', halo: '#ffffff', selection: '#ffffff'},
-  dark: {basemap: 'dark-matter', label: '#ecedee', halo: '#17181a', selection: '#a7c49c'},
+  light: {
+    basemap: 'https://tiles.openfreemap.org/styles/liberty',
+    labelFont: ['Noto Sans Regular'],
+    label: '#111111',
+    halo: '#ffffff',
+    selection: '#ffffff',
+  },
+  dark: {
+    basemap: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+    labelFont: ['Open Sans Regular', 'Noto Sans Regular'],
+    label: '#ecedee',
+    halo: '#17181a',
+    selection: '#a7c49c',
+  },
 };
 
 interface Props {
@@ -247,7 +259,7 @@ export function MapView({
         mapLib={maplibregl}
         initialViewState={home}
         style={{position: 'absolute', inset: 0}}
-        mapStyle={`https://basemaps.cartocdn.com/gl/${theme.basemap}-gl-style/style.json`}
+        mapStyle={theme.basemap}
         attributionControl={{compact: true}}
         interactiveLayerIds={['place-icons', 'place-labels']}
         cursor={hoveredPlace ? 'pointer' : 'grab'}
@@ -272,6 +284,22 @@ export function MapView({
           }
 
           onSelect(place);
+        }}
+        onStyleData={({target}) => {
+          if (
+            colorScheme !== 'light' ||
+            target.getLayer('building-3d')?.type !== 'fill-extrusion'
+          ) {
+            return;
+          }
+
+          target.removeLayer('building-3d');
+
+          const footprints = target.getLayer('building');
+
+          if (footprints?.type === 'fill') {
+            target.setLayerZoomRange(footprints.id, footprints.minzoom, 24);
+          }
         }}
         onLoad={event => {
           event.target.on('styleimagemissing', missing => {
@@ -309,7 +337,7 @@ export function MapView({
           <Layer
             id="place-labels"
             type="symbol"
-            layout={labelLayout}
+            layout={{...labelLayout, 'text-font': theme.labelFont}}
             paint={{
               'text-color': theme.label,
               'text-halo-color': theme.halo,
