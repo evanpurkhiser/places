@@ -5,6 +5,8 @@
   color: var(--text);
   background: var(--surface);
   font-synthesis: none;
+  overflow: hidden;
+  overscroll-behavior-y: none;
 
   --surface: #fff;
   --surface-subtle: #fafbf9;
