@@ -159,9 +159,7 @@ export function PlacesDrawer({
 
             event.preventDefault();
           }}
-        >
-          <span />
-        </Button>
+        />
         <div className="panel-content" id="places-content">
           {children}
         </div>
