@@ -32,6 +32,19 @@ import {rethrowImportError} from './import-errors.ts';
 const api = implement(contract.places).$context<RequestContext>();
 
 export const placeRouter = api.router({
+  update: api.update.handler(async ({input, context: {db}, errors}) => {
+    const [updated] = await db
+      .update(places)
+      .set({userNote: input.notes === '' ? null : input.notes})
+      .where(and(eq(places.id, input.id), isNull(places.deletedAt)))
+      .returning({id: places.id, userNote: places.userNote});
+
+    if (!updated) {
+      throw errors.NOT_FOUND();
+    }
+
+    return updated;
+  }),
   delete: api.delete.handler(async ({input, context: {db}, errors}) => {
     const [deleted] = await db
       .update(places)
