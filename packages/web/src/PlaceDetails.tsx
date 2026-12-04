@@ -4,10 +4,22 @@ import {ArrowLeft, ArrowUpRight, MapPin} from 'lucide-react';
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
+import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
+import {useOpenHours} from './use-open-hours.ts';
+
+const savedDateFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'long'});
+const savedByFormat = new Intl.ListFormat(undefined, {type: 'conjunction'});
 
 export function PlaceDetails({place, onClose}: {place: Place; onClose: () => void}) {
+  const getOpeningStatus = useOpenHours();
+  const savedAt = place.savedBy[0]?.savedAt ?? place.createdAt;
+  const saverNames = place.savedBy.map(({username}) =>
+    username.replace(/^\p{L}/u, initial => initial.toLocaleUpperCase()),
+  );
+  const savedBy = savedByFormat.format(saverNames);
+
   return (
     <>
       <div className="detail-top">
@@ -15,7 +27,6 @@ export function PlaceDetails({place, onClose}: {place: Place; onClose: () => voi
           <ArrowLeft size={16} />
           Places
         </Button>
-        <span className="eyebrow">SAVED PLACE</span>
       </div>
       <div className="detail-heading">
         <span className="large-category">
@@ -24,36 +35,22 @@ export function PlaceDetails({place, onClose}: {place: Place; onClose: () => voi
         <h1>
           {place.name} <PlaceSources place={place} />
         </h1>
-        <p>
-          <MapPin size={14} />
+        <p className="detail-address">
+          <MapPin size={14} aria-hidden="true" />
           {place.formattedAddress}
         </p>
+        <PlaceOpeningStatus status={getOpeningStatus(place)} />
       </div>
       <div className="detail-content">
-        <section>
-          <div className="section-label">TAGS</div>
+        <div>
           <PlaceTags key={place.id} place={place} />
-        </section>
-        <section>
-          <div className="section-label">NOTE</div>
-          <p className="place-note">{place.userNote || 'No note saved yet.'}</p>
-        </section>
-        <section>
-          <div className="section-label">SAVED</div>
-          <p>
-            {new Date(place.createdAt).toLocaleDateString(undefined, {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            })}
-          </p>
-        </section>
-        {place.savedBy.length > 0 && (
-          <section>
-            <div className="section-label">SAVED BY</div>
-            <p>{place.savedBy.map(save => save.username).join(', ')}</p>
-          </section>
-        )}
+        </div>
+        {place.userNote && <p className="place-note">{place.userNote}</p>}
+        <p className="detail-saved">
+          Saved{' '}
+          <time dateTime={savedAt}>{savedDateFormat.format(new Date(savedAt))}</time>
+          {savedBy && ` by ${savedBy}`}
+        </p>
         <a
           className="external-link"
           href={googleMapsUrl(place)}

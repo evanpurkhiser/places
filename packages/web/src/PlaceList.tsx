@@ -7,6 +7,7 @@ import {MapPin} from 'lucide-react';
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
+import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
 import {useOpenHours} from './use-open-hours.ts';
@@ -51,7 +52,6 @@ export function PlaceList({
       >
         {virtualizer.getVirtualItems().map(item => {
           const place = places[item.index]!;
-          const status = getOpeningStatus(place);
 
           return (
             <div
@@ -76,12 +76,7 @@ export function PlaceList({
                 <Button className="place-open" {...getRowButtonProps(place)}>
                   <strong>{place.name}</strong>
                 </Button>
-                {status && (
-                  <span className="place-status" data-status={status.kind}>
-                    <span className="place-status-label">{status.label}</span>
-                    {status.detail && ` · ${status.detail}`}
-                  </span>
-                )}
+                <PlaceOpeningStatus status={getOpeningStatus(place)} />
                 <PlaceTags place={place} />
               </span>
               <div className="place-links">
