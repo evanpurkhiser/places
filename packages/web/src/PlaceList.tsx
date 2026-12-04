@@ -72,7 +72,7 @@ export function PlaceList({
                 {status && (
                   <span className="place-status" data-status={status.kind}>
                     <span className="place-status-label">{status.label}</span>
-                    {status.detail && ` · ${status.detail}`}
+                    {status.detail && ` ${status.detail}`}
                   </span>
                 )}
                 <PlaceTags place={place} />
