@@ -1,8 +1,8 @@
-import {useCallback, useRef, type ReactNode} from 'react';
+import {useCallback, useEffect, useRef, type PointerEvent, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
 import {useVirtualizer} from '@tanstack/react-virtual';
-import {LocateFixed, MapPin} from 'lucide-react';
+import {MapPin} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
@@ -10,6 +10,13 @@ import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
 import {useOpenHours} from './use-open-hours.ts';
+
+const holdDuration = 500;
+const holdMoveTolerance = 8;
+
+type RowPress =
+  | {kind: 'pending'; pointerId: number; x: number; y: number; timer: number}
+  | {kind: 'located'; button: HTMLButtonElement};
 
 export function PlaceList({
   places,
@@ -26,6 +33,54 @@ export function PlaceList({
 }) {
   const getOpeningStatus = useOpenHours();
   const scrollElement = useRef<HTMLDivElement>(null);
+  const press = useRef<RowPress | null>(null);
+  const cancelHold = useCallback(() => {
+    if (press.current?.kind === 'pending') {
+      window.clearTimeout(press.current.timer);
+      press.current = null;
+    }
+  }, []);
+
+  useEffect(() => cancelHold, [cancelHold]);
+
+  function startHold(event: PointerEvent<HTMLButtonElement>, place: Place) {
+    if (!event.isPrimary || event.button !== 0) {
+      return;
+    }
+
+    cancelHold();
+    press.current = null;
+
+    if (event.shiftKey) {
+      return;
+    }
+
+    const {currentTarget: button, pointerId, clientX: x, clientY: y} = event;
+    const timer = window.setTimeout(() => {
+      if (!button.isConnected) {
+        press.current = null;
+        return;
+      }
+
+      press.current = {kind: 'located', button};
+      onLocate(place);
+    }, holdDuration);
+
+    press.current = {kind: 'pending', pointerId, x, y, timer};
+  }
+
+  function trackHold(event: PointerEvent<HTMLButtonElement>) {
+    const current = press.current;
+
+    if (
+      current?.kind === 'pending' &&
+      current.pointerId === event.pointerId &&
+      Math.hypot(event.clientX - current.x, event.clientY - current.y) > holdMoveTolerance
+    ) {
+      cancelHold();
+    }
+  }
+
   const getItemKey = useCallback((index: number) => places[index]!.id, [places]);
   const virtualizer = useVirtualizer({
     count: places.length,
@@ -36,7 +91,12 @@ export function PlaceList({
   });
 
   return (
-    <div className="place-list" ref={scrollElement} aria-busy={pending}>
+    <div
+      className="place-list"
+      ref={scrollElement}
+      aria-busy={pending}
+      onScroll={cancelHold}
+    >
       <div
         role="list"
         aria-label="Saved places"
@@ -66,7 +126,43 @@ export function PlaceList({
                 <PlaceIcon place={place} size={18} />
               </span>
               <span className="place-text">
-                <Button className="place-open" onClick={() => onSelect(place)}>
+                <Button
+                  className="place-open"
+                  aria-keyshortcuts="Shift+Enter"
+                  onPointerDown={event => startHold(event, place)}
+                  onPointerMove={trackHold}
+                  onPointerUp={cancelHold}
+                  onPointerCancel={cancelHold}
+                  onPointerLeave={cancelHold}
+                  onKeyDown={event => {
+                    if (event.shiftKey && event.key === 'Enter') {
+                      event.preventDefault();
+
+                      if (!event.repeat) {
+                        onLocate(place);
+                      }
+                    }
+                  }}
+                  onClick={event => {
+                    const current = press.current;
+
+                    // Releasing a completed hold can still generate a click.
+                    if (
+                      event.detail > 0 &&
+                      current?.kind === 'located' &&
+                      current.button === event.currentTarget
+                    ) {
+                      press.current = null;
+                      return;
+                    }
+
+                    if (event.shiftKey) {
+                      onLocate(place);
+                    } else {
+                      onSelect(place);
+                    }
+                  }}
+                >
                   <strong>{place.name}</strong>
                 </Button>
                 {status && (
@@ -90,14 +186,6 @@ export function PlaceList({
                   <MapPin size={14} />
                 </a>
               </div>
-              <Button
-                className="place-locate"
-                title="Show on map"
-                aria-label={`Show ${place.name} on map`}
-                onClick={() => onLocate(place)}
-              >
-                <LocateFixed size={14} />
-              </Button>
             </div>
           );
         })}
