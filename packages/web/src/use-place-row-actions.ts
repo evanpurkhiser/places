@@ -1,10 +1,21 @@
 import {useEffect, useRef, type ComponentProps} from 'react';
 
-import {LongPressEventType, useLongPress} from 'use-long-press';
+import {useLongPress} from 'react-aria/useLongPress';
 
 import type {Place} from './catalog.ts';
 
-type RowPress = {kind: 'pending'; button: HTMLButtonElement} | {kind: 'located'};
+type RowPress =
+  | {
+      kind: 'pending';
+      place: Place;
+      button: HTMLButtonElement;
+      pointerId: number;
+      x: number;
+      y: number;
+    }
+  | {kind: 'located'};
+
+const holdMoveTolerance = 8;
 
 export function usePlaceRowActions({
   onSelect,
@@ -22,6 +33,14 @@ export function usePlaceRowActions({
       }
     }
 
+    function endPointerPress(event: PointerEvent) {
+      const current = press.current;
+
+      if (current?.kind === 'pending' && current.pointerId === event.pointerId) {
+        press.current = null;
+      }
+    }
+
     function suppressReleaseClick(event: MouseEvent) {
       if (event.detail === 0 || press.current?.kind !== 'located') {
         return;
@@ -34,10 +53,14 @@ export function usePlaceRowActions({
     }
 
     document.addEventListener('pointerdown', startPointerPress, true);
+    document.addEventListener('pointerup', endPointerPress, true);
+    document.addEventListener('pointercancel', endPointerPress, true);
     document.addEventListener('click', suppressReleaseClick, true);
 
     return () => {
       document.removeEventListener('pointerdown', startPointerPress, true);
+      document.removeEventListener('pointerup', endPointerPress, true);
+      document.removeEventListener('pointercancel', endPointerPress, true);
       document.removeEventListener('click', suppressReleaseClick, true);
     };
   }, []);
@@ -48,47 +71,78 @@ export function usePlaceRowActions({
     }
   }
 
-  const bindHold = useLongPress<HTMLButtonElement, Place>(
-    (_event, {context: place}) => {
+  const {longPressProps} = useLongPress({
+    onLongPress: ({target}) => {
       const current = press.current;
 
-      if (!place || current?.kind !== 'pending' || !current.button.isConnected) {
+      if (
+        current?.kind !== 'pending' ||
+        current.button !== target ||
+        !target.isConnected
+      ) {
         return;
       }
 
       press.current = {kind: 'located'};
-      onLocate(place);
+      onLocate(current.place);
     },
-    {
-      detect: LongPressEventType.Pointer,
-      threshold: 500,
-      cancelOnMovement: 8,
-      filterEvents: event =>
-        'isPrimary' in event && event.isPrimary && event.button === 0 && !event.shiftKey,
-      onStart: event => {
-        press.current = {kind: 'pending', button: event.currentTarget};
-      },
-      onCancel: cancelHold,
-    },
-  );
+  });
 
   function getRowButtonProps(place: Place) {
-    const holdProps = bindHold(place);
-
     return {
-      ...holdProps,
+      ...longPressProps,
       'aria-keyshortcuts': 'Shift+Enter',
-      onPointerCancel: holdProps.onPointerUp,
-      onKeyDown: event => {
-        if (event.shiftKey && event.key === 'Enter') {
-          event.preventDefault();
+      onPointerDown: event => {
+        if (!event.isPrimary || event.button !== 0 || event.shiftKey) {
+          return;
+        }
 
-          if (!event.repeat) {
-            onLocate(place);
-          }
+        press.current = {
+          kind: 'pending',
+          place,
+          button: event.currentTarget,
+          pointerId: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+        };
+        longPressProps.onPointerDown?.(event);
+      },
+      onPointerMove: event => {
+        const current = press.current;
+
+        if (
+          current?.kind === 'pending' &&
+          current.pointerId === event.pointerId &&
+          Math.hypot(event.clientX - current.x, event.clientY - current.y) >
+            holdMoveTolerance
+        ) {
+          cancelHold();
+        }
+      },
+      onPointerLeave: event => {
+        if (
+          press.current?.kind === 'pending' &&
+          press.current.pointerId === event.pointerId
+        ) {
+          cancelHold();
+        }
+
+        longPressProps.onPointerLeave?.(event);
+      },
+      onKeyDown: event => {
+        if (!event.shiftKey || event.key !== 'Enter') {
+          return;
+        }
+
+        event.preventDefault();
+
+        if (!event.repeat) {
+          onLocate(place);
         }
       },
       onClick: event => {
+        longPressProps.onClick?.(event);
+
         if (event.shiftKey) {
           onLocate(place);
         } else {
