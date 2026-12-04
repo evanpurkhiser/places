@@ -1,6 +1,14 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import {createPortal} from 'react-dom';
 
 import {Button} from '@base-ui/react/button';
@@ -39,6 +47,7 @@ interface Props {
   fitResults: boolean;
   selected: Place | null;
   target: {place: Place; request: number} | null;
+  getFocusY: () => number | undefined;
   onSelect: (place: Place) => void;
   onBoundsChange: (bounds: Bounds) => void;
   onUserLocationChange: (location: Point, accuracy: number) => void;
@@ -202,6 +211,7 @@ export function MapView({
   fitResults,
   selected,
   target,
+  getFocusY,
   onSelect,
   onBoundsChange,
   onUserLocationChange,
@@ -269,33 +279,32 @@ export function MapView({
   const selectedLatitude = selected?.coordinates.latitude;
   const selectedLongitude = selected?.coordinates.longitude;
 
-  useEffect(() => {
-    if (
-      !map.current ||
-      selectedLongitude === undefined ||
-      selectedLatitude === undefined
-    ) {
+  const focusPlace = useEffectEvent((longitude: number, latitude: number) => {
+    if (!map.current) {
       return;
     }
 
+    const {top, height} = map.current.getContainer().getBoundingClientRect();
+    const focusY = getFocusY();
     map.current.flyTo({
-      center: [selectedLongitude, selectedLatitude],
+      center: [longitude, latitude],
+      offset: focusY === undefined ? [0, 0] : [0, focusY - top - height / 2],
       zoom: Math.max(map.current.getZoom(), 15),
       duration: 850,
     });
+  });
+
+  useEffect(() => {
+    if (selectedLongitude !== undefined && selectedLatitude !== undefined) {
+      focusPlace(selectedLongitude, selectedLatitude);
+    }
   }, [selected?.id, selectedLatitude, selectedLongitude]);
 
   useEffect(() => {
-    if (!map.current || !target) {
-      return;
+    if (target) {
+      const {longitude, latitude} = target.place.coordinates;
+      focusPlace(longitude, latitude);
     }
-
-    const {longitude, latitude} = target.place.coordinates;
-    map.current.flyTo({
-      center: [longitude, latitude],
-      zoom: Math.max(map.current.getZoom(), 15),
-      duration: 850,
-    });
   }, [target]);
 
   const fit = useCallback(() => {

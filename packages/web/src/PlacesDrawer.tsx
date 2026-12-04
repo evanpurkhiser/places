@@ -1,21 +1,34 @@
-import {useRef, type PointerEvent, type ReactNode} from 'react';
+import {
+  useImperativeHandle,
+  useRef,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
 
 import {Button} from '@base-ui/react/button';
 
 const snapPoints = ['peek', 'middle', 'full'] as const;
 export type DrawerSnapPoint = (typeof snapPoints)[number];
 
+export interface PlacesDrawerHandle {
+  getMapFocusY: () => number | undefined;
+}
+
 export function PlacesDrawer({
+  ref,
   snapPoint,
   onSnapPointChange,
   children,
 }: {
+  ref: Ref<PlacesDrawerHandle>;
   snapPoint: DrawerSnapPoint;
   onSnapPointChange: (point: DrawerSnapPoint) => void;
   children: ReactNode;
 }) {
   const slot = useRef<HTMLDivElement>(null);
   const drawer = useRef<HTMLDivElement>(null);
+  const handle = useRef<HTMLButtonElement>(null);
   const drag = useRef<{
     pointerId: number;
     startY: number;
@@ -28,6 +41,35 @@ export function PlacesDrawer({
     velocity: number;
   } | null>(null);
   const didDrag = useRef(false);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      getMapFocusY() {
+        const gripHeight = handle.current?.offsetHeight;
+
+        if (!gripHeight || !slot.current || !drawer.current || snapPoint === 'full') {
+          return;
+        }
+
+        const {top, height} = slot.current.getBoundingClientRect();
+        const style = getComputedStyle(drawer.current);
+        const peekHeight = gripHeight + Number.parseFloat(style.paddingBottom);
+        // Use the destination height while the drawer animates to its new snap.
+        const snapHeight =
+          snapPoint === 'middle'
+            ? (height * Number.parseFloat(style.getPropertyValue('--drawer-height'))) /
+              100
+            : peekHeight;
+        const visible = height - Math.max(peekHeight, snapHeight);
+
+        if (visible > 0) {
+          return top + visible / 2;
+        }
+      },
+    }),
+    [snapPoint],
+  );
 
   function startDrag(event: PointerEvent<HTMLButtonElement>) {
     if (!event.isPrimary || event.button !== 0 || !slot.current || !drawer.current) {
@@ -125,6 +167,7 @@ export function PlacesDrawer({
       <div className="places-drawer" ref={drawer} data-snap={snapPoint}>
         <Button
           className="drawer-handle"
+          ref={handle}
           aria-label={snapPoint === 'full' ? 'Collapse places' : 'Expand places'}
           aria-controls="places-content"
           aria-expanded={snapPoint !== 'peek'}
