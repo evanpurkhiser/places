@@ -461,6 +461,11 @@ kbd {
   position: relative;
   z-index: 1;
 }
+.place-links {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
 .place-locate {
   position: relative;
   z-index: 1;

@@ -77,17 +77,19 @@ export function PlaceList({
                 )}
                 <PlaceTags place={place} />
               </span>
-              <PlaceSources place={place} />
-              <a
-                className="place-google-maps"
-                href={googleMapsUrl(place)}
-                target="_blank"
-                rel="noreferrer"
-                title="Open in Google Maps"
-                aria-label={`Open ${place.name} in Google Maps`}
-              >
-                <MapPin size={14} />
-              </a>
+              <div className="place-links">
+                <PlaceSources place={place} />
+                <a
+                  className="place-google-maps"
+                  href={googleMapsUrl(place)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Open in Google Maps"
+                  aria-label={`Open ${place.name} in Google Maps`}
+                >
+                  <MapPin size={14} />
+                </a>
+              </div>
               <Button
                 className="place-locate"
                 title="Show on map"
