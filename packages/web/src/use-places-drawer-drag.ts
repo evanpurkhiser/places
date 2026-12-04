@@ -1,0 +1,262 @@
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+
+import {
+  animate,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+  type HTMLMotionProps,
+  type PanInfo,
+} from 'motion/react';
+
+export const drawerSnapPoints = ['peek', 'middle', 'full'] as const;
+const dragThreshold = 5;
+export type DrawerSnapPoint = (typeof drawerSnapPoints)[number];
+
+function canScroll(target: Element, drawer: HTMLElement, distance: number) {
+  for (
+    let element: Element | null = target;
+    element && element !== drawer;
+    element = element.parentElement
+  ) {
+    const max = element.scrollHeight - element.clientHeight;
+    const hasRoom = distance > 0 ? element.scrollTop < max - 1 : element.scrollTop > 0;
+
+    if (
+      max > 1 &&
+      hasRoom &&
+      /^(auto|scroll)$/.test(getComputedStyle(element).overflowY)
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+export function usePlacesDrawerDrag(
+  snapPoint: DrawerSnapPoint,
+  onSnapPointChange: (point: DrawerSnapPoint) => void,
+) {
+  const slot = useRef<HTMLDivElement>(null);
+  const drawer = useRef<HTMLDivElement>(null);
+  const handle = useRef<HTMLButtonElement>(null);
+  const height = useMotionValue(0);
+  const dragHeight = useTransform(height, value =>
+    value ? `${value}px` : 'var(--drawer-height, auto)',
+  );
+  const reduceMotion = useReducedMotion();
+  const drag = useRef<{
+    target: Element;
+    pointerId: number;
+    touch: boolean;
+    startX: number;
+    startY: number;
+    startHeight: number;
+    min: number;
+    max: number;
+    phase: 'pending' | 'claimed' | 'dragging';
+  } | null>(null);
+  const didDrag = useRef(false);
+
+  function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    const {currentTarget, target} = event;
+
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      !(target instanceof Element) ||
+      !currentTarget.contains(target)
+    ) {
+      return;
+    }
+
+    drag.current = null;
+    didDrag.current = false;
+    const max = slot.current?.clientHeight;
+    const handleHeight = handle.current?.offsetHeight;
+
+    if (
+      !max ||
+      !handleHeight ||
+      target.closest('select, textarea, input[type="range"], [contenteditable="true"]')
+    ) {
+      return;
+    }
+
+    const bottomInset = Number.parseFloat(getComputedStyle(currentTarget).paddingBottom);
+    drag.current = {
+      target,
+      pointerId: event.pointerId,
+      touch: event.pointerType === 'touch',
+      startX: event.clientX,
+      startY: event.clientY,
+      startHeight: currentTarget.getBoundingClientRect().height,
+      min: Math.min(handleHeight + bottomInset, max),
+      max,
+      phase: 'pending',
+    };
+  }
+
+  function claimDrag(dx: number, dy: number) {
+    const gesture = drag.current;
+
+    if (!gesture || !drawer.current) {
+      return false;
+    }
+
+    if (gesture.phase !== 'pending') {
+      return true;
+    }
+
+    if (dy === 0 || Math.abs(dx) > Math.abs(dy)) {
+      if (Math.abs(dx) >= dragThreshold) {
+        drag.current = null;
+      }
+
+      return false;
+    }
+
+    if (canScroll(gesture.target, drawer.current, -dy)) {
+      drag.current = null;
+      return false;
+    }
+
+    gesture.phase = 'claimed';
+    return true;
+  }
+
+  function moveDrag(event: PointerEvent, {offset}: PanInfo) {
+    const gesture = drag.current;
+    const element = drawer.current;
+
+    if (
+      !gesture ||
+      !element ||
+      gesture.pointerId !== event.pointerId ||
+      !claimDrag(offset.x, offset.y)
+    ) {
+      return;
+    }
+
+    if (gesture.phase !== 'dragging') {
+      if (Math.abs(offset.y) < dragThreshold) {
+        return;
+      }
+
+      gesture.startHeight = element.getBoundingClientRect().height;
+      gesture.phase = 'dragging';
+      height.jump(gesture.startHeight);
+      didDrag.current = true;
+      element.setAttribute('data-dragging', '');
+    }
+
+    height.set(
+      Math.min(gesture.max, Math.max(gesture.min, gesture.startHeight - offset.y)),
+    );
+  }
+
+  function finishDrag(velocity?: number) {
+    const gesture = drag.current;
+    drag.current = null;
+
+    if (gesture?.phase !== 'dragging') {
+      return;
+    }
+
+    const heights = [gesture.min, Math.max(gesture.min, gesture.max * 0.6), gesture.max];
+    const projected = height.get() + (velocity ?? 0) * 0.18;
+    const closest = heights.reduce(
+      (best, point, index) =>
+        Math.abs(point - projected) < Math.abs(heights[best]! - projected) ? index : best,
+      0,
+    );
+    const index = velocity === undefined ? drawerSnapPoints.indexOf(snapPoint) : closest;
+    onSnapPointChange(drawerSnapPoints[index]!);
+
+    function complete() {
+      height.jump(0);
+      drawer.current?.removeAttribute('data-dragging');
+    }
+
+    if (reduceMotion) {
+      complete();
+      return;
+    }
+
+    animate(height, heights[index]!, {
+      type: 'spring',
+      stiffness: 420,
+      damping: 34,
+      mass: 0.85,
+      velocity: velocity ?? 0,
+      onComplete: complete,
+    });
+  }
+
+  const moveTouch = useEffectEvent((event: TouchEvent) => {
+    const gesture = drag.current;
+
+    if (!gesture?.touch) {
+      return;
+    }
+
+    const touch = event.touches[0];
+
+    if (!touch || event.touches.length !== 1 || !event.cancelable) {
+      finishDrag();
+      return;
+    }
+
+    // Claim outward swipes before the browser commits to native scrolling.
+    if (claimDrag(touch.clientX - gesture.startX, touch.clientY - gesture.startY)) {
+      event.preventDefault();
+    }
+  });
+
+  useEffect(() => {
+    const element = drawer.current;
+    const onTouchMove = (event: TouchEvent) => moveTouch(event);
+    element?.addEventListener('touchmove', onTouchMove, {passive: false});
+    return () => element?.removeEventListener('touchmove', onTouchMove);
+  }, []);
+
+  const drawerProps = {
+    style: {height: dragHeight},
+    onPointerDownCapture: startDrag,
+    onPan: moveDrag,
+    onPanEnd: (event, {velocity}) => {
+      if (event.pointerId === drag.current?.pointerId) {
+        finishDrag(
+          event.type === 'pointerup'
+            ? Math.max(-2500, Math.min(2500, -velocity.y))
+            : undefined,
+        );
+      }
+    },
+    onTouchStart: event => {
+      if (event.touches.length > 1 && drag.current?.touch) {
+        finishDrag();
+      }
+    },
+    onClickCapture: event => {
+      if (
+        didDrag.current &&
+        event.detail > 0 &&
+        event.target instanceof Node &&
+        event.currentTarget.contains(event.target)
+      ) {
+        didDrag.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+  } satisfies HTMLMotionProps<'div'>;
+
+  return {slot, drawer, handle, drawerProps};
+}
