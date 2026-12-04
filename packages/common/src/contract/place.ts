@@ -228,6 +228,20 @@ const googleSearchResult = place
 
 const googleSearchResults = z.array(googleSearchResult);
 
+const updatePlaceInput = place
+  .pick({id: true})
+  .extend({
+    notes: placeUserNote
+      .unwrap()
+      .optional()
+      .describe(
+        'Replacement for the general place note. Pass an empty string to clear it.',
+      ),
+  })
+  .refine(input => input.notes !== undefined, {
+    message: 'Provide at least one field to update.',
+  });
+
 const tagPlaceInput = assignmentInput.extend({
   notes: placeTagNote
     .unwrap()
@@ -289,6 +303,11 @@ const placeSearch = oc
   .input(placeSearchInput.optional());
 
 export const placeContract = {
+  update: oc
+    .meta(mcpTools.places.update)
+    .errors({NOT_FOUND: {message: 'Place not found.'}})
+    .input(updatePlaceInput)
+    .output(place.pick({id: true, userNote: true})),
   delete: oc
     .meta(mcpTools.places.delete)
     .errors({NOT_FOUND: {message: 'Place not found.'}})

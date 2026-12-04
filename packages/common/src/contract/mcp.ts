@@ -62,6 +62,12 @@ export const mcpTools = {
     }),
   },
   places: {
+    update: mcp.tool({
+      name: 'places_update',
+      description:
+        'Update a saved place by UUID. Supports replacing or clearing its general note.',
+      annotations: {...write, idempotentHint: true},
+    }),
     delete: mcp.tool({
       name: 'places_delete',
       description:

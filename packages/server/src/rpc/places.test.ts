@@ -771,6 +771,48 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
     }
   }, 60000);
 
+  it('replaces and clears a saved place note through MCP', async () => {
+    const {
+      placeIds: [id],
+    } = await importPlace(db, google, 'ChIJtest', [], 'Original note');
+
+    for (const notes of ['  First line\nSecond line  ', '']) {
+      const userNote = notes || null;
+      const response = await app.request('/mcp', {
+        method: 'POST',
+        headers: {'content-type': 'application/json'},
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {name: 'places_update', arguments: {id, notes}},
+        }),
+      });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        result: {structuredContent: {id, userNote}},
+      });
+      expect(await client.places.list()).toMatchObject([{id, userNote}]);
+    }
+  });
+
+  it('requires an update field and only updates active saved places', async () => {
+    const {
+      placeIds: [id],
+    } = await importPlace(db, google, 'ChIJtest', [], 'Original note');
+
+    await expect(client.places.update({id: id!})).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    await client.places.delete({id: id!});
+    await expect(
+      client.places.update({id: id!, notes: 'New note'}),
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+  });
+
   it('rolls back a new place if a tag was deleted before the worker runs', async () => {
     await expect(
       importPlace(db, google, 'ChIJtest', [{tagId: randomUUID()}]),

@@ -128,6 +128,7 @@ describe('MCP endpoint', () => {
       'tags_create',
       'tags_update',
       'tags_delete',
+      'places_update',
       'places_delete',
       'places_search_google',
       'places_tag',
