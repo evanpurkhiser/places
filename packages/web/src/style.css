@@ -424,6 +424,8 @@ kbd {
   display: flex;
   padding: 0;
   text-align: left;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 .place-open::before {
   content: '';
@@ -460,26 +462,15 @@ kbd {
 .place-row .place-tags {
   position: relative;
   z-index: 1;
+  pointer-events: none;
+}
+.place-row .place-tags button {
+  pointer-events: auto;
 }
 .place-links {
   display: flex;
   flex-shrink: 0;
   gap: 2px;
-}
-.place-locate {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  width: 22px;
-  height: 22px;
-  align-self: center;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border: 1px solid var(--border-raised);
-  border-radius: 4px;
-  background: var(--surface-raised);
-  color: var(--accent);
 }
 .place-tag-wrap {
   position: relative;
@@ -522,13 +513,6 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   }
   .place-open:hover {
     background: transparent;
-  }
-  .place-row:not(:hover) .place-locate:not(:focus-visible) {
-    opacity: 0;
-    pointer-events: none;
-  }
-  .place-locate:hover {
-    background: var(--control-hover);
   }
   .place-tag:hover {
     background: var(--tag-hover);
