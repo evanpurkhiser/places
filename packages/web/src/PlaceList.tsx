@@ -1,6 +1,5 @@
 import {useCallback, useRef, type ReactNode} from 'react';
 
-import {Button} from '@base-ui/react/button';
 import {useVirtualizer} from '@tanstack/react-virtual';
 import {MapPin} from 'lucide-react';
 
@@ -8,10 +7,10 @@ import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
+import {PlaceRowButton} from './PlaceRowButton.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
 import {useOpenHours} from './use-open-hours.ts';
-import {usePlaceRowActions} from './use-place-row-actions.ts';
 
 export function PlaceList({
   places,
@@ -28,7 +27,6 @@ export function PlaceList({
 }) {
   const getOpeningStatus = useOpenHours();
   const scrollElement = useRef<HTMLDivElement>(null);
-  const {cancelHold, getRowButtonProps} = usePlaceRowActions({onSelect, onLocate});
   const getItemKey = useCallback((index: number) => places[index]!.id, [places]);
   const virtualizer = useVirtualizer({
     count: places.length,
@@ -39,12 +37,7 @@ export function PlaceList({
   });
 
   return (
-    <div
-      className="place-list"
-      ref={scrollElement}
-      aria-busy={pending}
-      onScroll={cancelHold}
-    >
+    <div className="place-list" ref={scrollElement} aria-busy={pending}>
       <div
         role="list"
         aria-label="Saved places"
@@ -73,9 +66,7 @@ export function PlaceList({
                 <PlaceIcon place={place} size={18} />
               </span>
               <span className="place-text">
-                <Button className="place-open" {...getRowButtonProps(place)}>
-                  <strong>{place.name}</strong>
-                </Button>
+                <PlaceRowButton place={place} onSelect={onSelect} onLocate={onLocate} />
                 <PlaceOpeningStatus status={getOpeningStatus(place)} />
                 <PlaceTags place={place} />
               </span>
