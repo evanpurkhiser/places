@@ -859,7 +859,6 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
     --drawer-height: var(--drawer-peek-height);
     position: relative;
     flex: none;
-    height: var(--drag-height, var(--drawer-height));
     min-height: min(100%, var(--drawer-peek-height));
     max-height: 100%;
     padding-bottom: var(--drawer-bottom-inset);
