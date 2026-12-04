@@ -13,11 +13,6 @@ const dragThreshold = 5;
 export type DrawerSnapPoint = (typeof snapPoints)[number];
 
 type Point = Pick<PointerEvent, 'clientX' | 'clientY'>;
-interface Contact {
-  kind: 'pointer' | 'touch';
-  id: number;
-}
-
 function dragDirection(start: Point, point: Point) {
   const horizontal = Math.abs(start.clientX - point.clientX);
   const vertical = Math.abs(start.clientY - point.clientY);
@@ -63,7 +58,8 @@ export function PlacesDrawer({
   const drawer = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
   const drag = useRef<{
-    contact: Contact;
+    pointerId: number;
+    pointerType: string;
     target: Element;
     start: Point;
     startHeight: number;
@@ -77,8 +73,18 @@ export function PlacesDrawer({
   } | null>(null);
   const didDrag = useRef(false);
 
-  function startDrag(contact: Contact, point: Point, target: EventTarget, time: number) {
-    if (!(target instanceof Element) || !drawer.current?.contains(target)) {
+  function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    const {currentTarget, target} = event;
+
+    if (!(target instanceof Element) || !currentTarget.contains(target)) {
+      return;
+    }
+
+    if (!event.isPrimary || event.button !== 0) {
+      if (event.pointerType === 'touch') {
+        finishDrag();
+      }
+
       return;
     }
 
@@ -95,23 +101,26 @@ export function PlacesDrawer({
       return;
     }
 
-    const height = drawer.current.getBoundingClientRect().height;
-    const bottomInset = Number.parseFloat(getComputedStyle(drawer.current).paddingBottom);
+    const height = currentTarget.getBoundingClientRect().height;
+    const bottomInset = Number.parseFloat(getComputedStyle(currentTarget).paddingBottom);
     drag.current = {
-      contact,
+      pointerId: event.pointerId,
+      pointerType: event.pointerType,
       target,
-      start: {clientX: point.clientX, clientY: point.clientY},
+      start: {clientX: event.clientX, clientY: event.clientY},
       startHeight: height,
       height,
       min: Math.min(handleHeight + bottomInset, max),
       max,
-      lastY: point.clientY,
-      lastTime: time,
+      lastY: event.clientY,
+      lastTime: event.timeStamp,
       velocity: 0,
       claimed: false,
     };
 
-    return target;
+    if (event.pointerType !== 'touch') {
+      target.setPointerCapture(event.pointerId);
+    }
   }
 
   function moveDrag(point: Point, time: number) {
@@ -195,27 +204,48 @@ export function PlacesDrawer({
     drawer.current?.removeAttribute('data-dragging');
   }
 
-  function finishPointer(event: ReactPointerEvent<HTMLDivElement>) {
-    const contact = drag.current?.contact;
+  function movePointer(event: ReactPointerEvent<HTMLDivElement>) {
+    const gesture = drag.current;
 
-    if (contact?.kind === 'pointer' && contact.id === event.pointerId) {
-      finishDrag(event.type === 'pointerup' ? event.timeStamp : undefined);
+    if (gesture?.pointerId !== event.pointerId || event.pointerType === 'touch') {
+      return;
+    }
+
+    moveDrag(event, event.timeStamp);
+
+    if (!drag.current) {
+      gesture.target.releasePointerCapture(event.pointerId);
+    } else if (
+      didDrag.current &&
+      !event.currentTarget.hasPointerCapture(event.pointerId)
+    ) {
+      event.currentTarget.setPointerCapture(event.pointerId);
     }
   }
 
-  const moveTouch = useEffectEvent((event: TouchEvent) => {
-    const contact = drag.current?.contact;
-    const touch = event.touches[0];
-
-    if (contact?.kind !== 'touch') {
+  function finishPointer(event: ReactPointerEvent<HTMLDivElement>) {
+    if (drag.current?.pointerId !== event.pointerId) {
       return;
     }
 
     if (
-      event.touches.length !== 1 ||
-      touch?.identifier !== contact.id ||
-      !event.cancelable
+      event.type === 'lostpointercapture' &&
+      event.currentTarget.hasPointerCapture(event.pointerId)
     ) {
+      return;
+    }
+
+    finishDrag(event.type === 'pointerup' ? event.timeStamp : undefined);
+  }
+
+  const moveTouch = useEffectEvent((event: TouchEvent) => {
+    if (drag.current?.pointerType !== 'touch') {
+      return;
+    }
+
+    const touch = event.touches[0];
+
+    if (!touch || event.touches.length !== 1 || !event.cancelable) {
       finishDrag();
       return;
     }
@@ -246,81 +276,11 @@ export function PlacesDrawer({
         className="places-drawer"
         ref={drawer}
         data-snap={snapPoint}
-        onPointerDown={event => {
-          if (event.isPrimary && event.button === 0 && event.pointerType !== 'touch') {
-            const target = startDrag(
-              {kind: 'pointer', id: event.pointerId},
-              event,
-              event.target,
-              event.timeStamp,
-            );
-
-            target?.setPointerCapture(event.pointerId);
-          }
-        }}
-        onPointerMove={event => {
-          const contact = drag.current?.contact;
-
-          if (contact?.kind !== 'pointer' || contact.id !== event.pointerId) {
-            return;
-          }
-
-          if (event.buttons === 0) {
-            finishDrag();
-            return;
-          }
-
-          moveDrag(event, event.timeStamp);
-
-          if (!drag.current && event.target instanceof Element) {
-            event.target.releasePointerCapture(event.pointerId);
-          }
-
-          if (
-            didDrag.current &&
-            !event.currentTarget.hasPointerCapture(event.pointerId)
-          ) {
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }
-        }}
+        onPointerDown={startDrag}
+        onPointerMove={movePointer}
         onPointerUp={finishPointer}
         onPointerCancel={finishPointer}
-        onLostPointerCapture={event => {
-          if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
-            finishPointer(event);
-          }
-        }}
-        onTouchStart={event => {
-          const touch = event.touches[0];
-
-          if (touch && event.touches.length === 1) {
-            startDrag(
-              {kind: 'touch', id: touch.identifier},
-              touch,
-              event.target,
-              event.timeStamp,
-            );
-          } else if (drag.current?.contact.kind === 'touch') {
-            finishDrag();
-          }
-        }}
-        onTouchEnd={event => {
-          const contact = drag.current?.contact;
-
-          if (
-            contact?.kind === 'touch' &&
-            Array.from(event.changedTouches).some(
-              touch => touch.identifier === contact.id,
-            )
-          ) {
-            finishDrag(event.touches.length === 0 ? event.timeStamp : undefined);
-          }
-        }}
-        onTouchCancel={() => {
-          if (drag.current?.contact.kind === 'touch') {
-            finishDrag();
-          }
-        }}
+        onLostPointerCapture={finishPointer}
         onClickCapture={event => {
           if (
             didDrag.current &&
