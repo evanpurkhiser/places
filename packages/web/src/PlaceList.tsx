@@ -2,9 +2,10 @@ import {useCallback, useRef, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
 import {useVirtualizer} from '@tanstack/react-virtual';
-import {LocateFixed} from 'lucide-react';
+import {LocateFixed, MapPin} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
+import {googleMapsUrl} from './google-maps.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
@@ -76,7 +77,19 @@ export function PlaceList({
                 )}
                 <PlaceTags place={place} />
               </span>
-              <PlaceSources place={place} />
+              <div className="place-links">
+                <PlaceSources place={place} />
+                <a
+                  className="place-google-maps"
+                  href={googleMapsUrl(place)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Open in Google Maps"
+                  aria-label={`Open ${place.name} in Google Maps`}
+                >
+                  <MapPin size={14} />
+                </a>
+              </div>
               <Button
                 className="place-locate"
                 title="Show on map"
