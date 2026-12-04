@@ -691,7 +691,6 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
 .detail-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 6px 8px;
   border-bottom: 1px solid var(--border);
 }
@@ -701,13 +700,6 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   gap: 5px;
   padding: 4px 2px;
   color: var(--accent);
-}
-.eyebrow,
-.section-label {
-  font-size: 10px;
-  color: var(--muted);
-  font-weight: 600;
-  letter-spacing: 0.4px;
 }
 .detail-heading {
   padding: 12px 10px;
@@ -724,7 +716,7 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   font-weight: 650;
   line-height: 1.4;
 }
-.detail-heading p {
+.detail-address {
   clear: both;
   display: flex;
   align-items: flex-start;
@@ -734,24 +726,29 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   font-size: 11px;
   line-height: 1.5;
 }
-.detail-heading p svg {
+.detail-address svg {
   flex-shrink: 0;
   margin-top: 1px;
 }
+.detail-heading .place-status {
+  display: block;
+  margin: 5px 0 0 19px;
+}
 .detail-content {
+  display: grid;
+  gap: 10px;
   overflow: auto;
   padding: 12px 10px;
   font-size: 12px;
   line-height: 1.5;
 }
-.detail-content section + section {
-  margin-top: 18px;
-}
 .detail-content p {
-  margin: 5px 0 0;
+  margin: 0;
 }
-.detail-content .place-tags {
-  margin-top: 5px;
+.detail-saved {
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
 }
 .place-note {
   white-space: pre-wrap;
@@ -762,7 +759,6 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   align-items: center;
   justify-content: space-between;
   border-top: 1px solid var(--border);
-  margin-top: 18px;
   padding-top: 10px;
   color: var(--accent);
 }
