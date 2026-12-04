@@ -39,7 +39,6 @@ interface Props {
   places: Place[];
   fitResults: boolean;
   selected: Place | null;
-  target: {place: Place; request: number} | null;
   onSelect: (place: Place) => void;
   onBoundsChange: (bounds: Bounds) => void;
   onUserLocationChange: (location: Point, accuracy: number) => void;
@@ -202,7 +201,6 @@ export function MapView({
   places,
   fitResults,
   selected,
-  target,
   onSelect,
   onBoundsChange,
   onUserLocationChange,
@@ -285,19 +283,6 @@ export function MapView({
       duration: 850,
     });
   }, [selected?.id, selectedLatitude, selectedLongitude]);
-
-  useEffect(() => {
-    if (!map.current || !target) {
-      return;
-    }
-
-    const {longitude, latitude} = target.place.coordinates;
-    map.current.flyTo({
-      center: [longitude, latitude],
-      zoom: Math.max(map.current.getZoom(), 15),
-      duration: 850,
-    });
-  }, [target]);
 
   const fit = useCallback(() => {
     if (!map.current || !places.length) {

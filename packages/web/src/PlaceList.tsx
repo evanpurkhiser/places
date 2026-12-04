@@ -1,5 +1,6 @@
 import {useCallback, useRef, type ReactNode} from 'react';
 
+import {Button} from '@base-ui/react/button';
 import {useVirtualizer} from '@tanstack/react-virtual';
 import {MapPin} from 'lucide-react';
 
@@ -7,7 +8,6 @@ import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
-import {PlaceRowButton} from './PlaceRowButton.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
 import {useOpenHours} from './use-open-hours.ts';
@@ -16,13 +16,11 @@ export function PlaceList({
   places,
   pending,
   onSelect,
-  onLocate,
   children,
 }: {
   places: Place[];
   pending: boolean;
   onSelect: (place: Place) => void;
-  onLocate: (place: Place) => void;
   children: ReactNode;
 }) {
   const getOpeningStatus = useOpenHours();
@@ -66,7 +64,9 @@ export function PlaceList({
                 <PlaceIcon place={place} size={18} />
               </span>
               <span className="place-text">
-                <PlaceRowButton place={place} onSelect={onSelect} onLocate={onLocate} />
+                <Button className="place-open" onClick={() => onSelect(place)}>
+                  <strong>{place.name}</strong>
+                </Button>
                 <PlaceOpeningStatus status={getOpeningStatus(place)} />
                 <PlaceTags place={place} />
               </span>
