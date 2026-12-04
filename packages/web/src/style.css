@@ -1014,7 +1014,8 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   color: var(--danger-text);
   font-size: 11px;
 }
-.source-trigger {
+.source-trigger,
+.place-google-maps {
   position: relative;
   z-index: 1;
   display: inline-flex;
@@ -1025,6 +1026,11 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   border-radius: 3px;
   color: var(--muted);
   vertical-align: middle;
+}
+@media (hover: hover) {
+  .place-google-maps:hover {
+    background: var(--control-hover);
+  }
 }
 .source-positioner {
   z-index: 20;
