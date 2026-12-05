@@ -2,16 +2,19 @@ import type {SymbolLayerSpecification} from 'maplibre-gl';
 
 const pinThemes = {
   light: {
-    background: '#ffffff',
-    border: '#b8bfbb',
+    background: '#e2e7e3',
+    border: '#89978e',
     glyph: '#61785a',
     shadow: '#20282266',
   },
-  dark: {background: '#3b4046', border: '#9199a1', glyph: '#c0d9b6', shadow: '#000000b3'},
+  dark: {background: '#22262c', border: '#9199a1', glyph: '#c0d9b6', shadow: '#000000b3'},
 };
 
 const pinImageSize = 48;
 const pinPixelRatio = 2;
+const pinRadius = 20;
+const pinBorderWidth = 3;
+const pinInteriorSize = (pinRadius - pinBorderWidth) * 2;
 
 export const pinImageId = (colorScheme: keyof typeof pinThemes, emoji = '') =>
   `place-pin:${colorScheme}:${emoji}`;
@@ -35,31 +38,37 @@ export function pinImage(id: string) {
 
   context.scale(pinPixelRatio, pinPixelRatio);
   context.translate(pinImageSize / 2, pinImageSize / 2);
-  drawPinBackground(context, theme);
 
+  const circle = new Path2D();
+  circle.arc(0, 0, pinRadius - pinBorderWidth / 2, 0, Math.PI * 2);
+  drawPinBackground(context, circle, theme);
+
+  context.save();
+  context.clip(circle);
   const emoji = id.slice(scheme[0].length);
   drawPinGlyph(context, emoji, theme.glyph);
+  context.restore();
+
+  context.strokeStyle = theme.border;
+  context.lineWidth = pinBorderWidth;
+  context.stroke(circle);
 
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
 
 function drawPinBackground(
   context: CanvasRenderingContext2D,
+  circle: Path2D,
   theme: (typeof pinThemes)[keyof typeof pinThemes],
 ) {
-  context.beginPath();
-  context.arc(0, 0, 19, 0, Math.PI * 2);
   context.fillStyle = theme.background;
   context.save();
   // Canvas shadows use bitmap pixels regardless of the current transform.
   context.shadowColor = theme.shadow;
   context.shadowBlur = 3 * pinPixelRatio;
   context.shadowOffsetY = 1.5 * pinPixelRatio;
-  context.fill();
+  context.fill(circle);
   context.restore();
-  context.strokeStyle = theme.border;
-  context.lineWidth = 1.25;
-  context.stroke();
 }
 
 function drawPinGlyph(context: CanvasRenderingContext2D, emoji: string, color: string) {
@@ -67,11 +76,25 @@ function drawPinGlyph(context: CanvasRenderingContext2D, emoji: string, color: s
   context.strokeStyle = color;
 
   if (emoji) {
-    context.font =
-      '25px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillText(emoji, 0, 1);
+    const emojiFonts =
+      '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    context.font = `${pinInteriorSize}px ${emojiFonts}`;
+
+    // Fit the painted bounds so the font's built-in whitespace doesn't shrink the emoji.
+    const metrics = context.measureText(emoji);
+    const width = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
+    const height = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+    const diameter = Math.max(width, height);
+
+    if (diameter > 0) {
+      const scale = pinInteriorSize / diameter;
+      context.scale(scale, scale);
+      context.fillText(
+        emoji,
+        (metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2,
+        (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2,
+      );
+    }
   } else {
     context.translate(-12, -12);
     context.lineWidth = 2;
