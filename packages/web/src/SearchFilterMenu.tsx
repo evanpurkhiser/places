@@ -14,6 +14,7 @@ const openingTimes = [
   {label: 'In 10m', filter: 'open[in:10m]'},
   {label: 'In 30m', filter: 'open[in:30m]'},
   {label: 'In 1hr', filter: 'open[in:1h]'},
+  {label: 'Today', filter: 'open[@today]'},
 ];
 
 type Page = 'filters' | 'tag' | 'open';

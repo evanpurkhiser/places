@@ -35,7 +35,25 @@ function weeklyCoverage(start: number, length?: number): SQL {
   return sql`${places.hoursWeeklyOpen} @> ${serialized}::int4multirange`;
 }
 
-type DatedTime = Exclude<Time, {kind: 'weekly'}>;
+function todayOverlap(
+  now: number,
+  until: Time | undefined,
+  elapsed: number | undefined,
+): SQL {
+  if (until || elapsed !== undefined) {
+    throw new InvalidValueError('Use open[@today] without for or until.');
+  }
+
+  const local = sql`(${new Date(now).toISOString()}::timestamptz at time zone ${places.timeZone})`;
+  const start = sql`(extract(dow from ${local})::integer * 1440)`;
+
+  return sql`case when ${places.timeZone} is not null then
+    ${places.hoursWeeklyOpen} && int4multirange(int4range(${start}, ${start} + 1440))
+  end`;
+}
+
+type PointInTime = Exclude<Time, {kind: 'today'}>;
+type DatedTime = Exclude<PointInTime, {kind: 'weekly'}>;
 
 function instant(value: DatedTime, now: number, zone: SQL): SQL {
   if (value.kind === 'instant') {
@@ -187,8 +205,8 @@ function datedIntervalLength(start: DatedTime, end: DatedTime | undefined) {
 }
 
 function coverage(
-  start: Time,
-  until: Time | undefined,
+  start: PointInTime,
+  until: PointInTime | undefined,
   elapsed: number | undefined,
   now: number,
 ): SQL {
@@ -226,7 +244,12 @@ export const openCompiler = {
       kind: 'instant' as const,
       epochMilliseconds: context.now + delay!.value,
     };
-    const predicate = coverage(start, until?.value, duration?.value, context.now);
+    const end = until?.value;
+    const elapsed = duration?.value;
+    const predicate =
+      start.kind === 'today' || end?.kind === 'today'
+        ? todayOverlap(context.now, end, elapsed)
+        : coverage(start, end, elapsed, context.now);
 
     // Keep containment visible to the planner so weekly queries can use GiST.
     // DISTINCT FROM makes an absent business status neutral; missing hours still

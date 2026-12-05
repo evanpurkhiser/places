@@ -96,6 +96,7 @@ Names resolve through Google Places Text Search using `google.apiKey`.
 
 ```text
 open[@now]
+open[@today]
 open[@now, for:2h]
 open["mon 6pm", until:"tue 2am"]
 open["2026-09-21T18:00:00-04:00"]
@@ -103,6 +104,9 @@ open["2026-09-21T18:00:00-04:00"]
 
 - **Time values:** `@now`, clock times (`6pm`, `22:00`), weekday times
   (`"MON 6pm"`), ISO timestamps.
+- **`@today`** matches any saved opening period on the current calendar day in
+  each place's time zone, including hours that have already passed.
+  Use it on its own as `open[@today]`.
 - **`for:` / `until:`** require continuous opening.
   Duration units are `m` and `h`.
 - Clock times mean "today in each place's time zone".
