@@ -24,6 +24,7 @@
     "@tanstack/react-virtual": "^3.14.13",
     "lucide-react": "^0.468.0",
     "maplibre-gl": "^6.10.0",
+    "motion": "^14.14.0",
     "nuqs": "^2.10.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
