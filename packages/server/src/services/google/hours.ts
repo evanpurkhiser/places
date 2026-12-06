@@ -7,10 +7,12 @@ const point = z.object({
   hour: z.number().int().min(0).max(23),
   minute: z.number().int().min(0).max(59),
 });
+
 const period = z.object({open: point, close: point.optional()});
 export const openingHours = z.object({periods: z.array(period).optional()});
 
 const week = 7 * 24 * 60;
+
 const minute = (value: z.infer<typeof point>) =>
   value.day * 1440 + value.hour * 60 + value.minute;
 

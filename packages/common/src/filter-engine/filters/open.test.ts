@@ -11,6 +11,7 @@ const definition = defineFilterEngine({
   filters: {open},
   functions: {},
 });
+
 const engine = implementFilterEngine(definition, {
   valueResolvers: {
     time: {

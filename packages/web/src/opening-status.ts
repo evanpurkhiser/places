@@ -16,6 +16,7 @@ const millisecondsPerMinute = secondsPerMinute * millisecondsPerSecond;
 const millisecondsPerHour = minutesPerHour * millisecondsPerMinute;
 const millisecondsPerDay = hoursPerDay * millisecondsPerHour;
 const soonThreshold = 30 * millisecondsPerMinute;
+
 const weekdays = [
   'Sunday',
   'Monday',
@@ -25,6 +26,7 @@ const weekdays = [
   'Friday',
   'Saturday',
 ];
+
 const millisecondsPerWeek = weekdays.length * millisecondsPerDay;
 
 function localTime(formatter: Intl.DateTimeFormat, instant: number) {

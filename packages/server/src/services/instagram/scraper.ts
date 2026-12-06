@@ -7,6 +7,7 @@ const mediaItem = z.object({
   display_uri: z.string().nullish(),
   video_versions: z.array(z.object({url: z.string()})).nullish(),
 });
+
 const post = mediaItem.extend({
   user: z.object({username: z.string()}).nullish(),
   taken_at: z.number().nullable().default(null),

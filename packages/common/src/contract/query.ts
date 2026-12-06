@@ -12,6 +12,7 @@ const parameter = z.object({
     .array(z.enum(['=', '<', '<=', '>', '>=']))
     .describe('Comparison operators accepted by the parameter.'),
 });
+
 const queryExample = z.object({
   query: z.string().describe('Valid example query.'),
   description: z.string().optional().describe('What the example matches.'),

@@ -6,6 +6,7 @@ import {importRuns} from '../db/schema.ts';
 import {defaultUserId} from '../db/users.ts';
 
 type RunType = typeof importRuns.$inferInsert.type;
+
 export type ImportRunIdentity = Pick<
   typeof importRuns.$inferSelect,
   'id' | 'requestedByUserId'

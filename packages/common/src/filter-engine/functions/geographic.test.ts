@@ -26,6 +26,7 @@ const definition = defineFilterEngine({
   filters: {location},
   functions: {point, radius, rect, sector},
 });
+
 const engine = implementFilterEngine(definition, {
   valueResolvers: {
     geographicPoint: {

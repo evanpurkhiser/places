@@ -29,6 +29,7 @@ maplibregl.setWorkerUrl(workerUrl);
 
 const home = {longitude: -74.002, latitude: 40.726, zoom: 13.2};
 const locationOptions = {enableHighAccuracy: true};
+
 const mapThemes = {
   light: {basemap: 'voyager', label: '#111111', halo: '#ffffff', selection: '#ffffff'},
   dark: {basemap: 'dark-matter', label: '#ecedee', halo: '#17181a', selection: '#a7c49c'},

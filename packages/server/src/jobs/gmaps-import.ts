@@ -16,6 +16,7 @@ import type {GooglePlaces} from '../services/google/index.ts';
 import {registerWorker} from './worker.ts';
 
 export const importQueue = 'gmaps-import';
+
 export const queueOptions = {
   retryLimit: 3,
   retryDelay: 10,
@@ -23,6 +24,7 @@ export const queueOptions = {
   expireInSeconds: 60,
   deleteAfterSeconds: 7 * 24 * 60 * 60,
 };
+
 const importAssignment = placeTag
   .pick({tagId: true})
   .extend({note: importTag.shape.note});

@@ -10,10 +10,12 @@ const placeId = z
   .regex(/^[A-Za-z0-9_-]+$/)
   .min(1)
   .max(255);
+
 const location = z.object({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
 });
+
 const details = z.object({
   id: placeId,
   displayName: z.object({text: z.string().trim().min(1)}),

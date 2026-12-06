@@ -10,6 +10,7 @@ const config = await loadConfig();
 const db = createDatabase(config.database.url);
 const jobs = await startJobs(config.database.url);
 const google = createGooglePlaces(config.google.apiKey);
+
 const server = serve(
   {
     fetch: createApp({db, config, jobs, google}).fetch,

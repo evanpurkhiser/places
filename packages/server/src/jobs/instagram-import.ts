@@ -15,6 +15,7 @@ import {importPayload as googleImportPayload} from './gmaps-import.ts';
 import {registerWorker} from './worker.ts';
 
 export const importQueue = 'instagram-import';
+
 export const queueOptions = {
   policy: 'exclusive',
   retryLimit: 3,
@@ -23,6 +24,7 @@ export const queueOptions = {
   expireInSeconds: 900,
   deleteAfterSeconds: 7 * 24 * 60 * 60,
 };
+
 const importPayload = z.object({
   shortcode: z.string().regex(/^[A-Za-z0-9_-]+$/),
   tags: googleImportPayload.shape.tags,

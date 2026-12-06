@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest';
 import {normalizeHours, openingHours} from './hours.ts';
 
 const point = (day: number, hour: number, minute = 0) => ({day, hour, minute});
+
 const period = (day: number, start: number, end: number) => ({
   open: point(day, start),
   close: point(day, end),

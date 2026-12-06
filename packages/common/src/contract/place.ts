@@ -10,6 +10,7 @@ export const placeTagNote = z
   .string()
   .nullable()
   .describe('Tag assignment note, or null when unset.');
+
 export const placeUserNote = z
   .string()
   .nullable()
@@ -21,6 +22,7 @@ export const placeTag = z.object({
   note: placeTagNote,
   createdAt: z.date().describe('Time the tag was assigned to the place.'),
 });
+
 export type PlaceTag = z.infer<typeof placeTag>;
 
 export const placeSource = z.object({
@@ -32,6 +34,7 @@ export const placeSource = z.object({
   updatedAt: z.date().describe('Time the source association was last updated.'),
   source: source.describe('Source record associated with the place.'),
 });
+
 export type PlaceSource = z.infer<typeof placeSource>;
 
 export const googleMetadata = z.record(z.string(), z.json());
@@ -104,12 +107,15 @@ export const placeSortField = z.enum([
   'recently-recommended',
   'distance',
 ]);
+
 export const placeSortDirection = z.enum(['asc', 'desc']);
+
 export const placeSort = z
   .union([placeSortField, z.templateLiteral([placeSortField, '-', placeSortDirection])])
   .describe(
     'Sort order. Bare name and distance sort ascending; bare recency fields sort descending. Append -asc or -desc to override.',
   );
+
 export type PlaceSort = z.infer<typeof placeSort>;
 
 export const referenceLocation = z
@@ -135,19 +141,24 @@ export const importInput = z
   .describe(
     'Google Maps URL, gmaps:<place_id> reference, or Instagram post or reel URL.',
   );
+
 export const importType = z
   .enum(['gmaps', 'instagram'])
   .describe('Provider selected for the import.');
+
 const jobState = z
   .enum(['created', 'retry', 'active', 'completed', 'cancelled', 'failed'])
   .describe('Current background job state.');
+
 const jobError = z
   .string()
   .nullable()
   .describe('Safe failure summary, or null when none.');
+
 export const importResult = z.object({
   placeIds: z.array(placeId).describe('Saved place UUIDs produced by the import.'),
 });
+
 export const importStatus = z.object({
   jobId: importJobId,
   importType,
@@ -155,6 +166,7 @@ export const importStatus = z.object({
   placeIds: importResult.shape.placeIds,
   error: jobError,
 });
+
 const importRunsInput = z
   .object({
     limit: z
@@ -167,6 +179,7 @@ const importRunsInput = z
   .default({limit: 50});
 
 const assignmentInput = z.object({placeId, tag: tagReference});
+
 export const importTag = z.object({
   tag: tagReference,
   note: placeTagNote
@@ -174,6 +187,7 @@ export const importTag = z.object({
     .optional()
     .describe('Assignment note for this tag. An empty string clears the note.'),
 });
+
 export type ImportTag = z.infer<typeof importTag>;
 
 const position = z
@@ -197,6 +211,7 @@ export const queryErrorData = z.object({
 });
 
 const assignmentAction = oc.errors({NOT_FOUND: {message: 'Place or tag not found'}});
+
 const queryInput = z.object({
   query: z
     .string()
@@ -206,6 +221,7 @@ const queryInput = z.object({
     ),
   referenceLocation: referenceLocation.optional(),
 });
+
 const placeSearchInput = queryInput
   .extend({sort: placeSort.optional()})
   .refine(

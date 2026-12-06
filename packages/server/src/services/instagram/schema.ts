@@ -10,6 +10,7 @@ export const captureCatalog = z.object({
   tags: z.array(tag.pick({id: true, name: true, namespaceId: true, description: true})),
   namespaces: z.array(namespace.pick({id: true, name: true, description: true})),
 });
+
 export type CaptureCatalog = z.infer<typeof captureCatalog>;
 
 const captureMedia = z.discriminatedUnion('kind', [
@@ -31,6 +32,7 @@ export const captureContent = z.strictObject({
   location: z.string().max(1000).nullable().default(null),
   media: z.array(captureMedia),
 });
+
 export type CaptureContent = z.input<typeof captureContent>;
 
 export const captureOptions = instagramCaptureConfig.extend({
@@ -38,6 +40,7 @@ export const captureOptions = instagramCaptureConfig.extend({
   excludedNamespaces: instagramConfig.shape.excludedNamespaces,
   requiredNamespaces: instagramConfig.shape.requiredNamespaces,
 });
+
 export type CaptureOptions = z.input<typeof captureOptions>;
 export type ParsedCaptureOptions = z.output<typeof captureOptions>;
 

@@ -19,6 +19,7 @@ const text = defineValue<StringValue>()({
   references: false,
   decode: value => value,
 });
+
 const number = defineValue<number>()({
   name: 'number',
   description: 'A number.',
@@ -32,6 +33,7 @@ const number = defineValue<number>()({
     return Number(literal.value);
   },
 });
+
 const name = defineFilter({
   name: 'name',
   examples: [{query: 'name[cafe]', description: 'Find cafes.'}],
@@ -42,6 +44,7 @@ const name = defineFilter({
   },
   supportsPresence: true,
 });
+
 const count = defineFilter({
   name: 'count',
   description: 'Match a count.',
@@ -50,6 +53,7 @@ const count = defineFilter({
   },
   supportsPresence: false,
 });
+
 const twice = defineFunction({
   name: 'twice',
   examples: [{query: 'count[twice(2)]'}],
@@ -58,11 +62,13 @@ const twice = defineFunction({
   returns: number,
   evaluate: ({value}) => value.value * 2,
 });
+
 const definition = defineFilterEngine({
   values: {text, number},
   filters: {name, count},
   functions: {twice},
 });
+
 const boolean = {
   and: (values: string[]) => `(${values.join(' AND ')})`,
   or: (values: string[]) => `(${values.join(' OR ')})`,

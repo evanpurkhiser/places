@@ -17,6 +17,7 @@ export const instagramSourceData = z.strictObject({
     .nullable()
     .describe('Post thumbnail URL, or null when unavailable.'),
 });
+
 export type InstagramSourceData = z.infer<typeof instagramSourceData>;
 
 export const sourceType = z.literal('instagram').describe('Source provider type.');
@@ -51,6 +52,7 @@ export const placeSourceDescription = z
   .string()
   .nullable()
   .describe('Recommendation text specific to this place, or null when unset.');
+
 export const placeSourceData = z
   .record(z.string(), z.json())
   .nullable()
@@ -64,4 +66,5 @@ export const placeSourceInput = z.object({
   description: placeSourceDescription.optional(),
   data: placeSourceData.optional(),
 });
+
 export type PlaceSourceInput = z.infer<typeof placeSourceInput>;

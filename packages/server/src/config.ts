@@ -34,6 +34,7 @@ export const workersConfig = z
     'instagram-import': workerQueue(1),
   })
   .prefault({});
+
 export type WorkerQueueConfig = z.infer<typeof workersConfig>['gmaps-sync'];
 
 export const configSchema = z.strictObject({
