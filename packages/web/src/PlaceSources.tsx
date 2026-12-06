@@ -1,7 +1,7 @@
 import {useState} from 'react';
 
 import {Popover} from '@base-ui/react/popover';
-import {ArrowUpRight, Instagram} from 'lucide-react';
+import {ArrowUpRight, Images, Instagram} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
 import {useCanHover} from './use-can-hover.ts';
@@ -19,7 +19,7 @@ function webUrl(value: string | null | undefined) {
   }
 }
 
-function Thumbnail({url}: {url: string}) {
+function Thumbnail({url, provider}: {url: string; provider: string}) {
   const [failed, setFailed] = useState(false);
 
   if (failed) {
@@ -30,7 +30,7 @@ function Thumbnail({url}: {url: string}) {
     <img
       className="source-thumbnail"
       src={url}
-      alt="Instagram preview"
+      alt={`${provider} preview`}
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
@@ -46,6 +46,14 @@ export function PlaceSources({place}: {place: Place}) {
     return null;
   }
 
+  const instagramOnly = sources.every(source => source.type === 'instagram');
+  const title = instagramOnly
+    ? 'Instagram'
+    : sources.every(source => source.type === 'rednote')
+      ? 'RedNote'
+      : 'Sources';
+  const Icon = instagramOnly ? Instagram : Images;
+
   return (
     <Popover.Root>
       <Popover.Trigger
@@ -53,9 +61,9 @@ export function PlaceSources({place}: {place: Place}) {
         openOnHover={canHover}
         delay={200}
         closeDelay={150}
-        aria-label={`Instagram sources for ${place.name}`}
+        aria-label={`${title} for ${place.name}`}
       >
-        <Instagram size={14} />
+        <Icon size={14} />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
@@ -65,24 +73,32 @@ export function PlaceSources({place}: {place: Place}) {
           sideOffset={6}
         >
           <Popover.Popup className="source-card">
-            <Popover.Title className="source-card-title">Instagram</Popover.Title>
+            <Popover.Title className="source-card-title">{title}</Popover.Title>
             {sources.map(source => {
+              const provider = source.type === 'instagram' ? 'Instagram' : 'RedNote';
               const url =
                 webUrl(source.url) ??
-                (source.externalId
+                (source.type === 'instagram' && source.externalId
                   ? `https://www.instagram.com/p/${encodeURIComponent(source.externalId)}/`
                   : undefined);
               const thumbnail = webUrl(source.data?.thumbnailUrl);
 
               return (
                 <article className="source-entry" key={source.id}>
-                  {thumbnail && <Thumbnail key={thumbnail} url={thumbnail} />}
+                  {thumbnail && (
+                    <Thumbnail key={thumbnail} url={thumbnail} provider={provider} />
+                  )}
                   <div className="source-text">
-                    {source.data?.username && <strong>@{source.data.username}</strong>}
-                    <p>{source.description || 'Saved from Instagram.'}</p>
+                    {source.data?.username && (
+                      <strong>
+                        {source.type === 'instagram' ? '@' : ''}
+                        {source.data.username}
+                      </strong>
+                    )}
+                    <p>{source.description || `Saved from ${provider}.`}</p>
                     {url && (
                       <a href={url} target="_blank" rel="noreferrer">
-                        Open on Instagram <ArrowUpRight size={12} />
+                        Open on {provider} <ArrowUpRight size={12} />
                       </a>
                     )}
                   </div>
