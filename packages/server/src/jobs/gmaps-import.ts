@@ -95,7 +95,7 @@ export function registerImportWorker(
     jobs,
     importQueue,
     options,
-    withImportRun(db, 'gmaps', (data, {requestedByUserId}) => {
+    withImportRun(db, 'gmaps', (data, run) => {
       const {googlePlaceId, tags, notes, source} = importPayload.parse(data);
 
       return importPlace(
@@ -105,7 +105,8 @@ export function registerImportWorker(
         tags,
         notes,
         source,
-        requestedByUserId,
+        run.requestedByUserId,
+        run.id,
       );
     }),
   );
