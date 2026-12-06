@@ -35,7 +35,8 @@ Escape closes details, `/` focuses search, and `[` toggles the docked sidebar.
 These shortcuts leave text entry intact.
 On narrow screens, search floats above the map
 and the results sit in a bottom drawer.
-Drag the handle to move between collapsed, middle, and full height.
+Drag the drawer to move between collapsed, middle, and full height.
+Swipe down at the top of the list or up at the bottom to move the drawer.
 Base UI provides the buttons, search input, and tag picker.
 Details are read-only.
 
