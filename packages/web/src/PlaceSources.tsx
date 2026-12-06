@@ -95,10 +95,7 @@ export function PlaceSources({place}: {place: Place}) {
                         {source.data.username}
                       </strong>
                     )}
-                    <p>
-                      {source.description ||
-                        `Saved from ${provider}.`}
-                    </p>
+                    <p>{source.description || `Saved from ${provider}.`}</p>
                     {url && (
                       <a href={url} target="_blank" rel="noreferrer">
                         Open on {provider} <ArrowUpRight size={12} />

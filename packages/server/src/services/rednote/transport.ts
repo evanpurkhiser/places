@@ -4,7 +4,11 @@ const headers = {
   'user-agent':
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
 };
-type FetchOptions = {signal: AbortSignal; fetch?: typeof fetch};
+
+interface FetchOptions {
+  signal: AbortSignal;
+  fetch?: typeof fetch;
+}
 
 export async function fetchRedNotePage(
   initialLink: RedNoteLink,

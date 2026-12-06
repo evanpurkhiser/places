@@ -4,9 +4,12 @@ const noteHosts = new Set([
   'xiaohongshu.com',
   'www.xiaohongshu.com',
 ]);
+
 const shareHosts = new Set(['xhslink.com', 'xhslink.cn']);
+
 const notePath =
   /^\/(?:explore|discovery\/item|user\/profile\/[a-f0-9]{24})\/([a-f0-9]{24})\/?$/i;
+
 const sharePath = /^\/(?:[A-Za-z]\/)?[A-Za-z0-9]+\/?$/;
 
 export function canonicalNoteUrl(externalId: string) {

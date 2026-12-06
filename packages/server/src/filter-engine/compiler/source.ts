@@ -35,7 +35,7 @@ export const sourceCompiler = {
       text
         ? or(
             matchText(sources.description, text.value, text.operator),
-              matchText(sql`${sources.data}->>'caption'`, text.value, text.operator),
+            matchText(sql`${sources.data}->>'caption'`, text.value, text.operator),
             matchText(placeSources.description, text.value, text.operator),
           )
         : undefined,

@@ -4,10 +4,12 @@ import {z} from 'zod';
 import type {MediaPostSource, PostMediaSource} from '../media-import/index.ts';
 
 const links = z.object({url: z.string().nullish()});
+
 const stream = z.record(
   z.string(),
   z.array(z.object({masterUrl: z.string().nullish(), width: z.number().optional()})),
 );
+
 const image = links.extend({
   infoList: z.array(links).nullish(),
   livePhoto: z.boolean().nullish(),
@@ -25,6 +27,7 @@ const noteSchema = z.object({
   imageList: z.array(image).nullish(),
   video: z.object({media: z.object({stream: stream.nullish()}).nullish()}).nullish(),
 });
+
 const pageState = z.object({
   noteData: z.object({data: z.object({noteData: noteSchema})}),
 });
@@ -57,7 +60,24 @@ export function parseRedNotePost(html: string, externalId: string): MediaPostSou
     throw unavailableNote();
   }
 
-  const gallery = (note.imageList ?? []).map(item => {
+  const {media, thumbnailUrl} = prepareNoteMedia(note);
+  const captionLines = [
+    ...new Set([note.title?.trim(), note.desc?.trim()].filter(Boolean)),
+  ];
+
+  return {
+    externalId,
+    caption: captionLines.join('\n\n'),
+    username: note.user?.nickName?.trim() || null,
+    postedAt: typeof note.time === 'number' ? new Date(note.time).toISOString() : null,
+    thumbnailUrl,
+    media,
+  };
+}
+
+function prepareNoteMedia(note: z.infer<typeof noteSchema>) {
+  const images = note.imageList ?? [];
+  const gallery = images.map(item => {
     const still =
       mediaUrl(item.url) ?? item.infoList?.map(info => mediaUrl(info.url)).find(Boolean);
     return {still, clip: item.livePhoto ? undefined : videoSource(item.stream)};
@@ -79,18 +99,7 @@ export function parseRedNotePost(html: string, externalId: string): MediaPostSou
     throw new Error('RedNote note has no downloadable media.');
   }
 
-  const captionLines = [
-    ...new Set([note.title?.trim(), note.desc?.trim()].filter(Boolean)),
-  ];
-
-  return {
-    externalId,
-    caption: captionLines.join('\n\n'),
-    username: note.user?.nickName?.trim() || null,
-    postedAt: typeof note.time === 'number' ? new Date(note.time).toISOString() : null,
-    thumbnailUrl,
-    media,
-  };
+  return {media, thumbnailUrl};
 }
 
 function parseState(state: string): unknown {
