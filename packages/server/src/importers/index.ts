@@ -81,7 +81,7 @@ async function resolveImportStatuses(
 
   const statusResults = runs.map(run =>
     run.type === 'instagram'
-        ? statusResponse(run, mediaStatuses.get(run.id)!)
+      ? statusResponse(run, mediaStatuses.get(run.id)!)
       : importStatus(run, context),
   );
 

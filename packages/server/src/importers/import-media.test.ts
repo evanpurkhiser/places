@@ -28,19 +28,23 @@ vi.mock('../services/media-import/index.ts', async importOriginal => ({
 
 const testUrl = process.env.TEST_DATABASE_URL;
 const url = 'https://example.com/posts/cafes';
+
 const sourceData = {
   caption: 'Two neighborhood cafes',
   username: 'creator',
   postedAt: '2026-09-01T12:00:00.000Z',
   thumbnailUrl: 'https://cdn.example.com/cover.jpg',
 };
+
 const metadata = {externalId: 'neighborhood-cafes', ...sourceData};
+
 const provider = {
   type: 'instagram' as const,
   name: 'Example provider',
   postDescription: 'a cafe recommendation post',
   sourceData: () => instagramSourceData.parse(sourceData),
 };
+
 const post = {
   externalId: metadata.externalId,
   url,

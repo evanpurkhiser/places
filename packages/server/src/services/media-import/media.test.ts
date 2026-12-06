@@ -53,7 +53,7 @@ function harness(hasAudio = true) {
   return {ffmpeg, fetcher, transcribe, dependencies, prepare};
 }
 
-function firstVideo(post: Awaited<ReturnType<typeof prepareInstagramPost>>) {
+function firstVideo(post: Awaited<ReturnType<typeof prepareMediaPost>>) {
   const media = post.media[0];
   expect(media?.kind).toBe('video');
   if (media?.kind !== 'video') {

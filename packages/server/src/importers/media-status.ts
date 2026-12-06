@@ -66,9 +66,8 @@ export async function getMediaImportStatuses(
     const children = result.skipped
       ? (googleRunsBySource.get(result.sourceId) ?? [])
       : result.jobIds.map(id => runsById.get(id));
-    const placeIds = (savedBySource.get(result.sourceId) ?? []).map(
-      assignment => assignment.placeId,
-    );
+    const assignments = savedBySource.get(result.sourceId) ?? [];
+    const placeIds = assignments.map(assignment => assignment.placeId);
 
     return [run.id, await mediaImportStatus(children, placeIds, context)] as const;
   });

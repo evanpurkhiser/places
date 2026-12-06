@@ -437,7 +437,7 @@ describe.skipIf(!testUrl)('Instagram ingestion with PostgreSQL and pg-boss', () 
         placeIds: expect.arrayContaining(saved),
       });
       expect(await db.select().from(placeSources)).toHaveLength(2);
-    expect(media.capture).toHaveBeenCalledOnce();
+      expect(media.capture).toHaveBeenCalledOnce();
     });
 
     it('completes an import with no matched places', async () => {
@@ -624,7 +624,7 @@ describe.skipIf(!testUrl)('Instagram ingestion with PostgreSQL and pg-boss', () 
         await jobs.offWork(importQueue);
       }
 
-    expect(media.capture).toHaveBeenCalledOnce();
+      expect(media.capture).toHaveBeenCalledOnce();
     });
 
     it('retains a failed capture without requiring a source', async () => {
@@ -756,9 +756,9 @@ describe.skipIf(!testUrl)('Instagram ingestion with PostgreSQL and pg-boss', () 
           },
           {timeout: 15000, interval: 100},
         );
-      expect(instagram.scrapeInstagramPost).toHaveBeenCalledExactlyOnceWith(url, {
-        signal: expect.any(AbortSignal),
-      });
+        expect(instagram.scrapeInstagramPost).toHaveBeenCalledExactlyOnceWith(url, {
+          signal: expect.any(AbortSignal),
+        });
       } finally {
         await jobs.offWork(importQueue);
       }

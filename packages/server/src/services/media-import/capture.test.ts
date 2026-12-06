@@ -242,8 +242,8 @@ describe('Instagram capture', () => {
         },
         fixture.catalog,
         fixture.options,
-      undefined,
-      {name: 'Instagram', postDescription: 'an Instagram Reel or post'},
+        undefined,
+        {name: 'Instagram', postDescription: 'an Instagram Reel or post'},
       );
       expect(first).toHaveBeenCalledWith([2], expect.any(AbortSignal));
       expect(second).toHaveBeenCalledWith([2], expect.any(AbortSignal));
@@ -294,7 +294,7 @@ describe('Instagram capture', () => {
       const prompt = buildCapturePrompt(
         fixture.catalog,
         captureOptions.parse(fixture.options),
-      'an Instagram Reel or post',
+        'an Instagram Reel or post',
       );
 
       expect(prompt).toContain(
