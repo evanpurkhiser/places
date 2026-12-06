@@ -3,6 +3,7 @@ import type {has as hasDefinition} from '@places/common/filter-engine/filters/ha
 import type {SQL} from 'drizzle-orm';
 
 import type {Context} from '../context.ts';
+
 export const hasCompiler = {
   compile: ({property}, context: Context, presence): SQL => {
     const compilePresence = presence.get(property.value);

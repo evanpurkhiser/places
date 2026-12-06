@@ -25,6 +25,7 @@ import {
 import {createGooglePlaces} from '../services/google/index.ts';
 
 const testUrl = process.env.TEST_DATABASE_URL;
+
 const details = {
   id: 'ChIJtest',
   displayName: {text: 'Test Cafe'},

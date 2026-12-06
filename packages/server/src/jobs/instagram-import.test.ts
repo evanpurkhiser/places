@@ -57,6 +57,7 @@ vi.mock('../services/instagram/index.ts', async importOriginal => ({
 const testUrl = process.env.TEST_DATABASE_URL;
 const shortcode = 'ExamplePost';
 const url = `https://www.instagram.com/p/${shortcode}/`;
+
 const metadata = {
   externalId: 'ExamplePost',
   caption: 'Two neighborhood cafes',

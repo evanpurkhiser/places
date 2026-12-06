@@ -20,6 +20,7 @@ const username = argument(
   zod(z.string().regex(/^[a-z0-9][a-z0-9_-]*$/), {metavar: 'USERNAME', placeholder: ''}),
   {description: message`Use lowercase letters, digits, underscores, and hyphens.`},
 );
+
 const id = argument(zod(z.uuid(), {metavar: 'USER_ID', placeholder: ''}), {
   description: message`User UUID shown by users list.`,
 });

@@ -10,6 +10,7 @@ import {placeFilterEngine} from '../index.ts';
 
 const dialect = new PgDialect();
 const db = createDatabase('postgres://localhost/unused');
+
 const eastVillage = {
   id: 'east',
   displayName: {text: 'East Village'},
@@ -17,6 +18,7 @@ const eastVillage = {
   googleMapsUri: 'https://maps.google.com/?q=East+Village',
   location: {longitude: -73.985, latitude: 40.726},
 };
+
 const brooklyn = {
   ...eastVillage,
   id: 'brooklyn',

@@ -28,6 +28,7 @@ export const namespace = z.object({
 });
 
 const existingNamespace = oc.errors({NOT_FOUND: {message: 'Namespace not found'}});
+
 const writableNamespace = oc.errors({
   CONFLICT: {message: 'A namespace with this name already exists'},
 });

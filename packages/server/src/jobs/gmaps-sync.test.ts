@@ -20,6 +20,7 @@ import {registerSyncWorker, syncPlace, syncQueue} from './gmaps-sync.ts';
 import {startJobs} from './index.ts';
 
 const testUrl = process.env.TEST_DATABASE_URL;
+
 const details = {
   id: 'test',
   displayName: {text: 'Refreshed cafe'},

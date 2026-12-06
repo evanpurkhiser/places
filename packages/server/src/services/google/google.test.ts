@@ -19,6 +19,7 @@ beforeEach(() => vi.resetAllMocks());
 
 const mapUrl =
   'https://www.google.com/maps/place/Carnitas+Ramirez/@40.722,-73.984,17z/data=!4m2!3m1!1s0x89c2590050d251e3:0xd0a2838a932ab585';
+
 const candidate = {
   id: 'ChIJtest',
   displayName: {text: 'Carnitas Ramirez'},

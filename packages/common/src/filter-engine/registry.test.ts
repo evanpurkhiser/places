@@ -10,11 +10,13 @@ const value = defineFilter({
   parameters: {},
   supportsPresence: true,
 });
+
 const definition = defineFilterEngine({
   values: {property},
   filters: {has, value},
   functions: {},
 });
+
 const boolean = {
   all: () => true,
   and: (values: boolean[]) => values.every(Boolean),

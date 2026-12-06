@@ -25,6 +25,7 @@ import {formatFilterDocs} from './filter-docs.ts';
 const id = argument(zod(tag.shape.id, {metavar: 'ID', placeholder: ''}), {
   description: message`Tag UUID, shown by tags list or tags create.`,
 });
+
 const name = argument(zod(tag.shape.name, {metavar: 'NAME', placeholder: ''}), {
   description: message`Tag name or namespace.tag; trimmed and lowercased. The namespace must exist.`,
 });
@@ -78,6 +79,7 @@ const tagArchive = optional(tagArchiveAction);
 const namespaceId = argument(zod(namespace.shape.id, {metavar: 'ID', placeholder: ''}), {
   description: message`Namespace UUID, shown by namespace list or namespace create.`,
 });
+
 const namespaceName = argument(
   zod(namespace.shape.name, {metavar: 'NAME', placeholder: ''}),
   {

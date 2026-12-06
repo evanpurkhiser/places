@@ -8,8 +8,10 @@ export type Time =
   | {kind: 'weekly'; minuteOfWeek: number};
 
 const weekdays = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+
 const localTimePattern =
   /^(?:(sun(?:day)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?)\s+)?(\d{1,2})(?::([0-5]\d))?(?: ?([ap]m))?$/i;
+
 const timestamp = z.iso.datetime({offset: true});
 
 function decodeTime(input: string): Time {

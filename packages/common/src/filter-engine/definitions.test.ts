@@ -18,6 +18,7 @@ const text = defineValue<StringValue>()({
   references: false,
   decode: value => value,
 });
+
 const number = defineValue<number>()({
   name: 'number',
   description: 'A number.',
@@ -25,6 +26,7 @@ const number = defineValue<number>()({
   references: false,
   decode: literal => Number(literal.value),
 });
+
 const resolved = defineValue<number, string>()({
   name: 'resolved',
   description: 'A server-resolved number.',
@@ -32,6 +34,7 @@ const resolved = defineValue<number, string>()({
   references: false,
   decode: literal => literal.value,
 });
+
 const reference = defineValue<number>()({
   name: 'reference',
   description: 'A referenced number.',

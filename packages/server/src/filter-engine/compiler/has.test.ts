@@ -7,6 +7,7 @@ import type {Context} from '../context.ts';
 import {hasCompiler} from './has.ts';
 
 const dialect = new PgDialect();
+
 const context: Context = {
   now: Date.now(),
   tagExists: vi.fn(),

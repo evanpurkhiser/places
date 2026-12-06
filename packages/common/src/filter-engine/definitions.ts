@@ -247,6 +247,7 @@ export function defineFunction<
 type ValueDefinitions = Readonly<
   Record<string, ValueDefinition<unknown, unknown, boolean, boolean>>
 >;
+
 type FilterDefinitions = Readonly<Record<string, FilterDefinition>>;
 type FunctionDefinitions = Readonly<Record<string, FunctionDefinition>>;
 

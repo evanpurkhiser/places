@@ -41,6 +41,7 @@ const emptyCatalog: CatalogSnapshot = {
   users: [],
   place_saves: [],
 };
+
 export const CatalogTagsContext = createContext<CatalogTag[]>([]);
 
 export type Place = Omit<CatalogSnapshot['places'][number], 'coordinates'> & {

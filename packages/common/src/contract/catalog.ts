@@ -42,6 +42,7 @@ export const catalogTag = tag.pick({
   description: true,
   archived: true,
 });
+
 export const catalogNamespace = namespace.pick({
   id: true,
   name: true,
@@ -61,6 +62,7 @@ export const catalogSource = instagramSource
   });
 
 export const catalogPlaceTag = placeTag.pick({placeId: true, tagId: true});
+
 export const catalogPlaceSource = placeSource
   .pick({placeId: true, sourceId: true, description: true})
   .extend({createdAt: z.string()});
@@ -81,5 +83,6 @@ export const catalogSnapshot = z.object({
   users: publicUser.array(),
   place_saves: catalogPlaceSave.array(),
 });
+
 export type CatalogSnapshot = z.infer<typeof catalogSnapshot>;
 export type CatalogTag = z.infer<typeof catalogTag>;
