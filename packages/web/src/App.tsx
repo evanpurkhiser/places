@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState, type ReactNode} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
 import {ORPCError} from '@orpc/client';
@@ -12,7 +12,11 @@ import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
 import {MapView} from './Map.tsx';
 import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
-import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
+import {
+  PlacesDrawer,
+  type DrawerSnapPoint,
+  type PlacesDrawerHandle,
+} from './PlacesDrawer.tsx';
 import {
   parseSearch,
   placesInBounds,
@@ -68,6 +72,7 @@ function PlacesApp({
   const [debouncedSearch, setDebouncedSearch] = useState(appliedSearch);
   const [collapsed, setCollapsed] = useState(false);
   const [snapPoint, setSnapPoint] = useState<DrawerSnapPoint>('peek');
+  const drawer = useRef<PlacesDrawerHandle>(null);
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
   const {sort, referenceLocation} = ordering;
   const searchOptions = rpc.places.searchIds.queryOptions({
@@ -257,7 +262,11 @@ function PlacesApp({
               setSearch(value);
             }}
           />
-          <PlacesDrawer snapPoint={snapPoint} onSnapPointChange={setSnapPoint}>
+          <PlacesDrawer
+            ref={drawer}
+            snapPoint={snapPoint}
+            onSnapPointChange={setSnapPoint}
+          >
             {selected ? (
               <PlaceDetails place={selected} onClose={() => setSelectedId(null)} />
             ) : (
@@ -307,6 +316,7 @@ function PlacesApp({
             fitResults={zoomToResults}
             selected={selected}
             target={mapTarget}
+            getFocusY={() => drawer.current?.getMapFocusY()}
             onSelect={select}
             onBoundsChange={setBounds}
             onUserLocationChange={updateUserLocation}
