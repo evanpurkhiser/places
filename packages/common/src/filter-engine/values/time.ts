@@ -3,6 +3,7 @@ import {z} from 'zod';
 import {defineValue, InvalidValueError} from '../definitions.ts';
 
 export type Time =
+  | {kind: 'today'}
   | {kind: 'instant'; epochMilliseconds: number}
   | {kind: 'clock'; minuteOfDay: number}
   | {kind: 'weekly'; minuteOfWeek: number};
@@ -45,14 +46,14 @@ function decodeTime(input: string): Time {
   }
 
   throw new InvalidValueError(
-    'Expected a time such as "6pm", "22:00", "mon 6pm", or an ISO timestamp with Z or a UTC offset. Use @now for the current instant.',
+    'Expected a time such as "6pm", "22:00", "mon 6pm", or an ISO timestamp with Z or a UTC offset. Use @now for the current instant or @today for the local day.',
   );
 }
 
 export const time = defineValue<Time>()({
   name: 'time',
   description:
-    'A local clock time ("6pm", "6:45", "22:00"), a weekly local time ("mon 6pm", "Monday 18:00"), an ISO timestamp with Z or a UTC offset ("2026-09-21T18:00:00-04:00"), or @now. Clock times mean today in each place’s time zone. Weekdays accept full names or three-letter abbreviations, ignoring case. Times without am/pm use a 24-hour clock and require minutes. @now is captured once per query; instants use Unix milliseconds.',
+    'A local clock time ("6pm", "6:45", "22:00"), a weekly local time ("mon 6pm", "Monday 18:00"), an ISO timestamp with Z or a UTC offset ("2026-09-21T18:00:00-04:00"), or the references @now and @today. Clock times and @today use each place’s time zone. Weekdays accept full names or three-letter abbreviations, ignoring case. Times without am/pm use a 24-hour clock and require minutes. @now is captured once per query; instants use Unix milliseconds.',
   literals: true,
   references: true,
   decode: literal => decodeTime(literal.value),
