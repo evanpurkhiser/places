@@ -1,30 +1,24 @@
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
+import {z} from 'zod';
 
 const key = 'places.lastLocation';
 
+const coordinates = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
+
 export function readLastLocation(): Point | null {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+    const stored = localStorage.getItem(key);
 
-    if (!Array.isArray(value)) {
+    if (!stored) {
       return null;
     }
 
-    const [longitude, latitude] = value;
-
-    if (
-      typeof longitude === 'number' &&
-      Math.abs(longitude) <= 180 &&
-      typeof latitude === 'number' &&
-      Math.abs(latitude) <= 90
-    ) {
-      return {longitude, latitude};
-    }
+    const [longitude, latitude] = coordinates.parse(JSON.parse(stored));
+    return {longitude, latitude};
   } catch {
-    // Storage can be blocked or contain invalid JSON.
+    // Storage may be blocked or contain invalid coordinates.
+    return null;
   }
-
-  return null;
 }
 
 export function saveLastLocation({longitude, latitude}: Point) {
