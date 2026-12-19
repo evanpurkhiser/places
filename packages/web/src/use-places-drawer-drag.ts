@@ -1,6 +1,8 @@
 import {
+  useCallback,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
@@ -63,6 +65,23 @@ export function usePlacesDrawerDrag(
     phase: 'pending' | 'claimed' | 'dragging';
   } | null>(null);
   const didDrag = useRef(false);
+  const settlingTo = useRef<DrawerSnapPoint | null>(null);
+
+  const clearAnimatedHeight = useCallback(() => {
+    settlingTo.current = null;
+    height.jump(0);
+    drawer.current?.removeAttribute('data-dragging');
+  }, [height]);
+
+  useLayoutEffect(() => {
+    const changedDestination =
+      settlingTo.current !== null && settlingTo.current !== snapPoint;
+
+    if (changedDestination || drag.current?.phase === 'dragging') {
+      drag.current = null;
+      clearAnimatedHeight();
+    }
+  }, [snapPoint, clearAnimatedHeight]);
 
   function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
     const {currentTarget, target} = event;
@@ -151,6 +170,7 @@ export function usePlacesDrawerDrag(
 
       gesture.startHeight = element.getBoundingClientRect().height;
       gesture.phase = 'dragging';
+      settlingTo.current = null;
       height.jump(gesture.startHeight);
       didDrag.current = true;
       element.setAttribute('data-dragging', '');
@@ -177,15 +197,12 @@ export function usePlacesDrawerDrag(
       0,
     );
     const index = velocity === undefined ? drawerSnapPoints.indexOf(snapPoint) : closest;
-    onSnapPointChange(drawerSnapPoints[index]!);
-
-    function complete() {
-      height.jump(0);
-      drawer.current?.removeAttribute('data-dragging');
-    }
+    const destination = drawerSnapPoints[index]!;
+    settlingTo.current = destination;
+    onSnapPointChange(destination);
 
     if (reduceMotion) {
-      complete();
+      clearAnimatedHeight();
       return;
     }
 
@@ -195,7 +212,7 @@ export function usePlacesDrawerDrag(
       damping: 34,
       mass: 0.85,
       velocity: velocity ?? 0,
-      onComplete: complete,
+      onComplete: clearAnimatedHeight,
     });
   }
 
