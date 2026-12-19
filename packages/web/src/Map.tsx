@@ -19,6 +19,7 @@ import Map, {
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
+import {readLastLocation, saveLastLocation} from './last-location.ts';
 import {labelLayout, pinImage, pinImageId} from './map-symbols.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
@@ -62,6 +63,7 @@ function useMapLocation(
 
       setLocationError('');
       setUserLocation(location);
+      saveLastLocation(location);
       onUserLocationChange(location, coords.accuracy);
     },
     [onUserLocationChange],
@@ -210,6 +212,7 @@ export function MapView({
   const map = useRef<MapRef>(null);
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
+  const [initialViewState] = useState(() => ({...home, ...readLastLocation()}));
 
   useEffect(() => {
     if (!container.current) {
@@ -327,7 +330,7 @@ export function MapView({
       <Map
         ref={map}
         mapLib={maplibregl}
-        initialViewState={home}
+        initialViewState={initialViewState}
         style={{position: 'absolute', inset: 0}}
         mapStyle={`https://basemaps.cartocdn.com/gl/${theme.basemap}-gl-style/style.json`}
         attributionControl={false}
