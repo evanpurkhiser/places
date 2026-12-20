@@ -27,19 +27,26 @@ import {SearchFilterMenu} from './SearchFilterMenu.tsx';
 const emptyPlaces: Place[] = [];
 
 export function App() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useQueryState('place', {history: 'replace'});
   const catalog = useCatalog();
   const selected = selectedId ? (catalog.places.get(selectedId) ?? null) : null;
-  const clearSelection = useCallback(() => setSelectedId(null), []);
+  const clearSelection = useCallback(() => void setSelectedId(null), [setSelectedId]);
 
-  if (catalog.isReady && selectedId && !selected) {
-    setSelectedId(null);
-  }
+  useEffect(() => {
+    if (catalog.isReady && selectedId !== null && !selected) {
+      clearSelection();
+    }
+  }, [catalog.isReady, selectedId, selected, clearSelection]);
 
   return (
     <SearchProvider onTagAdded={clearSelection}>
       <CatalogTagsContext value={catalog.tags}>
-        <PlacesApp catalog={catalog} selected={selected} setSelectedId={setSelectedId} />
+        <PlacesApp
+          catalog={catalog}
+          selectedId={selectedId}
+          selected={selected}
+          setSelectedId={setSelectedId}
+        />
       </CatalogTagsContext>
     </SearchProvider>
   );
@@ -47,10 +54,12 @@ export function App() {
 
 function PlacesApp({
   catalog,
+  selectedId,
   selected,
   setSelectedId,
 }: {
   catalog: ReturnType<typeof useCatalog>;
+  selectedId: string | null;
   selected: Place | null;
   setSelectedId: (id: string | null) => void;
 }) {
@@ -67,7 +76,9 @@ function PlacesApp({
   const parsedSearch = useMemo(() => parseSearch(search), [search]);
   const [debouncedSearch, setDebouncedSearch] = useState(appliedSearch);
   const [collapsed, setCollapsed] = useState(false);
-  const [snapPoint, setSnapPoint] = useState<DrawerSnapPoint>('peek');
+  const [snapPoint, setSnapPoint] = useState<DrawerSnapPoint>(() =>
+    selectedId ? 'middle' : 'peek',
+  );
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
   const {sort, referenceLocation} = ordering;
   const searchOptions = rpc.places.searchIds.queryOptions({
@@ -305,6 +316,8 @@ function PlacesApp({
           <MapView
             places={matches}
             fitResults={zoomToResults}
+            search={debouncedSearch}
+            selectedId={selectedId}
             selected={selected}
             target={mapTarget}
             onSelect={select}

@@ -8,6 +8,7 @@ import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {Info, Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import {useQueryState} from 'nuqs';
 import Map, {
   Layer,
   Marker,
@@ -21,6 +22,7 @@ import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
 import {labelLayout, pinImage, pinImageId} from './map-symbols.ts';
+import {parseMapView} from './map-view.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
 import {useCanHover} from './use-can-hover.ts';
@@ -39,6 +41,8 @@ const mapThemes = {
 interface Props {
   places: Place[];
   fitResults: boolean;
+  search: string;
+  selectedId: string | null;
   selected: Place | null;
   target: {place: Place; request: number} | null;
   onSelect: (place: Place) => void;
@@ -200,9 +204,47 @@ function MapActions({
   );
 }
 
+function useMapView(
+  map: RefObject<MapRef | null>,
+  selectedId: string | null,
+  fitResults: boolean,
+  search: string,
+) {
+  const [view, setView] = useQueryState('map', parseMapView);
+  const [initialViewState] = useState(() => view ?? {...home, ...readLastLocation()});
+  const lastView = useRef(view && parseMapView.serialize(view));
+
+  useEffect(() => {
+    const key = view && parseMapView.serialize(view);
+
+    if (view && key !== lastView.current) {
+      map.current?.jumpTo({center: [view.longitude, view.latitude], zoom: view.zoom});
+    }
+
+    lastView.current = key;
+  }, [view, map]);
+
+  function saveView(target: maplibregl.Map) {
+    const {lat, lng} = target.getCenter().wrap();
+    const next = {latitude: lat, longitude: lng, zoom: target.getZoom()};
+    lastView.current = parseMapView.serialize(next);
+    void setView(next);
+  }
+
+  return {
+    initialViewState,
+    hasView: Boolean(view),
+    saveView,
+    initialPlace: view ? selectedId : null,
+    initialSearch: view && fitResults ? search : null,
+  };
+}
+
 export function MapView({
   places,
   fitResults,
+  search,
+  selectedId,
   selected,
   target,
   onSelect,
@@ -212,7 +254,14 @@ export function MapView({
   const map = useRef<MapRef>(null);
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
-  const [initialViewState] = useState(() => ({...home, ...readLastLocation()}));
+  const {initialViewState, hasView, saveView, initialPlace, initialSearch} = useMapView(
+    map,
+    selectedId,
+    fitResults,
+    search,
+  );
+  const restoredPlace = useRef(initialPlace);
+  const restoredSearch = useRef(initialSearch);
 
   useEffect(() => {
     if (!container.current) {
@@ -274,6 +323,12 @@ export function MapView({
   const selectedLongitude = selected?.coordinates.longitude;
 
   useEffect(() => {
+    if (selectedId === restoredPlace.current) {
+      return;
+    }
+
+    restoredPlace.current = null;
+
     if (
       !map.current ||
       selectedLongitude === undefined ||
@@ -287,7 +342,7 @@ export function MapView({
       zoom: Math.max(map.current.getZoom(), 15),
       duration: 850,
     });
-  }, [selected?.id, selectedLatitude, selectedLongitude]);
+  }, [selectedId, selectedLatitude, selectedLongitude]);
 
   useEffect(() => {
     if (!map.current || !target) {
@@ -319,11 +374,17 @@ export function MapView({
   }, [places]);
 
   useEffect(() => {
+    if (fitResults && search === restoredSearch.current) {
+      return;
+    }
+
+    restoredSearch.current = null;
+
     if (fitResults && loaded) {
       setFocusOnNextLocation(false);
       fit();
     }
-  }, [fitResults, fit, loaded, setFocusOnNextLocation]);
+  }, [search, fitResults, fit, loaded, setFocusOnNextLocation]);
 
   return (
     <div ref={container} className="map-container">
@@ -366,11 +427,14 @@ export function MapView({
               missing.target.addImage(missing.id, image, {pixelRatio: 2});
             }
           });
-          setFocusOnNextLocation(!fitResults);
+          setFocusOnNextLocation(!fitResults && !hasView && !selectedId);
           setLoaded(true);
           reportBounds();
         }}
-        onMoveEnd={reportBounds}
+        onMoveEnd={({target}) => {
+          reportBounds();
+          saveView(target);
+        }}
         onResize={reportBounds}
         onError={() =>
           setError('The map could not load. Check your connection and WebGL support.')
