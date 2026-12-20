@@ -61,7 +61,7 @@ export const catalogSource = instagramSource
       .nullable(),
   });
 
-export const catalogPlaceTag = placeTag.pick({placeId: true, tagId: true, note: true});
+export const catalogPlaceTag = placeTag.pick({placeId: true, tagId: true});
 
 export const catalogPlaceSource = placeSource
   .pick({placeId: true, sourceId: true, description: true})

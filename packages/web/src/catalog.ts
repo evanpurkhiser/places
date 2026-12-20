@@ -24,7 +24,7 @@ const catalogSchemaVersions: Record<keyof CatalogSnapshot, number> = {
   places: 3,
   tags: 2,
   namespaces: 1,
-  place_tags: 2,
+  place_tags: 1,
   sources: 1,
   place_sources: 1,
   users: 1,
@@ -46,7 +46,7 @@ export const CatalogTagsContext = createContext<CatalogTag[]>([]);
 
 export type Place = Omit<CatalogSnapshot['places'][number], 'coordinates'> & {
   coordinates: Point;
-  tags: Array<CatalogTag & {note: string | null}>;
+  tags: CatalogTag[];
   sources: CatalogSnapshot['sources'];
   savedBy: Array<{userId: string; username: string; savedAt: string}>;
 };
@@ -246,11 +246,7 @@ function readCatalog(rows: CatalogSnapshot) {
       ...place,
       coordinates,
       createdAt: timestamp(place.createdAt),
-      tags: tagLinks.flatMap(({tagId, note}) => {
-        const tag = tagsById.get(tagId);
-
-        return tag ? [{...tag, note}] : [];
-      }),
+      tags: tagLinks.flatMap(({tagId}) => tagsById.get(tagId) ?? []),
       savedBy: saves
         .flatMap(({userId, savedAt}) => {
           const user = users.get(userId);
