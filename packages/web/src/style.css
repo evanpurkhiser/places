@@ -751,8 +751,24 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
   overflow-wrap: anywhere;
 }
 .place-note {
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.place-note img {
+  max-width: 100%;
+  height: auto;
+}
+.place-note > * {
+  margin: 0;
+}
+.place-note > * + * {
+  margin-top: 0.6em;
+}
+.place-note p,
+.place-note pre {
+  white-space: pre-wrap;
+}
+.place-note :is(ul, ol) {
+  padding-left: 1.5em;
 }
 .external-link {
   display: flex;

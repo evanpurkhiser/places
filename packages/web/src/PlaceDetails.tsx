@@ -3,6 +3,7 @@ import {ArrowLeft, ArrowUpRight, MapPin} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
+import {Note} from './Note.tsx';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
@@ -45,7 +46,7 @@ export function PlaceDetails({place, onClose}: {place: Place; onClose: () => voi
         <div>
           <PlaceTags key={place.id} place={place} />
         </div>
-        {place.userNote && <p className="place-note">{place.userNote}</p>}
+        {place.userNote && <Note>{place.userNote}</Note>}
         <p className="detail-saved">
           Saved{' '}
           <time dateTime={savedAt}>{savedDateFormat.format(new Date(savedAt))}</time>
