@@ -51,7 +51,10 @@ export type Place = Omit<CatalogSnapshot['places'][number], 'coordinates'> & {
   savedBy: Array<{userId: string; username: string; savedAt: string}>;
 };
 
-async function openCatalog() {
+const totalTables = Object.keys(catalogSchemaVersions).length;
+
+async function openCatalog(onProgress: (completed: number) => void) {
+  const completed = new Set<keyof CatalogSnapshot>();
   const {
     BrowserCollectionCoordinator,
     createBrowserWASQLitePersistence,
@@ -72,24 +75,38 @@ async function openCatalog() {
   ) {
     type Row = CatalogSnapshot[Table][number];
     type Utils = ElectricCollectionUtils<Row>;
+    const electric = electricCollectionOptions<Row>({
+      id: `catalog-${table}`,
+      getKey,
+      shapeOptions: {
+        url: new URL(`/api/catalog/shape/${table}`, location.origin).href,
+        columnMapper: snakeCamelMapper(),
+        liveSse: true,
+        onError() {
+          // The snapshot query takes over if the stream fails.
+        },
+      },
+    });
+
+    // SQLite can publish cached rows before Electric reaches its first up-to-date message.
+    const startSync = electric.sync.sync;
+    electric.sync.sync = params =>
+      startSync({
+        ...params,
+        markReady() {
+          params.markReady();
+          completed.add(table);
+          onProgress(completed.size);
+        },
+      });
+
     const collectionOptions = persistedCollectionOptions<
       Row,
       string | number,
       never,
       Utils
     >({
-      ...electricCollectionOptions<Row>({
-        id: `catalog-${table}`,
-        getKey,
-        shapeOptions: {
-          url: new URL(`/api/catalog/shape/${table}`, location.origin).href,
-          columnMapper: snakeCamelMapper(),
-          liveSse: true,
-          onError() {
-            // The snapshot query takes over if the stream fails.
-          },
-        },
-      }),
+      ...electric,
       persistence,
       schemaVersion: catalogSchemaVersions[table],
       initialRender: {strategy: 'network-first', networkTimeoutMs: 0},
@@ -114,11 +131,12 @@ export function useCatalog() {
   const [collection, setCollection] = useState<Awaited<
     ReturnType<typeof openCatalog>
   > | null>();
+  const [completed, setCompleted] = useState(0);
   const queryClient = useQueryClient();
   const previousRows = useRef<CatalogSnapshot | null>(null);
 
   useEffect(() => {
-    void openCatalog().then(setCollection, () => setCollection(null));
+    void openCatalog(setCompleted).then(setCollection, () => setCollection(null));
   }, []);
 
   const places = useLiveQuery(() => collection?.places);
@@ -185,6 +203,7 @@ export function useCatalog() {
   const catalog = useMemo(() => readCatalog(rows), [rows]);
   const isReady =
     (places.isEnabled && places.isReady) || (needsSnapshot && snapshot.isSuccess);
+  const syncing = needsSnapshot ? snapshot.isFetching : completed < totalTables;
   const readyToRefresh = needsSnapshot
     ? snapshot.isSuccess
     : live.every(query => query.isEnabled && query.isReady);
@@ -203,6 +222,13 @@ export function useCatalog() {
 
   return {
     ...catalog,
+    progress: syncing
+      ? {
+          completed: needsSnapshot ? undefined : completed,
+          total: totalTables,
+          immediate: isReady && rows.places.length === 0,
+        }
+      : null,
     isReady,
     error: needsSnapshot ? snapshot.error : null,
     retry: snapshot.refetch,

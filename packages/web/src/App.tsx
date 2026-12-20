@@ -252,6 +252,7 @@ function PlacesApp({
             </div>
           )}
           <PlaceSearch
+            progress={catalog.progress}
             search={search}
             error={parsedSearch.error?.message}
             filterMenu={
@@ -330,7 +331,37 @@ function PlacesApp({
   );
 }
 
+function CatalogProgress(
+  progress: NonNullable<ReturnType<typeof useCatalog>['progress']>,
+) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), progress.immediate ? 0 : 500);
+    return () => window.clearTimeout(timer);
+  }, [progress.immediate]);
+
+  if (!visible) {
+    return null;
+  }
+
+  return (
+    <div className="catalog-progress" role="status">
+      Syncing catalog
+      {progress.completed === undefined
+        ? '…'
+        : ` · ${progress.completed} of ${progress.total}`}
+      <progress
+        aria-label="Catalog sync"
+        max={progress.total}
+        value={progress.completed}
+      />
+    </div>
+  );
+}
+
 function PlaceSearch({
+  progress,
   search,
   error,
   filterMenu,
@@ -338,6 +369,7 @@ function PlaceSearch({
 }: {
   search: string;
   error: string | undefined;
+  progress: ReturnType<typeof useCatalog>['progress'];
   filterMenu: ReactNode;
   onChange: (value: string) => void;
 }) {
@@ -363,6 +395,7 @@ function PlaceSearch({
         />
         {filterMenu}
       </div>
+      {progress && <CatalogProgress {...progress} />}
       {error && (
         <div id="search-error" className="query-error" role="status">
           <p>{error}</p>
