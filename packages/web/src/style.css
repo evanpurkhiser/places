@@ -753,6 +753,10 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
 .place-note {
   overflow-wrap: anywhere;
 }
+.place-note img {
+  max-width: 100%;
+  height: auto;
+}
 .place-note > * {
   margin: 0;
 }
