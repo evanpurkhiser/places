@@ -12,6 +12,8 @@ type Bitmap = Pick<ImageData, 'data' | 'width' | 'height'>;
 
 function opticalOffset({data, width, height}: Bitmap, background: Uint8ClampedArray) {
   const [red, green, blue] = background;
+
+  // Pixel centers run from 0 to width - 1, so a 96px bitmap centers on 47.5.
   const centerX = (width - 1) / 2;
   const centerY = (height - 1) / 2;
   let mass = 0,
@@ -28,8 +30,13 @@ function opticalOffset({data, width, height}: Bitmap, background: Uint8ClampedAr
       continue;
     }
 
+    // Each RGBA pixel contributes the shift that would bring it to the center.
+    // A top-heavy glyph therefore produces a positive (downward) y offset.
     const x = centerX - ((i / 4) % width);
     const y = centerY - Math.floor(i / 4 / width);
+
+    // Opacity measures the silhouette. Weighting it by RGB distance from the
+    // pin fill gives prominent details more influence than faint ones like steam.
     const weight =
       alpha * Math.hypot(data[i] - red, data[i + 1] - green, data[i + 2] - blue);
 
@@ -45,6 +52,8 @@ function opticalOffset({data, width, height}: Bitmap, background: Uint8ClampedAr
     return {x: 0, y: 0};
   }
 
+  // Divide each sum of weighted shifts by its own total weight before blending.
+  // Apply only part of the result so a heart still has room below its tip.
   function offset(moment: number, weightedMoment: number) {
     const mean = moment / mass;
     const weighted = contrast ? weightedMoment / contrast : mean;
@@ -62,8 +71,13 @@ export function emojiPlacement(
 ) {
   const {x, y} = opticalOffset(bitmap, background);
   const {data, width, height} = bitmap;
+
+  // Moving the glyph by (x, y) moves the pin center by (-x, -y) in glyph space.
   const centerX = (width - 1) / 2 - x;
   const centerY = (height - 1) / 2 - y;
+
+  // Track squared distances so we only take one square root. Starting at the
+  // available radius squared caps the scale at 1 for glyphs that already fit.
   let extent = radius ** 2;
 
   // Fit the shifted silhouette inside the rim, ignoring faint antialiasing.
@@ -111,11 +125,14 @@ export function drawPinEmoji(
     return;
   }
 
+  // The ink spans [-left, right] and [-top, bottom] relative to the text
+  // origin. Negating each midpoint centers the ink before optical adjustment.
   const fit = (radius * 2 * pixelRatio) / diameter;
   context.translate(size / 2, size / 2);
   context.scale(fit, fit);
   context.fillText(emoji, (left - right) / 2, (top - bottom) / 2);
 
+  // Sampling the pin center includes any tint from a search annotation.
   const pixels = context.getImageData(0, 0, size, size);
   const {x, y, scale} = emojiPlacement(
     pixels,
@@ -123,6 +140,8 @@ export function drawPinEmoji(
     (radius - rimGap) * pixelRatio,
   );
 
+  // The target origin is the pin center in logical pixels. Convert back to
+  // bitmap units so the fit scales the glyph and its offset together.
   target.save();
   target.scale(scale / pixelRatio, scale / pixelRatio);
   target.drawImage(context.canvas, x - size / 2, y - size / 2);
