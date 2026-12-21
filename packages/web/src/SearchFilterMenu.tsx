@@ -26,14 +26,10 @@ export function SearchFilterMenu({
   visiblePlaces,
   allPlaces,
   onClear,
-  zoomToResults,
-  onZoomToResultsChange,
 }: {
   visiblePlaces: Place[];
   allPlaces: ReadonlyMap<string, Place>;
   onClear: () => void;
-  zoomToResults: boolean;
-  onZoomToResultsChange: (value: boolean) => void;
 }) {
   const {search, setSearch} = useSearch();
   const [open, setOpen] = useState(false);
@@ -91,15 +87,6 @@ export function SearchFilterMenu({
                   <Clock size={16} /> Open{' '}
                   <ChevronRight size={16} className="search-filter-chevron" />
                 </Button>
-                <hr className="search-filter-divider" />
-                <label className="search-filter-row search-filter-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={zoomToResults}
-                    onChange={event => onZoomToResultsChange(event.target.checked)}
-                  />
-                  Zoom to results
-                </label>
               </>
             ) : (
               <>
