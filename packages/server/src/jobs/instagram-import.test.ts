@@ -19,6 +19,7 @@ import {
   tags,
   users,
 } from '../db/schema.ts';
+import {testConfig} from '../fixtures/config.ts';
 import {temporaryDatabase} from '../fixtures/database.ts';
 import {ImportUnavailableError, InvalidImportInputError} from '../importers/errors.ts';
 import {
@@ -75,7 +76,7 @@ describe.skipIf(!testUrl)('Instagram ingestion with PostgreSQL and pg-boss', () 
   } = temporaryDatabase('places_instagram', testUrl);
   const config = configSchema.parse({
     database: {url: databaseUrl.href},
-    openai: {key: 'test'},
+    ...testConfig,
     instagram: {
       alwaysApplyTags: ['needs-review', 'imported'],
       excludedNamespaces: ['rating'],
