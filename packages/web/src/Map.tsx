@@ -9,7 +9,7 @@ import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {Info, Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import {parseAsBoolean, useQueryState} from 'nuqs';
+import {parseAsBoolean, useQueryState, useQueryStates} from 'nuqs';
 import Map, {
   Layer,
   Marker,
@@ -23,7 +23,7 @@ import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
 import {labelLayout, pinImage, pinProperties, pinStylesById} from './map-symbols.ts';
-import {parseMapView} from './map-view.ts';
+import {parseBounds, parseMapView} from './map-view.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
 import {useCanHover} from './use-can-hover.ts';
@@ -250,9 +250,9 @@ export function MapView({
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const {initialViewState, hasView, saveView, initialPlace} = useMapView(map, selectedId);
-  const [zoom, setZoom] = useQueryState(
-    'zoom',
-    parseAsBoolean.withOptions({history: 'replace'}),
+  const [{zoom, bbox}, setRequest] = useQueryStates(
+    {zoom: parseAsBoolean, bbox: parseBounds},
+    {history: 'replace'},
   );
   const restoredPlace = useRef(initialPlace);
 
@@ -371,17 +371,24 @@ export function MapView({
   }, [places]);
 
   useEffect(() => {
-    if (!loaded || !zoom || resultsStatus === 'pending') {
+    if (
+      !loaded ||
+      !map.current ||
+      (!bbox && !zoom) ||
+      (!bbox && resultsStatus === 'pending')
+    ) {
       return;
     }
 
-    void setZoom(null);
+    void setRequest(null);
     setFocusOnNextLocation(false);
 
-    if (resultsStatus === 'ready') {
+    if (bbox) {
+      map.current.fitBounds(bbox, {padding: 40, duration: 0});
+    } else if (resultsStatus === 'ready') {
       fit();
     }
-  }, [zoom, loaded, resultsStatus, fit, setZoom, setFocusOnNextLocation]);
+  }, [bbox, zoom, loaded, resultsStatus, fit, setRequest, setFocusOnNextLocation]);
 
   return (
     <div ref={container} className="map-container">
@@ -424,7 +431,7 @@ export function MapView({
               missing.target.addImage(missing.id, image, {pixelRatio: 2});
             }
           });
-          setFocusOnNextLocation(!zoom && !hasView && !selectedId);
+          setFocusOnNextLocation(!zoom && !bbox && !hasView && !selectedId);
           setLoaded(true);
           reportBounds();
         }}
