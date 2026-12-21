@@ -32,9 +32,7 @@ const palette = {
 const pinColors = new Map(Object.entries(palette));
 
 const pinImageSize = 48;
-const pinPixelRatio = 2;
 
-const bitmapSize = pinImageSize * pinPixelRatio;
 const strokeAndShadowPadding = 5;
 const pinRadius = pinImageSize / 2 - strokeAndShadowPadding;
 const getPinContext = createPinCanvas();
@@ -58,24 +56,25 @@ export function pinProperties(
   emoji = '',
   style: PinStyle = {},
 ) {
-  const {color = ''} = style;
+  const {color = '', variant = 'normal'} = style;
 
   return {
-    icon: `place-pin:${scheme}:${pinColors.get(color) ?? color}:${style.icon ?? emoji}`,
-    scale: scales[style.variant ?? 'normal'],
+    icon: `place-pin:${scheme}:${variant}:${pinColors.get(color) ?? color}:${style.icon ?? emoji}`,
+    scale: scales[variant],
     opacity: style.opacity ?? 1,
   };
 }
 
 export function registerPinImages(
-  map: Pick<MapLibreMap, 'setMissingStyleImageResolver' | 'addImage'>,
+  map: Pick<MapLibreMap, 'setMissingStyleImageResolver' | 'addImage' | 'getPixelRatio'>,
 ) {
   // MapLibre waits for the resolver before completing the current symbol request.
   map.setMissingStyleImageResolver(id => {
-    const image = pinImage(id);
+    const pixelRatio = map.getPixelRatio();
+    const image = pinImage(id, pixelRatio);
 
     if (image) {
-      map.addImage(id, image, {pixelRatio: pinPixelRatio});
+      map.addImage(id, image, {pixelRatio});
     }
   });
 
@@ -85,24 +84,27 @@ export function registerPinImages(
 }
 
 // Canvas sprites preserve the platform's color emoji in MapLibre's collision system.
-function pinImage(id: string) {
-  const scheme = /^place-pin:(light|dark):([^:]*):/.exec(id);
+function pinImage(id: string, pixelRatio: number) {
+  const scheme = /^place-pin:(light|dark):(normal|large):([^:]*):/.exec(id);
 
   if (!scheme) {
     return null;
   }
 
   const theme = scheme[1] === 'dark' ? pinThemes.dark : pinThemes.light;
+  const scale = scheme[2] === 'large' ? scales.large : scales.normal;
+  const bitmapSize = Math.round(pinImageSize * scale * pixelRatio);
   const context = getPinContext(bitmapSize);
 
   if (!context) {
     return null;
   }
 
-  context.scale(pinPixelRatio, pinPixelRatio);
-  context.translate(pinImageSize / 2, pinImageSize / 2);
+  const pixelsPerUnit = scale * pixelRatio;
+  context.translate(bitmapSize / 2, bitmapSize / 2);
+  context.scale(pixelsPerUnit, pixelsPerUnit);
 
-  drawPinBackground(context, theme, scheme[2]);
+  drawPinBackground(context, theme, scheme[3], pixelsPerUnit);
 
   const emoji = id.slice(scheme[0].length);
 
@@ -112,7 +114,7 @@ function pinImage(id: string) {
       emoji,
       theme.glyph,
       pinRadius - context.lineWidth / 2,
-      pinPixelRatio,
+      pixelsPerUnit,
     );
   } else {
     drawDefaultPin(context, theme.glyph);
@@ -125,6 +127,7 @@ function drawPinBackground(
   context: OffscreenCanvasRenderingContext2D,
   theme: (typeof pinThemes)[keyof typeof pinThemes],
   color: string,
+  pixelsPerUnit: number,
 ) {
   context.beginPath();
   context.arc(0, 0, pinRadius, 0, Math.PI * 2);
@@ -137,8 +140,8 @@ function drawPinBackground(
   context.save();
   // Canvas shadows use bitmap pixels regardless of the current transform.
   context.shadowColor = theme.shadow;
-  context.shadowBlur = 3 * pinPixelRatio;
-  context.shadowOffsetY = 1.5 * pinPixelRatio;
+  context.shadowBlur = 3 * pixelsPerUnit;
+  context.shadowOffsetY = 1.5 * pixelsPerUnit;
   context.fill();
   context.restore();
 

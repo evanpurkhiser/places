@@ -530,7 +530,6 @@ export function MapView({
             type="symbol"
             layout={{
               'icon-image': ['get', 'icon'],
-              'icon-size': ['get', 'scale'],
               'icon-allow-overlap': true,
               'icon-ignore-placement': false,
               // The sprite includes space around the pin for its shadow.
