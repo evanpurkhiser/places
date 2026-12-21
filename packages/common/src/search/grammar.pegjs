@@ -18,20 +18,21 @@ or_expression
     }
 
 and_expression
-  = first:unary_expression rest:(and_separator next:unary_expression { return next; })* {
+  = first:annotated_expression rest:(and_separator next:annotated_expression { return next; })* {
       return nodes.logical('and', first, rest, span());
     }
 
 and_separator = _ and_operator _ / whitespace !and_operator !or_operator
 
-unary_expression
-  = negation _ expression:unary_expression { return nodes.not(expression, span()); }
-  / primary
-
-primary
-  = base:(group / filter) attrs:attributes? {
+annotated_expression
+  = base:unary_expression attrs:attributes? {
       return attrs ? nodes.annotate(base, attrs, span()) : base;
     }
+
+unary_expression
+  = negation _ expression:unary_expression { return nodes.not(expression, span()); }
+  / group
+  / filter
 
 attributes
   = '{' _ first:attribute rest:(_ ',' _ item:attribute { return item; })* _ '}' {

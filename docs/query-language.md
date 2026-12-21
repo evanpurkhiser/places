@@ -142,7 +142,9 @@ Pins accept `color`, `icon` (one emoji), `variant`
 Each matching branch contributes its attributes.
 Children override group defaults and later siblings win ties per attribute.
 Only successful branches contribute pin styles.
-Use `(!tag[visited]){color:green}` to style a negated condition.
+Styles apply after negation,
+so `!open[9am]{color:red, opacity:0.2}` dims places
+that don’t match `open[9am]`.
 
 Use six-digit hex colors such as `#ff9900` or red, orange, gold, yellow, green,
 teal, blue, purple, pink, black, white or gray.

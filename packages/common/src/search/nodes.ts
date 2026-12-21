@@ -33,7 +33,7 @@ export const nodes = {
     return {...span, name, value};
   },
   annotate(
-    base: Filter | (SourceSpan & {type: 'group'; expression: Expression}),
+    base: Extract<Expression, {type: 'filter' | 'group' | 'not'}>,
     attributes: Attribute[],
     span: SourceSpan,
   ): Expression {

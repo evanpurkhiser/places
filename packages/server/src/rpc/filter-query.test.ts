@@ -159,6 +159,21 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
     ]);
   });
 
+  it.each(['!tag[cafe]', '(!tag[cafe])'])(
+    'styles the matching %s branch',
+    async query => {
+      const result = await client.places.searchMap({
+        query: `tag[cafe]{color:teal} OR ${query}{color:red, opacity:0.2}`,
+        sort: 'name',
+      });
+
+      expect(result.annotations).toEqual([
+        {ids: [bakeryId], style: {color: 'red', opacity: 0.2}},
+        {ids: [cafeId], style: {color: 'teal'}},
+      ]);
+    },
+  );
+
   it('groups equal resolved styles in search order', async () => {
     const result = await client.places.searchMap({
       query:

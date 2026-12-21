@@ -233,10 +233,10 @@ function peg$parse(input, options) {
   function peg$f6(first, rest) {
     return nodes.logical('and', first, rest, span());
   }
-  function peg$f7(expression) {    return nodes.not(expression, span());  }
-  function peg$f8(base, attrs) {
+  function peg$f7(base, attrs) {
     return attrs ? nodes.annotate(base, attrs, span()) : base;
   }
+  function peg$f8(expression) {    return nodes.not(expression, span());  }
   function peg$f9(first, item) {    return item;  }
   function peg$f10(first, rest) {
     return [first, ...rest];
@@ -690,13 +690,13 @@ function peg$parse(input, options) {
     }
 
     s0 = peg$currPos;
-    s1 = peg$parseunary_expression();
+    s1 = peg$parseannotated_expression();
     if (s1 !== peg$FAILED) {
       s2 = [];
       s3 = peg$currPos;
       s4 = peg$parseand_separator();
       if (s4 !== peg$FAILED) {
-        s5 = peg$parseunary_expression();
+        s5 = peg$parseannotated_expression();
         if (s5 !== peg$FAILED) {
           peg$savedPos = s3;
           s3 = peg$f5(s1, s5);
@@ -713,7 +713,7 @@ function peg$parse(input, options) {
         s3 = peg$currPos;
         s4 = peg$parseand_separator();
         if (s4 !== peg$FAILED) {
-          s5 = peg$parseunary_expression();
+          s5 = peg$parseannotated_expression();
           if (s5 !== peg$FAILED) {
             peg$savedPos = s3;
             s3 = peg$f5(s1, s5);
@@ -808,10 +808,41 @@ function peg$parse(input, options) {
     return s0;
   }
 
+  function peg$parseannotated_expression() {
+    let s0, s1, s2;
+
+    const key = peg$currPos * 33 + 7;
+    const cached = peg$resultsCache[key];
+
+    if (cached) {
+      peg$currPos = cached.nextPos;
+
+      return cached.result;
+    }
+
+    s0 = peg$currPos;
+    s1 = peg$parseunary_expression();
+    if (s1 !== peg$FAILED) {
+      s2 = peg$parseattributes();
+      if (s2 === peg$FAILED) {
+        s2 = null;
+      }
+      peg$savedPos = s0;
+      s0 = peg$f7(s1, s2);
+    } else {
+      peg$currPos = s0;
+      s0 = peg$FAILED;
+    }
+
+    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
+
+    return s0;
+  }
+
   function peg$parseunary_expression() {
     let s0, s1, s2, s3;
 
-    const key = peg$currPos * 33 + 7;
+    const key = peg$currPos * 33 + 8;
     const cached = peg$resultsCache[key];
 
     if (cached) {
@@ -827,7 +858,7 @@ function peg$parse(input, options) {
       s3 = peg$parseunary_expression();
       if (s3 !== peg$FAILED) {
         peg$savedPos = s0;
-        s0 = peg$f7(s3);
+        s0 = peg$f8(s3);
       } else {
         peg$currPos = s0;
         s0 = peg$FAILED;
@@ -837,41 +868,10 @@ function peg$parse(input, options) {
       s0 = peg$FAILED;
     }
     if (s0 === peg$FAILED) {
-      s0 = peg$parseprimary();
-    }
-
-    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
-
-    return s0;
-  }
-
-  function peg$parseprimary() {
-    let s0, s1, s2;
-
-    const key = peg$currPos * 33 + 8;
-    const cached = peg$resultsCache[key];
-
-    if (cached) {
-      peg$currPos = cached.nextPos;
-
-      return cached.result;
-    }
-
-    s0 = peg$currPos;
-    s1 = peg$parsegroup();
-    if (s1 === peg$FAILED) {
-      s1 = peg$parsefilter();
-    }
-    if (s1 !== peg$FAILED) {
-      s2 = peg$parseattributes();
-      if (s2 === peg$FAILED) {
-        s2 = null;
+      s0 = peg$parsegroup();
+      if (s0 === peg$FAILED) {
+        s0 = peg$parsefilter();
       }
-      peg$savedPos = s0;
-      s0 = peg$f8(s1, s2);
-    } else {
-      peg$currPos = s0;
-      s0 = peg$FAILED;
     }
 
     peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
