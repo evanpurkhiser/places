@@ -23,6 +23,7 @@ import {
 } from '../db/schema.ts';
 import {geographyPoint} from '../filter-engine/geography.ts';
 import {preparePlaceQuery} from '../filter-engine/index.ts';
+import {loadOverlays} from '../filter-engine/overlays.ts';
 import {compilePins, MapPlan} from '../filter-engine/styles.ts';
 import {enqueueImport, getImportStatus, listImportStatuses} from '../importers/index.ts';
 import {syncQueue, syncPayload} from '../jobs/gmaps-sync.ts';
@@ -183,7 +184,11 @@ export const placeRouter = api.router({
       row.style && Object.keys(row.style).length ? [[row.id, row.style] as const] : [],
     );
 
-    return {ids: rows.map(row => row.id), annotations: Object.fromEntries(annotations)};
+    return {
+      ids: rows.map(row => row.id),
+      overlays: await loadOverlays(context.db, query, map),
+      annotations: Object.fromEntries(annotations),
+    };
   }),
   searchIds: api.searchIds.handler(async ({input, context}) => {
     const {where, orderBy} = await orderedPlaceQuery(context, input);

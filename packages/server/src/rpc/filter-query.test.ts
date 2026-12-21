@@ -146,6 +146,19 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
     ).toEqual([cafeId]);
   });
 
+  it('draws query areas even with no matching rows', async () => {
+    const result = await client.places.searchMap({
+      query:
+        '(location[radius(point(0,0),1mi)] OR location[rect(point(170,10),point(-170,-10))]{fill:red}){outline:green} OR location[sector(point(0,0), bearing:45deg,range:1km)] OR location[radius(point(0,0),2mi)]{overlay:false}',
+    });
+    expect(result.ids).toEqual([]);
+    expect(result.overlays).toMatchObject([
+      {outline: 'green', fill: 'green', geometry: {type: 'Polygon'}},
+      {outline: 'green', fill: 'red', geometry: {type: 'MultiPolygon'}},
+      {outline: 'teal', fill: 'teal', geometry: {type: 'Polygon'}},
+    ]);
+  });
+
   it('merges matching branches over defaults and ignores failed conjunctions', async () => {
     const result = await client.places.searchMap({
       query:

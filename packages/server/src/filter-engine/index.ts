@@ -100,7 +100,7 @@ export async function preparePlaceQuery(
         baseContext,
       )
     : undefined;
-  const context: Context = {...baseContext, referencePoint};
+  const context: Context = {...baseContext, referencePoint, geometries: map?.geometries};
 
   const resolved = await placeFilterEngine.resolve(prepared, context);
 

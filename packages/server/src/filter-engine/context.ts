@@ -1,6 +1,6 @@
 import {InvalidValueError} from '@places/common/filter-engine';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {eq} from 'drizzle-orm';
+import {eq, type SQL} from 'drizzle-orm';
 
 import type {Database} from '../db/index.ts';
 import {tags} from '../db/schema.ts';
@@ -15,6 +15,7 @@ export type {Point} from '@places/common/filter-engine/values/geographic-point';
 
 export interface Context {
   readonly now: number;
+  readonly geometries?: Map<SQL, SQL>;
   readonly referencePoint?: Point;
   tagExists(name: string): Promise<boolean>;
   resolvePoint(name: string): Promise<Point>;

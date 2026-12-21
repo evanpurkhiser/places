@@ -23,9 +23,23 @@ function createSector(center: SQL, heading: SQL, range: SQL, spread: number): SQ
   )`;
 }
 
-function compileGeographicPredicate(predicate: GeographicPredicate): SQL {
+function distanceMatch(shape: SQL, distance: SQL, geometries?: Map<SQL, SQL>) {
+  const match = sql`ST_DWithin(${places.coordinates}, ${shape}, ${distance})`;
+  geometries?.set(match, sql`ST_Buffer(${shape}, ${distance}, 32)::geometry`);
+
+  return match;
+}
+
+function compileGeographicPredicate(
+  predicate: GeographicPredicate,
+  geometries?: Map<SQL, SQL>,
+): SQL {
   if (predicate.kind === 'radius') {
-    return sql`ST_DWithin(${places.coordinates}, ${geographyPoint(predicate.origin)}, ${predicate.distance})`;
+    return distanceMatch(
+      geographyPoint(predicate.origin),
+      sql`${predicate.distance}`,
+      geometries,
+    );
   }
 
   if (predicate.kind === 'rect') {
@@ -38,7 +52,16 @@ function compileGeographicPredicate(predicate: GeographicPredicate): SQL {
         ? sql`(${longitude} >= ${west} or ${longitude} <= ${east})`
         : sql`${longitude} between ${west} and ${east}`;
 
-    return sql`(${latitude} between ${south} and ${north} and ${longitudeRange})`;
+    const match = sql`(${latitude} between ${south} and ${north} and ${longitudeRange})`;
+    const box = (left: number, right: number) =>
+      sql`ST_MakeEnvelope(${left},${south},${right},${north},4326)`;
+    geometries?.set(
+      match,
+      west > east
+        ? sql`ST_Collect(${box(west, 180)},${box(-180, east)})`
+        : box(west, east),
+    );
+    return match;
   }
 
   const center = geographyPoint(predicate.origin);
@@ -61,14 +84,15 @@ function compileGeographicPredicate(predicate: GeographicPredicate): SQL {
   })();
 
   if (predicate.spread === 360) {
-    return sql`ST_DWithin(${places.coordinates}, ${center}, ${range} + ${predicate.buffer})`;
+    return distanceMatch(center, sql`${range} + ${predicate.buffer}::float8`, geometries);
   }
 
   const sector = createSector(center, heading, range, predicate.spread);
 
-  return sql`ST_DWithin(${places.coordinates}, ${sector}, ${predicate.buffer})`;
+  return distanceMatch(sector, sql`${predicate.buffer}`, geometries);
 }
 
 export const locationCompiler = {
-  compile: ({condition}) => compileGeographicPredicate(condition.value),
+  compile: ({condition}, context) =>
+    compileGeographicPredicate(condition.value, context.geometries),
 } satisfies FilterCompilerFor<typeof locationDefinition, SQL, Context>;

@@ -349,7 +349,25 @@ export const pinStyle = z.object({
 
 export type PinStyle = z.infer<typeof pinStyle>;
 
+export const areaStyle = z.object({
+  outline: mapColor.optional(),
+  fill: mapColor.optional(),
+  overlay: z.boolean().optional(),
+});
+
+export type AreaStyle = z.infer<typeof areaStyle>;
+const ring = z.array(z.tuple([z.number(), z.number()]));
+const polygon = z.array(ring);
+
+export const areaGeometry = z.discriminatedUnion('type', [
+  z.object({type: z.literal('Polygon'), coordinates: polygon}),
+  z.object({type: z.literal('MultiPolygon'), coordinates: z.array(polygon)}),
+]);
+
 const mapResult = z.object({
+  overlays: z.array(
+    z.object({geometry: areaGeometry, outline: mapColor, fill: mapColor}),
+  ),
   ids: z.array(placeId),
   annotations: z.record(placeId, pinStyle),
 });

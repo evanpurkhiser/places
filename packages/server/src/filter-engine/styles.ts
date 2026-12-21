@@ -1,4 +1,9 @@
-import {pinStyle, type PinStyle} from '@places/common/contract/place';
+import {
+  areaStyle,
+  type AreaStyle,
+  pinStyle,
+  type PinStyle,
+} from '@places/common/contract/place';
 import {
   SearchError,
   type Expression,
@@ -11,8 +16,25 @@ function invalid(attribute: Attribute, message: string): never {
   throw new SearchError([{code: 'invalid_value', message, location: attribute.location}]);
 }
 
-function parseStyle(attributes: Attribute[]) {
-  const style: PinStyle = {};
+interface Style {
+  pin?: PinStyle;
+  area?: AreaStyle;
+}
+
+function attributeValue(name: string, value: string) {
+  if (name === 'opacity' && /^(?:\d+\.?\d*|\.\d+)$/.test(value)) {
+    return Number(value);
+  }
+
+  if (name === 'overlay' && (value === 'true' || value === 'false')) {
+    return value === 'true';
+  }
+
+  return value;
+}
+
+function parseStyle(attributes: Attribute[], hasArea: boolean) {
+  const style: Style = {};
 
   for (const attribute of attributes) {
     const {
@@ -20,49 +42,54 @@ function parseStyle(attributes: Attribute[]) {
       value: {value},
     } = attribute;
 
-    if (!Object.hasOwn(pinStyle.shape, name)) {
+    const isArea = hasArea && Object.hasOwn(areaStyle.shape, name);
+    const schema = isArea ? areaStyle : pinStyle;
+
+    if (!Object.hasOwn(schema.shape, name)) {
       invalid(attribute, `Unknown map attribute: ${name}`);
     }
 
-    if (Object.hasOwn(style, name)) {
+    const target = isArea ? 'area' : 'pin';
+    const values = (style[target] ??= {});
+
+    if (Object.hasOwn(values, name)) {
       invalid(attribute, `Duplicate attribute: ${name}`);
     }
 
-    const parsed = pinStyle.safeParse({
-      [name]:
-        name === 'opacity' && /^(?:\d+\.?\d*|\.\d+)$/.test(value) ? Number(value) : value,
-    });
+    const parsed = schema.safeParse({[name]: attributeValue(name, value)});
 
     if (!parsed.success) {
       invalid(attribute, `Invalid ${name}: ${value}`);
     }
 
-    Object.assign(style, parsed.data);
+    Object.assign(values, parsed.data);
   }
 
   return style;
 }
 
 export class MapPlan {
-  readonly styles = new Map<Expression, PinStyle>();
+  readonly styles = new Map<Expression, Style>();
+  readonly geometries = new Map<SQL, SQL>();
   readonly predicates = new Map<Expression, SQL>();
 }
 
 export function validateStyles(query: Query, plan?: MapPlan) {
-  function visit(node: Expression) {
+  function visit(node: Expression): boolean {
     if ('children' in node) {
-      node.children.forEach(visit);
-      return;
+      // Validate every branch even after finding a location filter.
+      return node.children.map(visit).includes(true);
     }
 
+    const hasArea =
+      'expression' in node ? visit(node.expression) : node.key === 'location';
+
     if (node.attributes) {
-      const style = parseStyle(node.attributes);
+      const style = parseStyle(node.attributes, hasArea);
       plan?.styles.set(node, style);
     }
 
-    if ('expression' in node) {
-      visit(node.expression);
-    }
+    return hasArea;
   }
 
   if (query) {
@@ -76,7 +103,7 @@ export function compilePins(node: Query, plan: MapPlan): SQL<PinStyle> | undefin
     return;
   }
 
-  const defaults = plan.styles.get(node);
+  const defaults = plan.styles.get(node)?.pin;
   const parts: SQL[] = defaults ? [sql`${JSON.stringify(defaults)}::jsonb`] : [];
 
   if (node.type === 'group') {

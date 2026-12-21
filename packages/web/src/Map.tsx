@@ -242,6 +242,43 @@ function useMapView(
   };
 }
 
+function AreaLayers({overlays = []}: {overlays?: MapResult['overlays']}) {
+  return (
+    <Source
+      id="areas"
+      type="geojson"
+      data={{
+        type: 'FeatureCollection',
+        features: overlays.map(({geometry, ...properties}) => ({
+          type: 'Feature',
+          geometry,
+          properties,
+        })),
+      }}
+    >
+      <Layer
+        id="area-fill"
+        type="fill"
+        paint={{
+          'fill-color': ['get', 'fill'],
+          'fill-opacity': 0.06,
+          'fill-antialias': false,
+        }}
+      />
+      <Layer
+        id="area-outline"
+        type="line"
+        paint={{
+          'line-color': ['get', 'outline'],
+          'line-width': 2,
+          'line-dasharray': [3, 2],
+          'line-opacity': 0.8,
+        }}
+      />
+    </Source>
+  );
+}
+
 export function MapView({
   places,
   mapResult,
@@ -473,6 +510,7 @@ export function MapView({
             />
           </Marker>
         )}
+        <AreaLayers overlays={mapResult?.overlays} />
         <Source id="places" type="geojson" data={data}>
           <Layer
             id="place-labels"
