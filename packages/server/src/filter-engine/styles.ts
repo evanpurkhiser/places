@@ -4,7 +4,7 @@ import {sql, type SQL} from 'drizzle-orm';
 
 import type {PlacePredicate} from './predicate.ts';
 
-interface MapPlan {
+export interface MapPlan {
   styles: ReadonlyMap<Expression, PinStyle>;
   getPredicate(expression: Expression): PlacePredicate;
 }

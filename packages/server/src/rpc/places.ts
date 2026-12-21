@@ -172,8 +172,8 @@ export const placeRouter = api.router({
     });
   }),
   searchMap: api.searchMap.handler(async ({input, context}) => {
-    const {where, orderBy, pins} = await orderedPlaceQuery(context, input, {
-      includePins: true,
+    const {where, orderBy, pins, overlay} = await orderedPlaceQuery(context, input, {
+      includeMap: true,
     });
     const rows = await context.db
       .select({id: places.id, ...(pins ? {style: pins} : {})})
@@ -181,7 +181,11 @@ export const placeRouter = api.router({
       .where(where)
       .orderBy(...orderBy);
 
-    return {ids: rows.map(row => row.id), annotations: pins ? groupPins(rows) : []};
+    return {
+      overlay,
+      ids: rows.map(row => row.id),
+      annotations: pins ? groupPins(rows) : [],
+    };
   }),
   getLink: api.getLink.handler(({input, context}) => ({
     url: getMapLink(context.config.server.publicUrl, input),
@@ -353,11 +357,16 @@ async function resolvePlaceTag(
 async function orderedPlaceQuery(
   context: Pick<Context, 'db' | 'google'>,
   input: PlaceSearchInput | undefined,
-  options?: {includePins: boolean},
+  options?: {includeMap: boolean},
 ) {
-  const {predicate, referencePoint, pins} = await queryPredicate(context, input, options);
+  const {predicate, referencePoint, pins, overlay} = await queryPredicate(
+    context,
+    input,
+    options,
+  );
   return {
     pins,
+    overlay,
     where: predicate,
     orderBy: placeOrder(input?.sort ?? 'recently-saved', referencePoint),
   };
@@ -366,13 +375,16 @@ async function orderedPlaceQuery(
 async function queryPredicate(
   context: Pick<Context, 'db' | 'google'>,
   input: Pick<PlaceSearchInput, 'query' | 'referenceLocation'> | undefined,
-  options?: {includePins: boolean},
+  options?: {includeMap: boolean},
 ) {
-  const {predicate, referencePoint, pins} = await preparePlaceQuery(input?.query ?? '', {
-    ...context,
-    referenceLocation: input?.referenceLocation,
-    ...options,
-  }).catch(error => {
+  const {predicate, referencePoint, pins, overlay} = await preparePlaceQuery(
+    input?.query ?? '',
+    {
+      ...context,
+      referenceLocation: input?.referenceLocation,
+      ...options,
+    },
+  ).catch(error => {
     if (error instanceof SearchError) {
       throw new ORPCError('BAD_REQUEST', {
         message: error.message,
@@ -383,5 +395,10 @@ async function queryPredicate(
     rethrowGoogleError(error);
   });
 
-  return {pins, predicate: and(isNull(places.deletedAt), predicate), referencePoint};
+  return {
+    pins,
+    overlay,
+    predicate: and(isNull(places.deletedAt), predicate),
+    referencePoint,
+  };
 }
