@@ -342,6 +342,14 @@ kbd {
   font-size: 11px;
   color: var(--muted);
 }
+.result-count {
+  display: flex;
+  align-items: center;
+}
+.result-count .icon-button {
+  margin-block: -5px;
+  flex-shrink: 0;
+}
 .results-heading strong {
   color: var(--text-secondary);
   font-weight: 600;

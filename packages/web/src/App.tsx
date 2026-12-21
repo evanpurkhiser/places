@@ -5,8 +5,8 @@ import {ORPCError} from '@orpc/client';
 import type {PlaceSort} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
-import {Compass, PanelLeft, Search} from 'lucide-react';
-import {useQueryState} from 'nuqs';
+import {Compass, Maximize, PanelLeft, Search} from 'lucide-react';
+import {parseAsBoolean, useQueryState} from 'nuqs';
 
 import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
 import {MapView} from './Map.tsx';
@@ -83,6 +83,7 @@ function PlacesApp({
   const parsedSearch = useMemo(() => parseSearch(search), [search]);
   const [debouncedSearch, setDebouncedSearch] = useState(appliedSearch);
   const [collapsed, setCollapsed] = useState(false);
+  const [, setZoom] = useQueryState('zoom', parseAsBoolean);
   const [snapPoint, setSnapPoint] = useState<DrawerSnapPoint>(() =>
     selectedId ? 'middle' : 'peek',
   );
@@ -129,6 +130,13 @@ function PlacesApp({
     ((!catalog.isReady && !catalog.error) ||
       result.isFetching ||
       search !== debouncedSearch);
+
+  const resultsStatus = getResultsStatus(
+    pending,
+    parsedSearch.error,
+    result.error,
+    catalog.error,
+  );
 
   useEffect(() => {
     if (parsedSearch.error) {
@@ -213,6 +221,11 @@ function PlacesApp({
     setOrdering(current => ({...current, sort}));
   }
 
+  function zoomToFilter() {
+    setSnapPoint('peek');
+    void setZoom(true);
+  }
+
   function showOnMap(place: Place) {
     setSnapPoint('peek');
     setMapTarget(current => ({place, request: (current?.request ?? 0) + 1}));
@@ -279,6 +292,8 @@ function PlacesApp({
               <>
                 <SearchResultsHeading
                   count={visiblePlaces.length}
+                  canZoom={resultsStatus === 'ready' && matches.length > 0}
+                  onZoom={zoomToFilter}
                   hasBounds={Boolean(bounds)}
                   hasSearch={Boolean(search)}
                   invalidSearch={Boolean(parsedSearch.error)}
@@ -315,12 +330,7 @@ function PlacesApp({
         <section className="map-pane" aria-label="Map of saved places">
           <MapView
             places={matches}
-            resultsStatus={getResultsStatus(
-              pending,
-              parsedSearch.error,
-              result.error,
-              catalog.error,
-            )}
+            resultsStatus={resultsStatus}
             selectedId={selectedId}
             selected={selected}
             target={mapTarget}
@@ -378,6 +388,8 @@ function PlaceSearch({
 
 function SearchResultsHeading({
   count,
+  canZoom,
+  onZoom,
   hasBounds,
   hasSearch,
   invalidSearch,
@@ -387,6 +399,8 @@ function SearchResultsHeading({
   onSortChange,
 }: {
   count: number;
+  canZoom: boolean;
+  onZoom: () => void;
   hasBounds: boolean;
   hasSearch: boolean;
   invalidSearch: boolean;
@@ -397,18 +411,29 @@ function SearchResultsHeading({
 }) {
   return (
     <div className="results-heading" role="status">
-      <span>
-        {invalidSearch ? (
-          'Search is incomplete or invalid'
-        ) : pending ? (
-          'Updating places…'
-        ) : hasBounds ? (
-          <>
-            <strong>{count}</strong> places in this area
-          </>
-        ) : (
-          'Waiting for map…'
-        )}
+      <span className="result-count">
+        <span>
+          {invalidSearch ? (
+            'Search is incomplete or invalid'
+          ) : pending ? (
+            'Updating places…'
+          ) : hasBounds ? (
+            <>
+              <strong>{count}</strong> places in this area
+            </>
+          ) : (
+            'Waiting for map…'
+          )}
+        </span>
+        <Button
+          className="icon-button"
+          title="Zoom to filter"
+          aria-label="Zoom to filter"
+          disabled={!canZoom}
+          onClick={onZoom}
+        >
+          <Maximize size={14} />
+        </Button>
       </span>
       <span className="results-actions">
         {hasSearch && <Button onClick={onReset}>Reset</Button>}
