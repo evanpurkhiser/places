@@ -28,9 +28,6 @@ The expression is grouped and combined with map bounds;
 the tag picker adds an exact tag filter.
 Select a pin or list entry to see its saved address and note,
 or open it in Google Maps.
-Press and hold a list entry, Shift-click it,
-or press Shift+Enter while it has keyboard focus to center the map on
-that place.
 Escape closes details, `/` focuses search, and `[` toggles the docked sidebar.
 These shortcuts leave text entry intact.
 On narrow screens, search floats above the map

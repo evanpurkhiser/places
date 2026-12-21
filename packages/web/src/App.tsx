@@ -64,10 +64,6 @@ function PlacesApp({
   setSelectedId: (id: string | null) => void;
 }) {
   const [bounds, setBounds] = useState<Bounds | null>(null);
-  const [mapTarget, setMapTarget] = useState<{
-    place: Place;
-    request: number;
-  } | null>(null);
   const {search, setSearch, appliedSearch, applySearch} = useSearch();
   const [zoomToResults, setZoomToResults] = useQueryState(
     'zoom',
@@ -207,10 +203,6 @@ function PlacesApp({
     setOrdering(current => ({...current, sort}));
   }
 
-  function showOnMap(place: Place) {
-    setSnapPoint('peek');
-    setMapTarget(current => ({place, request: (current?.request ?? 0) + 1}));
-  }
   const updateUserLocation = useCallback((location: Point, accuracy: number) => {
     setOrdering(current => withUserLocation(current, location, accuracy));
   }, []);
@@ -300,7 +292,6 @@ function PlacesApp({
                   zoomToResults={zoomToResults}
                   onReset={resetFilters}
                   onSelect={select}
-                  onLocate={showOnMap}
                 />
                 <div className="panel-footer">
                   <span className="green-dot" />
@@ -319,7 +310,6 @@ function PlacesApp({
             search={debouncedSearch}
             selectedId={selectedId}
             selected={selected}
-            target={mapTarget}
             onSelect={select}
             onBoundsChange={setBounds}
             onUserLocationChange={updateUserLocation}
@@ -444,7 +434,6 @@ function SearchResultList({
   zoomToResults,
   onReset,
   onSelect,
-  onLocate,
 }: {
   listKey: string;
   places: Place[];
@@ -455,7 +444,6 @@ function SearchResultList({
   zoomToResults: boolean;
   onReset: () => void;
   onSelect: (place: Place) => void;
-  onLocate: (place: Place) => void;
 }) {
   return (
     <>
@@ -466,13 +454,7 @@ function SearchResultList({
           <Button onClick={() => void result.refetch()}>Try again</Button>
         </div>
       )}
-      <PlaceList
-        key={listKey}
-        places={places}
-        pending={pending}
-        onSelect={onSelect}
-        onLocate={onLocate}
-      >
+      <PlaceList key={listKey} places={places} pending={pending} onSelect={onSelect}>
         {result.isSuccess && !invalidSearch && !pending && !places.length && (
           <div className="empty">
             <Search size={26} />
