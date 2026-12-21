@@ -1,11 +1,10 @@
-import type {FilterCompilerFor} from '@places/common/filter-engine';
 import type {location as locationDefinition} from '@places/common/filter-engine/filters/location';
 import type {GeographicPredicate} from '@places/common/filter-engine/values/geographic-predicate';
 import {sql, type SQL} from 'drizzle-orm';
 
 import {places} from '../../db/schema.ts';
-import type {Context} from '../context.ts';
 import {geographyPoint} from '../geography.ts';
+import {geoMatch, type PlaceCompilerFor} from '../predicate.ts';
 
 function createSector(center: SQL, heading: SQL, range: SQL, spread: number): SQL {
   return sql`(
@@ -70,5 +69,5 @@ function compileGeographicPredicate(predicate: GeographicPredicate): SQL {
 }
 
 export const locationCompiler = {
-  compile: ({condition}) => compileGeographicPredicate(condition.value),
-} satisfies FilterCompilerFor<typeof locationDefinition, SQL, Context>;
+  compile: ({condition}) => geoMatch(compileGeographicPredicate(condition.value)),
+} satisfies PlaceCompilerFor<typeof locationDefinition>;

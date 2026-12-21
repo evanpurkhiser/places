@@ -14,7 +14,7 @@ async function compile(query: string) {
   const prepared = placeFilterEngine.prepare(query);
   const predicate = await placeFilterEngine.execute(prepared, context);
 
-  return new PgDialect().sqlToQuery(predicate);
+  return new PgDialect().sqlToQuery(predicate.sql);
 }
 
 describe('source filters', () => {

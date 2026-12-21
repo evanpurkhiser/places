@@ -16,7 +16,7 @@ async function compile(query: string) {
     context,
   );
 
-  return new PgDialect().sqlToQuery(predicate);
+  return new PgDialect().sqlToQuery(predicate.sql);
 }
 
 describe('assembled Places filter engine', () => {

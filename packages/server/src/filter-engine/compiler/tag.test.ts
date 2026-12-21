@@ -14,7 +14,7 @@ async function compile(query: string, names = ['type.cafe', 'type.bar', 'star.*'
     context,
   );
 
-  return new PgDialect().sqlToQuery(predicate);
+  return new PgDialect().sqlToQuery(predicate.sql);
 }
 
 it('selects place IDs matching tag and notes on the same assignment', async () => {

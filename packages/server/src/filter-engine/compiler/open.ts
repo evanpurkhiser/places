@@ -1,10 +1,11 @@
-import {InvalidValueError, type FilterCompilerFor} from '@places/common/filter-engine';
+import {InvalidValueError} from '@places/common/filter-engine';
 import type {open as openDefinition} from '@places/common/filter-engine/filters/open';
 import type {Time} from '@places/common/filter-engine/values/time';
 import {sql, type SQL} from 'drizzle-orm';
 
 import {places} from '../../db/schema.ts';
 import type {Context} from '../context.ts';
+import {match, type PlaceCompilerFor} from '../predicate.ts';
 
 const week = 10080;
 const maxElapsed = 31 * 24 * 60 * 60 * 1000;
@@ -226,15 +227,15 @@ export const openCompiler = {
       kind: 'instant' as const,
       epochMilliseconds: context.now + delay!.value,
     };
-    const predicate = coverage(start, until?.value, duration?.value, context.now);
+    const hours = coverage(start, until?.value, duration?.value, context.now);
 
     // Keep containment visible to the planner so weekly queries can use GiST.
     // DISTINCT FROM makes an absent business status neutral; missing hours still
     // propagate NULL through the containment predicate and boolean composition.
-    return sql`(
+    return match(sql`(
         ${places.businessStatus} is distinct from 'CLOSED_TEMPORARILY'
         and ${places.businessStatus} is distinct from 'CLOSED_PERMANENTLY'
-        and (${predicate})
-      )`;
+        and (${hours})
+      )`);
   },
-} satisfies FilterCompilerFor<typeof openDefinition, SQL, Context>;
+} satisfies PlaceCompilerFor<typeof openDefinition>;

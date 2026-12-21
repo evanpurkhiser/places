@@ -34,7 +34,7 @@ function setup() {
       placeFilterEngine.prepare(query),
       context,
     );
-    return dialect.sqlToQuery(predicate);
+    return dialect.sqlToQuery(predicate.sql);
   };
   return {google, context, compile};
 }
@@ -137,7 +137,7 @@ describe('named geographic points', () => {
       placeFilterEngine.prepare('location[radius(@ref, 1mi)]'),
       {...context, referencePoint: eastVillage.location},
     );
-    const result = dialect.sqlToQuery(predicate);
+    const result = dialect.sqlToQuery(predicate.sql);
 
     expect(result.params).toEqual([-73.985, 40.726, 1609.344]);
     expect(google.search).not.toHaveBeenCalled();
