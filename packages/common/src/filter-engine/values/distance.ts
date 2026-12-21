@@ -1,5 +1,9 @@
 import {defineValue, InvalidValueError} from '../definitions.ts';
 
+import {unsignedDecimal} from './helpers/decimal.ts';
+
+const pattern = new RegExp(`^(${unsignedDecimal})(m|km|ft|mi)$`);
+
 const metersPerUnit = {m: 1, km: 1000, ft: 0.3048, mi: 1609.344};
 
 export const distance = defineValue<number>()({
@@ -8,7 +12,7 @@ export const distance = defineValue<number>()({
   literals: true,
   references: false,
   decode: literal => {
-    const match = /^(\d+(?:\.\d*)?|\.\d+)(m|km|ft|mi)$/.exec(literal.value);
+    const match = pattern.exec(literal.value);
     const meters = match
       ? Number(match[1]) * metersPerUnit[match[2] as keyof typeof metersPerUnit]
       : Number.NaN;

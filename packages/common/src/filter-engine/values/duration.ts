@@ -1,5 +1,9 @@
 import {defineValue, InvalidValueError} from '../definitions.ts';
 
+import {unsignedDecimal} from './helpers/decimal.ts';
+
+const pattern = new RegExp(`^(${unsignedDecimal})(m|h)$`);
+
 const millisecondsPerUnit = {m: 60_000n, h: 3_600_000n};
 
 export const duration = defineValue<number>()({
@@ -9,7 +13,7 @@ export const duration = defineValue<number>()({
   literals: true,
   references: false,
   decode: literal => {
-    const match = /^(\d+(?:\.\d*)?|\.\d+)(m|h)$/.exec(literal.value);
+    const match = pattern.exec(literal.value);
 
     if (!match) {
       throw new InvalidValueError('Expected a positive duration with unit m or h.');
