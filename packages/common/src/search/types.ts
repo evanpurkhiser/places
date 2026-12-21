@@ -41,7 +41,13 @@ export interface Argument extends SourceSpan {
   value: Value;
 }
 
+export interface Attribute extends SourceSpan {
+  name: string;
+  value: StringValue;
+}
+
 export interface Filter extends SourceSpan {
+  attributes?: Attribute[];
   type: 'filter';
   key: string;
   arguments: Argument[];
@@ -50,7 +56,11 @@ export interface Filter extends SourceSpan {
 export type Expression =
   | Filter
   | (SourceSpan & {type: 'and' | 'or'; children: Expression[]})
-  | (SourceSpan & {type: 'not' | 'group'; expression: Expression});
+  | (SourceSpan & {
+      type: 'not' | 'group';
+      attributes?: Attribute[];
+      expression: Expression;
+    });
 
 export type Query = Expression | null;
 
