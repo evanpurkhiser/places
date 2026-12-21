@@ -7,11 +7,17 @@ import type {Context} from '../context.ts';
 
 import {likePattern, matchText} from './text.ts';
 
-export const tagPresence = () => sql`exists (
-  select 1 from ${placeTags}
-  inner join ${tags} on ${tags.id} = ${placeTags.tagId}
-  where ${placeTags.placeId} = ${places.id} and ${tags.archived} = false
-)`;
+// A correlated subquery can trigger costly JIT compilation when several
+// tag predicates appear in an OR expression.
+function matchingPlaces(condition: SQL) {
+  return sql`${places.id} in (
+    select ${placeTags.placeId} from ${placeTags}
+    inner join ${tags} on ${tags.id} = ${placeTags.tagId}
+    where ${condition}
+  )`;
+}
+
+export const tagPresence = () => matchingPlaces(sql`${tags.archived} = false`);
 
 export const tagCompiler = {
   compile: ({name, notes}): SQL => {
@@ -26,11 +32,8 @@ export const tagCompiler = {
     const noteMatch = notes
       ? sql`and ${matchText(placeTags.note, notes.value, notes.operator)}`
       : sql``;
-    return sql`exists (
-        select 1 from ${placeTags}
-        inner join ${tags} on ${tags.id} = ${placeTags.tagId}
-        where ${placeTags.placeId} = ${places.id} and ${nameMatch} ${noteMatch}
-      )`;
+
+    return matchingPlaces(sql`${nameMatch} ${noteMatch}`);
   },
   presence: tagPresence,
 } satisfies FilterCompilerFor<typeof tagDefinition, SQL, Context>;

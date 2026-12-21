@@ -17,11 +17,10 @@ async function compile(query: string, names = ['type.cafe', 'type.bar', 'star.*'
   return new PgDialect().sqlToQuery(placeFilterEngine.compile(resolved));
 }
 
-it('builds correlated membership with notes on the same assignment', async () => {
+it('selects place IDs matching tag and notes on the same assignment', async () => {
   const result = await compile('tag[type.cafe, notes:outlet]');
 
-  expect(result.sql).toContain('exists');
-  expect(result.sql).toContain('"place_tags"."place_id" = "places"."id"');
+  expect(result.sql).toMatch(/"places"\."id" in \(\s*select "place_tags"\."place_id"/);
   expect(result.sql).toContain('"place_tags"."note"');
   expect(result.params).toEqual(['type.cafe', '%outlet%']);
 });
@@ -29,8 +28,7 @@ it('builds correlated membership with notes on the same assignment', async () =>
 it('negates the complete membership predicate', async () => {
   const result = await compile('!tag[=type.cafe]');
 
-  expect(result.sql).toMatch(/not \(exists/);
-  expect(result.sql).not.toContain('<> $');
+  expect(result.sql).toContain('not ("places"."id" in (');
 });
 
 it('validates exact names while permitting unmatched patterns', async () => {
