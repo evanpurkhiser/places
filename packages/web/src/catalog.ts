@@ -195,7 +195,7 @@ export function useCatalog() {
     }
 
     if (previousRows.current) {
-      void queryClient.invalidateQueries({queryKey: rpc.places.searchIds.key()});
+      void queryClient.invalidateQueries({queryKey: rpc.places.searchMap.key()});
     }
 
     previousRows.current = rows;
