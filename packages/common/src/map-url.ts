@@ -61,7 +61,7 @@ const parseMapView = createParser({
   serialize({latitude, longitude, zoom}) {
     return [latitude.toFixed(6), longitude.toFixed(6), zoom.toFixed(2)].join(',');
   },
-}).withOptions({history: 'replace'});
+});
 
 export const mapUrlKeys = {
   query: 'q',
@@ -72,7 +72,7 @@ export const mapUrlKeys = {
 } satisfies Required<UrlKeys<typeof mapUrlParams>>;
 
 export const mapUrlParams = {
-  query: parseAsString.withDefault('').withOptions({history: 'push'}),
+  query: parseAsString.withDefault(''),
   camera: parseMapView,
   fitResults: parseAsBoolean,
   bounds: parseBounds,

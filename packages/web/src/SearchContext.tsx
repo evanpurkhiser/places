@@ -8,7 +8,7 @@ import {appendTagFilter} from './query.ts';
 function useSearchState(onTagAdded: () => void) {
   const [appliedSearch, setQuerySearch] = useQueryState(
     mapUrlKeys.query,
-    mapUrlParams.query,
+    mapUrlParams.query.withOptions({history: 'push'}),
   );
   const [search, setSearch] = useState(appliedSearch);
   const [previousAppliedSearch, setPreviousAppliedSearch] = useState(appliedSearch);

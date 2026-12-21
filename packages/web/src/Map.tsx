@@ -206,7 +206,10 @@ function MapActions({
 }
 
 function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
-  const [view, setView] = useQueryState(mapUrlKeys.camera, mapUrlParams.camera);
+  const [view, setView] = useQueryState(
+    mapUrlKeys.camera,
+    mapUrlParams.camera.withOptions({history: 'replace'}),
+  );
   const [initialViewState] = useState(() => view ?? {...home, ...readLastLocation()});
   const lastView = useRef(view && mapUrlParams.camera.serialize(view));
 
