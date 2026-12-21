@@ -67,7 +67,12 @@ const definition = defineFilterEngine({
   values: {text, number},
   filters: {name, count},
   functions: {twice},
-  attributes: {priority: {decode: ({value}) => number.decode!(value)}},
+  attributes: {
+    priority: {
+      description: 'Priority number.',
+      decode: ({value}) => number.decode!(value),
+    },
+  },
 });
 
 const boolean = {
@@ -126,6 +131,9 @@ describe('filter engine', () => {
   it('describes the shared definition as serializable data', () => {
     const description = makeEngine().describe();
 
+    expect(description.attributes).toEqual([
+      {name: 'priority', description: 'Priority number.', examples: []},
+    ]);
     expect(description.values.map(value => value.name)).toEqual(['text', 'number']);
     expect(description.filters[0]).toMatchObject({
       name: 'name',

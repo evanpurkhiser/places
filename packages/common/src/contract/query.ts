@@ -18,10 +18,25 @@ const queryExample = z.object({
   description: z.string().optional().describe('What the example matches.'),
 });
 
-const signature = z.object({
+const documentedEntry = z.object({
   name: z.string().describe('Name used in a query expression.'),
   description: z.string().describe('Purpose and behavior.'),
   examples: z.array(queryExample).describe('Example query expressions.'),
+});
+
+const queryAttributeDescription = documentedEntry.extend({
+  appliesTo: z.string().optional().describe('Map element styled by this attribute.'),
+  allowedValues: z
+    .array(z.string())
+    .optional()
+    .describe('Complete list of accepted query literals.'),
+  namedValues: z
+    .array(z.string())
+    .optional()
+    .describe('Named choices accepted alongside custom values.'),
+});
+
+const signature = documentedEntry.extend({
   parameters: z.array(parameter).describe('Accepted parameters in positional order.'),
 });
 
@@ -40,11 +55,17 @@ const queryFunctionDescription = signature.extend({
   returns: z.string().describe('Registered value type returned by the function.'),
 });
 
+export const attributeSyntax =
+  'Attach {key:value, ...} directly to a filter or group in the map URL’s q parameter. Children override group defaults. Later matching siblings win per pin attribute.';
+
 export const queryDescription = z.object({
+  attributes: z.array(queryAttributeDescription).describe(attributeSyntax),
   values: z.array(queryValueDescription).describe('Registered value types.'),
   filters: z.array(queryFilterDescription).describe('Available query filters.'),
   functions: z.array(queryFunctionDescription).describe('Available query functions.'),
 });
+
+export type QueryDescription = z.infer<typeof queryDescription>;
 
 export const queryContract = {
   describe: oc.meta(mcpTools.query.describe).output(queryDescription),

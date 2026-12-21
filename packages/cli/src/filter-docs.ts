@@ -1,5 +1,6 @@
+import {attributeSyntax, type QueryDescription} from '@places/common/contract/query';
 import type {
-  EngineDescription,
+  QueryExample,
   ParameterDescription,
   SignatureDescription,
 } from '@places/common/filter-engine';
@@ -15,6 +16,13 @@ function signature(definition: SignatureDescription, kind: 'filter' | 'function'
     : `${definition.name}(${parameters})`;
 }
 
+function examples(items: QueryExample[]) {
+  return items.flatMap(example => [
+    `  Example: ${example.query}`,
+    ...(example.description ? [`    ${example.description}`] : []),
+  ]);
+}
+
 function details(definition: SignatureDescription): string[] {
   const parameters = definition.parameters.flatMap(parameter => [
     `  ${parameter.name}: ${parameter.type}${parameter.optional ? ' (optional)' : ''} — ${parameter.description}`,
@@ -22,14 +30,7 @@ function details(definition: SignatureDescription): string[] {
       ? [`    Operators: ${parameter.operators.join(', ')}`]
       : []),
   ]);
-  return [
-    `  ${definition.description}`,
-    ...parameters,
-    ...definition.examples.flatMap(example => [
-      `  Example: ${example.query}`,
-      ...(example.description ? [`    ${example.description}`] : []),
-    ]),
-  ];
+  return [`  ${definition.description}`, ...parameters, ...examples(definition.examples)];
 }
 
 function section(title: string, lines: string[]): string[] {
@@ -40,7 +41,31 @@ function section(title: string, lines: string[]): string[] {
   return ['', title, ...lines];
 }
 
-export function formatFilterDocs(documentation: EngineDescription): string {
+function attributeDocs(attributes: QueryDescription['attributes']) {
+  const groups = Map.groupBy(attributes, attribute => attribute.appliesTo);
+  const choices = new Intl.ListFormat('en', {type: 'disjunction'});
+
+  return Array.from(groups).flatMap(([target, entries]) => [
+    '',
+    target
+      ? `${target[0].toUpperCase()}${target.slice(1)} attributes`
+      : 'General attributes',
+    ...entries.flatMap(attribute => [
+      '',
+      attribute.name,
+      `  ${attribute.description}`,
+      ...(attribute.allowedValues
+        ? [`  Allowed values: ${choices.format(attribute.allowedValues)}`]
+        : []),
+      ...(attribute.namedValues
+        ? [`  Named values: ${choices.format(attribute.namedValues)}`]
+        : []),
+      ...examples(attribute.examples),
+    ]),
+  ]);
+}
+
+export function formatFilterDocs(documentation: QueryDescription): string {
   return [
     'Filter language',
     '',
@@ -54,6 +79,11 @@ export function formatFilterDocs(documentation: EngineDescription): string {
     String.raw`Inside quotes, \" escapes a quote, \\ a backslash, and \* a literal star.`,
     'An unescaped * matches zero or more characters, even inside quotes.',
     'Arguments fill parameters in order or by name; ? marks an optional one.',
+    ...section('Map attributes', [
+      '',
+      attributeSyntax,
+      ...attributeDocs(documentation.attributes),
+    ]),
     ...section(
       'Filters',
       documentation.filters.flatMap(filter => [

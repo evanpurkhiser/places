@@ -202,7 +202,7 @@ export const parser = merge(
     command(
       'docs',
       command('filter', object({action: constant('docs-filter')}), {
-        description: message`Print the server's available filters, functions, types, and examples.`,
+        description: message`Print the server's available filters, functions, types, map attributes, and examples.`,
       }),
       {description: message`Read documentation from the Places server.`},
     ),

@@ -22,7 +22,11 @@ import {
   type ValueDefinition,
   type ValueResult,
 } from './definitions.ts';
-import {describeSignature, type EngineDescription} from './documentation.ts';
+import {
+  describeEntry,
+  describeSignature,
+  type EngineDescription,
+} from './documentation.ts';
 
 const preparedQueryToken = Symbol('prepared query');
 const resolvedQueryToken = Symbol('resolved query');
@@ -168,6 +172,12 @@ export class QueryPreparer<Definition extends FilterEngineDefinition> {
 
   describe(): EngineDescription {
     return {
+      attributes: Object.entries(this.#attributes).map(([name, definition]) => ({
+        ...describeEntry(name, definition),
+        appliesTo: definition.appliesTo,
+        allowedValues: definition.allowedValues?.slice(),
+        namedValues: definition.namedValues?.slice(),
+      })),
       values: [...this.#values.values()].map(definition => ({
         name: definition.name,
         description: definition.description,

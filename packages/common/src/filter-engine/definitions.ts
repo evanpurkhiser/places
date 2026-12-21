@@ -165,7 +165,7 @@ export type ResolvedArguments<P> = {[K in keyof P]: ArgumentFor<P[K]>};
 export type RuntimeArguments = Record<string, ResolvedArgument>;
 
 /**
- * Documents a complete query that demonstrates a filter or function.
+ * Documents a complete query that demonstrates a filter, function, or attribute.
  */
 export interface QueryExample {
   query: string;
@@ -248,7 +248,19 @@ type ValueDefinitions = Readonly<
   Record<string, ValueDefinition<unknown, unknown, boolean, boolean>>
 >;
 
+/**
+ * Decodes an attribute attached to a filter or group during query preparation.
+ *
+ * `appliesTo` identifies the target in documentation. `allowedValues` lists
+ * every accepted literal, while `namedValues` lists names accepted alongside
+ * custom values such as hex colors.
+ */
 export interface AttributeDefinition<T> {
+  appliesTo?: string;
+  allowedValues?: readonly string[];
+  namedValues?: readonly string[];
+  examples?: readonly QueryExample[];
+  description: string;
   decode(attribute: Attribute): T;
 }
 

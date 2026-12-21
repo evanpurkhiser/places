@@ -383,6 +383,12 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
       expect(await matchingIds('source[text:coffee]')).toEqual([cafeId]);
       const {stdout: documentation} = await cli('docs', 'filter');
       expect(documentation).toMatch(/^Filter language\n/);
+      expect(documentation).toContain('Map attributes');
+      expect(documentation).toContain('normal or large');
+      expect(documentation).toMatch(/Named values: red, .* or gray/);
+      expect(documentation).toContain(
+        'Example: (tag[type.cafe] OR tag[type.bakery]){color:blue}',
+      );
       expect(documentation).toContain('Example: tag[favorite]');
       expect(documentation).toContain('Example: source[instagram]');
       expect(documentation).not.toMatch(/^"/);

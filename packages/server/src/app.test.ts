@@ -173,6 +173,21 @@ describe('MCP endpoint', () => {
     expect(await response.json()).toMatchObject({
       result: {
         structuredContent: {
+          attributes: expect.arrayContaining([
+            expect.objectContaining({
+              name: 'variant',
+              appliesTo: 'pin',
+              allowedValues: ['normal', 'large'],
+            }),
+            expect.objectContaining({
+              name: 'color',
+              appliesTo: 'pin',
+              namedValues: expect.arrayContaining(['blue']),
+              examples: expect.arrayContaining([
+                expect.objectContaining({query: 'tag[type.cafe]{color:red}'}),
+              ]),
+            }),
+          ]),
           filters: expect.arrayContaining([expect.objectContaining({name: 'tag'})]),
         },
       },

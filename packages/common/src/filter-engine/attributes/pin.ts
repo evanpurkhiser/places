@@ -1,19 +1,60 @@
 import {z} from 'zod';
 
-import {pinStyle} from '../../contract/pin.ts';
+import {mapColors, pinStyle, pinVariants} from '../../contract/pin.ts';
 import {unsignedDecimal} from '../values/helpers/decimal.ts';
 
-import {attribute} from './attribute.ts';
+import {defineAttribute} from './attribute.ts';
 
-const opacity = z
-  .string()
-  .regex(new RegExp(`^${unsignedDecimal}$`))
-  .transform(Number)
-  .pipe(pinStyle.shape.opacity.unwrap());
+const color = defineAttribute({
+  appliesTo: 'pin',
+  schema: pinStyle.shape.color.unwrap(),
+  namedValues: mapColors.options,
+  description: 'Set the pin ring and tinted background using a named color or #RRGGBB.',
+  examples: [
+    {query: 'tag[type.cafe]{color:red}', description: 'Color cafe pins red.'},
+    {
+      query: '(tag[type.cafe] OR tag[type.bakery]){color:blue}',
+      description: 'Style a group of cafes and bakeries.',
+    },
+  ],
+});
 
-export const pinAttributes = {
-  color: attribute(pinStyle.shape.color.unwrap()),
-  icon: attribute(pinStyle.shape.icon.unwrap()),
-  variant: attribute(pinStyle.shape.variant.unwrap()),
-  opacity: attribute(opacity),
-};
+const icon = defineAttribute({
+  appliesTo: 'pin',
+  schema: pinStyle.shape.icon.unwrap(),
+  description: 'Override the pin icon with one emoji.',
+  examples: [
+    {
+      query:
+        'id["10000000-0000-4000-8000-000000000001"]{icon:⭐, color:gold, variant:large} OR (tag[type.restaurant] open[@now])',
+      description: 'Show a landmark alongside open restaurants.',
+    },
+  ],
+});
+
+const variant = defineAttribute({
+  appliesTo: 'pin',
+  schema: pinStyle.shape.variant.unwrap(),
+  allowedValues: pinVariants.options,
+  description: 'Choose a pin variant. Defaults to normal.',
+  examples: [{query: 'tag[favorite]{variant:large}'}],
+});
+
+const opacity = defineAttribute({
+  appliesTo: 'pin',
+  schema: z
+    .string()
+    .regex(new RegExp(`^${unsignedDecimal}$`))
+    .transform(Number)
+    .pipe(pinStyle.shape.opacity.unwrap()),
+  description: 'Set pin opacity from 0 (transparent) to 1 (opaque).',
+  examples: [
+    {
+      query:
+        'location[radius(@ref, 1mi)] (tag[type.restaurant]{opacity:0.3} OR tag[type.cafe]{color:red, opacity:1})',
+      description: 'Emphasize cafes within a mile of the reference point.',
+    },
+  ],
+});
+
+export const pinAttributes = {color, icon, variant, opacity};
