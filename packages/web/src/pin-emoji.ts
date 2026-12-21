@@ -1,3 +1,5 @@
+import {createPinCanvas} from './pin-canvas.ts';
+
 const emojiFonts =
   '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
 
@@ -5,7 +7,7 @@ const correction = 0.6;
 const contrastMix = 0.25;
 const rimGap = 1.5;
 
-let glyphContext: OffscreenCanvasRenderingContext2D | null;
+const getGlyphContext = createPinCanvas();
 
 // Work in bitmap pixels so the alignment reflects the platform's actual artwork.
 type Bitmap = Pick<ImageData, 'data' | 'width' | 'height'>;
@@ -102,15 +104,12 @@ export function drawPinEmoji(
   pixelRatio: number,
 ) {
   const size = target.canvas.width;
-  const context = (glyphContext ??= new OffscreenCanvas(size, size).getContext('2d', {
-    willReadFrequently: true,
-  }));
+  const context = getGlyphContext(size);
 
   if (!context) {
     return;
   }
 
-  context.reset();
   context.font = `${radius * 2}px ${emojiFonts}`;
   context.fillStyle = color;
   const {

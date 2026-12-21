@@ -1,6 +1,7 @@
 import type {MapColorName, PinAnnotation, PinStyle} from '@places/common/contract/pin';
 import type {SymbolLayerSpecification} from 'maplibre-gl';
 
+import {createPinCanvas} from './pin-canvas.ts';
 import {drawPinEmoji} from './pin-emoji.ts';
 
 const pinThemes = {
@@ -34,8 +35,9 @@ const pinImageSize = 48;
 const pinPixelRatio = 2;
 
 const bitmapSize = pinImageSize * pinPixelRatio;
-const pinRadius = 19;
-let pinContext: OffscreenCanvasRenderingContext2D | null;
+const strokeAndShadowPadding = 5;
+const pinRadius = pinImageSize / 2 - strokeAndShadowPadding;
+const getPinContext = createPinCanvas();
 
 const scales = {normal: 0.6, large: 0.9};
 
@@ -74,16 +76,12 @@ export function pinImage(id: string) {
   }
 
   const theme = scheme[1] === 'dark' ? pinThemes.dark : pinThemes.light;
-  const context = (pinContext ??= new OffscreenCanvas(bitmapSize, bitmapSize).getContext(
-    '2d',
-    {willReadFrequently: true},
-  ));
+  const context = getPinContext(bitmapSize);
 
   if (!context) {
     return null;
   }
 
-  context.reset();
   context.scale(pinPixelRatio, pinPixelRatio);
   context.translate(pinImageSize / 2, pinImageSize / 2);
 
