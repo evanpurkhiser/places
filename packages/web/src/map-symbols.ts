@@ -1,5 +1,5 @@
 import type {MapColorName, PinAnnotation, PinStyle} from '@places/common/contract/pin';
-import type {SymbolLayerSpecification} from 'maplibre-gl';
+import type {Map as MapLibreMap, SymbolLayerSpecification} from 'maplibre-gl';
 
 import {createPinCanvas} from './pin-canvas.ts';
 import {drawPinEmoji} from './pin-emoji.ts';
@@ -67,8 +67,25 @@ export function pinProperties(
   };
 }
 
+export function registerPinImages(
+  map: Pick<MapLibreMap, 'setMissingStyleImageResolver' | 'addImage'>,
+) {
+  // MapLibre waits for the resolver before completing the current symbol request.
+  map.setMissingStyleImageResolver(id => {
+    const image = pinImage(id);
+
+    if (image) {
+      map.addImage(id, image, {pixelRatio: pinPixelRatio});
+    }
+  });
+
+  return () => {
+    map.setMissingStyleImageResolver(null);
+  };
+}
+
 // Canvas sprites preserve the platform's color emoji in MapLibre's collision system.
-export function pinImage(id: string) {
+function pinImage(id: string) {
   const scheme = /^place-pin:(light|dark):([^:]*):/.exec(id);
 
   if (!scheme) {

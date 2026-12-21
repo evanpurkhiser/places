@@ -23,7 +23,12 @@ import Map, {
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
-import {labelLayout, pinImage, pinProperties, pinStylesById} from './map-symbols.ts';
+import {
+  labelLayout,
+  pinProperties,
+  pinStylesById,
+  registerPinImages,
+} from './map-symbols.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
 import {useCanHover} from './use-can-hover.ts';
@@ -250,6 +255,19 @@ export function MapView({
   onUserLocationChange,
 }: Props) {
   const map = useRef<MapRef>(null);
+  const attachMap = useCallback((ref: MapRef | null) => {
+    if (!ref) {
+      return;
+    }
+
+    map.current = ref;
+    const detach = registerPinImages(ref.getMap());
+
+    return () => {
+      detach();
+      map.current = null;
+    };
+  }, []);
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const {initialViewState, hasView, saveView, initialPlace} = useMapView(map, selectedId);
@@ -404,7 +422,7 @@ export function MapView({
   return (
     <div ref={container} className="map-container">
       <Map
-        ref={map}
+        ref={attachMap}
         mapLib={maplibregl}
         initialViewState={initialViewState}
         style={{position: 'absolute', inset: 0}}
@@ -434,14 +452,7 @@ export function MapView({
 
           onSelect(place);
         }}
-        onLoad={event => {
-          event.target.on('styleimagemissing', missing => {
-            const image = pinImage(missing.id);
-
-            if (image && !missing.target.hasImage(missing.id)) {
-              missing.target.addImage(missing.id, image, {pixelRatio: 2});
-            }
-          });
+        onLoad={() => {
           setFocusOnNextLocation(!fitResults && !bounds && !hasView && !selectedId);
           setLoaded(true);
           reportBounds();

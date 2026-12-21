@@ -1,6 +1,7 @@
-import {expect, it} from 'vitest';
+import type {Map} from 'maplibre-gl';
+import {afterEach, expect, it, vi} from 'vitest';
 
-import {pinProperties, pinStylesById} from './map-symbols.ts';
+import {pinProperties, pinStylesById, registerPinImages} from './map-symbols.ts';
 
 it('keys sprites by theme, color and emoji while sizing each feature independently', () => {
   expect(pinProperties('dark', '☕')).toEqual({
@@ -42,4 +43,47 @@ it('shares the resolved style across pins in each group', () => {
   expect(styles.get('b')).toBe(red);
   expect(styles.get('c')).toBe(blue);
   expect(styles.get('d')).toBeUndefined();
+});
+
+vi.mock('./pin-emoji.ts', () => ({drawPinEmoji: vi.fn()}));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it('supplies a place pin during the first missing image request', () => {
+  const image = {width: 96, height: 96};
+  const context = {
+    scale: vi.fn(),
+    translate: vi.fn(),
+    beginPath: vi.fn(),
+    arc: vi.fn(),
+    save: vi.fn(),
+    fill: vi.fn(),
+    restore: vi.fn(),
+    stroke: vi.fn(),
+    getImageData: () => image,
+  };
+  vi.stubGlobal(
+    'OffscreenCanvas',
+    class {
+      getContext() {
+        return context;
+      }
+    },
+  );
+
+  const map = {
+    setMissingStyleImageResolver: vi.fn<Map['setMissingStyleImageResolver']>(),
+    addImage: vi.fn<Map['addImage']>(),
+  };
+  const detach = registerPinImages(map);
+  const [[resolve]] = map.setMissingStyleImageResolver.mock.calls;
+  const id = pinProperties('light', '☕', {color: 'green'}).icon;
+  resolve?.(id);
+
+  expect(map.addImage).toHaveBeenCalledWith(id, image, {pixelRatio: 2});
+
+  detach();
+  expect(map.setMissingStyleImageResolver).toHaveBeenLastCalledWith(null);
 });
