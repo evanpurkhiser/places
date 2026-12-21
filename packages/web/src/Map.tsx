@@ -1,6 +1,14 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import {createPortal} from 'react-dom';
 
 import {Button} from '@base-ui/react/button';
@@ -17,6 +25,7 @@ import Map, {
   Popup,
   Source,
   useControl,
+  useMap,
   type MapRef,
 } from 'react-map-gl/maplibre';
 
@@ -137,6 +146,18 @@ function getHoverTags(tags: Place['tags'] = []) {
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
+function PinImages() {
+  const {current: map} = useMap();
+
+  useLayoutEffect(() => {
+    if (map) {
+      return registerPinImages(map.getMap());
+    }
+  }, [map]);
+
+  return null;
+}
+
 function MapActions({
   canFit,
   onFit,
@@ -255,19 +276,6 @@ export function MapView({
   onUserLocationChange,
 }: Props) {
   const map = useRef<MapRef>(null);
-  const attachMap = useCallback((ref: MapRef | null) => {
-    if (!ref) {
-      return;
-    }
-
-    map.current = ref;
-    const detach = registerPinImages(ref.getMap());
-
-    return () => {
-      detach();
-      map.current = null;
-    };
-  }, []);
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const {initialViewState, hasView, saveView, initialPlace} = useMapView(map, selectedId);
@@ -422,7 +430,7 @@ export function MapView({
   return (
     <div ref={container} className="map-container">
       <Map
-        ref={attachMap}
+        ref={map}
         mapLib={maplibregl}
         initialViewState={initialViewState}
         style={{position: 'absolute', inset: 0}}
@@ -467,6 +475,7 @@ export function MapView({
         }
         onIdle={() => setError('')}
       >
+        <PinImages />
         <MapActions
           canFit={resultsStatus === 'ready' && places.length > 0}
           onFit={fit}
