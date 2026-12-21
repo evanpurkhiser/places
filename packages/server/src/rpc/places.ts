@@ -6,6 +6,7 @@ import {
   placeSource,
 } from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
+import {getMapLink} from '@places/common/map-url';
 import {SearchError} from '@places/common/search';
 import {and, asc, desc, eq, getTableColumns, inArray, isNull, or, sql} from 'drizzle-orm';
 import {z} from 'zod';
@@ -182,6 +183,9 @@ export const placeRouter = api.router({
 
     return {ids: rows.map(row => row.id), annotations: pins ? groupPins(rows) : []};
   }),
+  getLink: api.getLink.handler(({input, context}) => ({
+    url: getMapLink(context.config.server.publicUrl, input),
+  })),
   searchIds: api.searchIds.handler(async ({input, context}) => {
     const {where, orderBy} = await orderedPlaceQuery(context, input);
     const rows = await context.db

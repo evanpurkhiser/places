@@ -1,6 +1,8 @@
 import {oc} from '@orpc/contract';
 import {z} from 'zod';
 
+import {mapView} from '../map-url.ts';
+
 import {importJobId, placeId, sourceId, syncJobId, tagId} from './identifiers.ts';
 import {mcpTools} from './mcp.ts';
 import {pinAnnotation} from './pin.ts';
@@ -349,6 +351,10 @@ export const placeContract = {
     .output(untagPlaceResult),
   list: placeSearch.meta(mcpTools.places.list).output(z.array(place)),
   searchMap: placeSearch.output(mapResult),
+  getLink: oc
+    .meta(mcpTools.places.getLink)
+    .input(queryInput.pick({query: true}).extend({view: mapView.optional()}))
+    .output(z.object({url: z.url().describe('Places map URL.')})),
   searchIds: placeSearch.output(z.array(placeId)),
   sync: oc
     .errors({
