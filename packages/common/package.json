@@ -10,6 +10,7 @@
     "./contract/namespace": "./src/contract/namespace.ts",
     "./contract/tag": "./src/contract/tag.ts",
     "./contract/source": "./src/contract/source.ts",
+    "./contract/area": "./src/contract/area.ts",
     "./contract/pin": "./src/contract/pin.ts",
     "./contract/place": "./src/contract/place.ts",
     "./contract/catalog": "./src/contract/catalog.ts",

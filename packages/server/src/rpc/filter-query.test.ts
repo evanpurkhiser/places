@@ -1,6 +1,7 @@
 import {createORPCClient} from '@orpc/client';
 import {RPCLink} from '@orpc/client/fetch';
 import type {Client} from '@places/common/contract';
+import {sql} from 'drizzle-orm';
 import {migrate} from 'drizzle-orm/node-postgres/migrator';
 import {PgBoss} from 'pg-boss';
 import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest';
@@ -146,6 +147,74 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
     ).toEqual([cafeId]);
   });
 
+  describe('combined area boundaries', () => {
+    const circle = 'location[radius(point(-74,40), 6km)]';
+    const rectangle = 'location[rect(point(-74.02,40.03), point(-73.86,39.96))]';
+    const sector =
+      'location[sector(point(-74,40), bearing:90deg, spread:60deg, range:12km)]';
+
+    it.each([
+      ['AND', rectangle, [cafeId]],
+      ['OR', rectangle, [cafeId, bakeryId]],
+      ['AND', sector, [cafeId]],
+      ['OR', sector, [cafeId, bakeryId]],
+    ] as const)(
+      'draws one boundary for a circle %s %s',
+      async (operator, other, expected) => {
+        const query = `name[a] (${circle} ${operator} ${other})`;
+        const {ids, overlay} = await client.places.searchMap({query});
+
+        expect(ids.toSorted()).toEqual(expected.toSorted());
+        expect(overlay).toMatchObject({excluded: false, geometry: {type: 'Polygon'}});
+
+        const shape = JSON.stringify(overlay?.geometry);
+        const inside = await db
+          .select({id: places.id})
+          .from(places)
+          .where(
+            sql`ST_Covers(ST_GeomFromGeoJSON(${shape}::text), ${places.coordinates}::geometry)`,
+          );
+
+        expect(inside.map(row => row.id).sort()).toEqual(expected.toSorted());
+      },
+    );
+
+    it('returns both disjoint components even without matching places', async () => {
+      const {ids, overlay} = await client.places.searchMap({
+        query: 'location[radius(point(0,0),1km)] OR location[radius(point(2,0),1km)]',
+      });
+      expect(ids).toEqual([]);
+      expect(overlay).toMatchObject({excluded: false, geometry: {type: 'MultiPolygon'}});
+      expect(overlay?.geometry.coordinates).toHaveLength(2);
+    });
+
+    it('represents a standalone exclusion by its finite boundary', async () => {
+      const {overlay} = await client.places.searchMap({query: `!${circle}`});
+      expect(overlay).toMatchObject({excluded: true, geometry: {type: 'Polygon'}});
+    });
+
+    it('subtracts a nested exclusion from the enclosing area', async () => {
+      const {overlay} = await client.places.searchMap({
+        query: `!(location[radius(point(-74,40),1km)] OR location[radius(point(-73.97,40),1km)]) ${circle}`,
+      });
+
+      expect(overlay).toMatchObject({excluded: false, geometry: {type: 'Polygon'}});
+      expect(overlay?.geometry.coordinates).toHaveLength(3);
+    });
+
+    it('omits empty and edge-only intersections', async () => {
+      const west = 'location[rect(point(-75,41),point(-74,39))]';
+      const east = 'location[rect(point(-74,41),point(-73,39))]';
+      const distant = 'location[radius(point(0,0),1mi)]';
+      const result = await client.places.searchMap({
+        query: `(${west} ${east}) OR (${circle} ${distant})`,
+      });
+
+      expect(result.ids).toEqual([cafeId]);
+      expect(result.overlay).toBeNull();
+    });
+  });
+
   it('merges matching branches over defaults and ignores failed conjunctions', async () => {
     const result = await client.places.searchMap({
       query:
@@ -195,6 +264,7 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
 
     expect(result).toEqual({
       ids: [bakeryId, cafeId],
+      overlay: null,
       annotations: [{ids: [cafeId], style: {opacity: 0}}],
     });
   });

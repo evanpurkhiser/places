@@ -22,9 +22,16 @@ function createSector(center: SQL, heading: SQL, range: SQL, spread: number): SQ
   )`;
 }
 
-function compileGeographicPredicate(predicate: GeographicPredicate): SQL {
+function distanceMatch(shape: SQL, distance: SQL) {
+  return geoMatch(
+    sql`ST_DWithin(${places.coordinates}, ${shape}, ${distance})`,
+    sql`ST_Buffer(${shape}, ${distance}, 32)::geometry`,
+  );
+}
+
+function compileGeographicPredicate(predicate: GeographicPredicate) {
   if (predicate.kind === 'radius') {
-    return sql`ST_DWithin(${places.coordinates}, ${geographyPoint(predicate.origin)}, ${predicate.distance})`;
+    return distanceMatch(geographyPoint(predicate.origin), sql`${predicate.distance}`);
   }
 
   if (predicate.kind === 'rect') {
@@ -37,7 +44,16 @@ function compileGeographicPredicate(predicate: GeographicPredicate): SQL {
         ? sql`(${longitude} >= ${west} or ${longitude} <= ${east})`
         : sql`${longitude} between ${west} and ${east}`;
 
-    return sql`(${latitude} between ${south} and ${north} and ${longitudeRange})`;
+    const match = sql`(${latitude} between ${south} and ${north} and ${longitudeRange})`;
+    const box = (left: number, right: number) =>
+      sql`ST_MakeEnvelope(${left},${south},${right},${north},4326)`;
+
+    return geoMatch(
+      match,
+      west > east
+        ? sql`ST_Collect(${box(west, 180)},${box(-180, east)})`
+        : box(west, east),
+    );
   }
 
   const center = geographyPoint(predicate.origin);
@@ -60,14 +76,14 @@ function compileGeographicPredicate(predicate: GeographicPredicate): SQL {
   })();
 
   if (predicate.spread === 360) {
-    return sql`ST_DWithin(${places.coordinates}, ${center}, ${range} + ${predicate.buffer})`;
+    return distanceMatch(center, sql`${range} + ${predicate.buffer}::float8`);
   }
 
   const sector = createSector(center, heading, range, predicate.spread);
 
-  return sql`ST_DWithin(${places.coordinates}, ${sector}, ${predicate.buffer})`;
+  return distanceMatch(sector, sql`${predicate.buffer}`);
 }
 
 export const locationCompiler = {
-  compile: ({condition}) => geoMatch(compileGeographicPredicate(condition.value)),
+  compile: ({condition}) => compileGeographicPredicate(condition.value),
 } satisfies PlaceCompilerFor<typeof locationDefinition>;

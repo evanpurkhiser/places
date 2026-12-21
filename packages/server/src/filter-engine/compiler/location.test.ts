@@ -1,6 +1,6 @@
 import type {SQL} from 'drizzle-orm';
 import {PgDialect} from 'drizzle-orm/pg-core';
-import {expect, expectTypeOf, it} from 'vitest';
+import {assert, expect, expectTypeOf, it} from 'vitest';
 
 import {createDatabase} from '../../db/index.ts';
 import {createContext} from '../context.ts';
@@ -10,11 +10,31 @@ import {locationCompiler} from './location.ts';
 
 const db = createDatabase('postgres://localhost/unused');
 
-it('returns a geographic predicate', () => {
+it('returns a filter and its geometry', () => {
   expectTypeOf(locationCompiler.compile).returns.toEqualTypeOf<{
     type: 'geographic';
     sql: SQL;
+    geometry: SQL;
   }>();
+});
+
+it('indexes the geometry of each location in a compound query', async () => {
+  const prepared = placeFilterEngine.prepare(
+    'location[radius(point(1, 2), 1km)] OR location[radius(point(3, 4), 2km)]',
+  );
+  const resolved = await placeFilterEngine.resolve(prepared, createContext(db));
+  const {getPredicate} = placeFilterEngine.compile(resolved);
+  assert(prepared.query?.type === 'or');
+
+  const shapes = prepared.query.children.map(child => {
+    const match = getPredicate(child);
+    assert(match.type === 'geographic');
+    return new PgDialect().sqlToQuery(match.geometry).params;
+  });
+  expect(shapes).toEqual([
+    [1, 2, 1000],
+    [3, 4, 2000],
+  ]);
 });
 
 async function compile(query: string) {
