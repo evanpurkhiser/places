@@ -179,6 +179,23 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
       },
     );
 
+    it('restores the default area color inside a hidden group', async () => {
+      const {overlay, annotations} = await client.places.searchMap({
+        query: `(${circle}{overlay:true} OR ${rectangle}){overlay:false}`,
+      });
+      const visible = await client.places.searchMap({query: circle});
+      expect(overlay).toEqual(visible.overlay);
+      expect(annotations).toEqual([]);
+    });
+
+    it('hides the overlay while retaining the filter', async () => {
+      const {ids, overlay} = await client.places.searchMap({
+        query: `${circle}{overlay:false}`,
+      });
+      expect(ids).toEqual([cafeId]);
+      expect(overlay).toBeNull();
+    });
+
     it('returns both disjoint components even without matching places', async () => {
       const {ids, overlay} = await client.places.searchMap({
         query: 'location[radius(point(0,0),1km)] OR location[radius(point(2,0),1km)]',

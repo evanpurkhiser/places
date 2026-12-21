@@ -1,3 +1,4 @@
+import {areaAttributes} from './attributes/area.ts';
 import {pinAttributes} from './attributes/pin.ts';
 import {defineFilterEngine, type FilterEngineDefinition} from './definitions.ts';
 import {has} from './filters/has.ts';
@@ -50,5 +51,5 @@ export const placeFilterEngineDefinition = defineFilterEngine({
   },
   filters: {id, tag, source, savedBy, name, address, notes, has, location, open},
   functions: {point, radius, rect, sector},
-  attributes: pinAttributes,
+  attributes: {...pinAttributes, ...areaAttributes},
 } satisfies FilterEngineDefinition);
