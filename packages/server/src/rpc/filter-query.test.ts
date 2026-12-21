@@ -179,6 +179,72 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
       },
     );
 
+    it('clips differently styled areas to the intersection and keeps pin styles separate', async () => {
+      const {overlay, annotations} = await client.places.searchMap({
+        query: `(${circle}{outline:blue} AND ${rectangle}{fill:orange}){outline:green,color:gold}`,
+      });
+
+      expect(annotations).toEqual([{ids: [cafeId], style: {color: 'gold'}}]);
+      expect(overlay?.parts).toMatchObject([
+        {
+          style: {outline: 'blue'},
+          excluded: false,
+          edges: {type: 'MultiLineString'},
+          surface: {type: 'Polygon'},
+        },
+        {
+          style: {outline: 'green', fill: 'orange'},
+          excluded: false,
+          edges: {type: 'MultiLineString'},
+          surface: {type: 'Polygon'},
+        },
+      ]);
+      for (const part of overlay?.parts ?? []) {
+        const shape = JSON.stringify(part.surface);
+        const mask = JSON.stringify(overlay?.geometry);
+        const {rows} = await db.execute(
+          sql`select ST_Equals(ST_GeomFromGeoJSON(${shape}::text), ST_GeomFromGeoJSON(${mask}::text)) as matches`,
+        );
+        expect(rows[0].matches).toBe(true);
+      }
+    });
+
+    it('preserves a disjoint exclusion without changing the matching area', async () => {
+      const {ids, overlay} = await client.places.searchMap({
+        query: `${circle} !location[radius(point(-73,40),1km)]`,
+      });
+
+      expect(ids).toEqual([cafeId]);
+      expect(overlay?.parts).toMatchObject([
+        {excluded: false, surface: {type: 'Polygon'}},
+        {excluded: true, surface: {type: 'Polygon'}, edges: {type: 'MultiLineString'}},
+      ]);
+    });
+
+    it('keeps the cut edge and leaves the excluded area unfilled', async () => {
+      const {overlay, annotations} = await client.places.searchMap({
+        query: `${circle} !location[radius(point(-73.94,40),4km)]{outline:orange}`,
+      });
+      expect(annotations).toEqual([]);
+      expect(overlay?.parts).toMatchObject([
+        {excluded: false, edges: {type: 'MultiLineString'}},
+        {
+          excluded: true,
+          style: {outline: 'orange'},
+          edges: {type: 'MultiLineString'},
+          surface: null,
+        },
+      ]);
+    });
+
+    it('hides the overlay while retaining the filter', async () => {
+      const {ids, overlay} = await client.places.searchMap({
+        query: `${circle}{overlay:false}`,
+      });
+      expect(ids).toEqual([cafeId]);
+      expect(overlay).toBeNull();
+    });
+
     it('returns both disjoint components even without matching places', async () => {
       const {ids, overlay} = await client.places.searchMap({
         query: 'location[radius(point(0,0),1km)] OR location[radius(point(2,0),1km)]',
