@@ -75,6 +75,12 @@ export function registerMapImages(
 ) {
   // MapLibre waits for the resolver before completing the current image request.
   map.setMissingStyleImageResolver(id => {
+    if (id.startsWith(hatchPrefix)) {
+      const color = id.slice(hatchPrefix.length);
+      map.addImage(id, exclusionPattern(color), {pixelRatio: 2});
+      return;
+    }
+
     const pixelRatio = map.getPixelRatio();
     const image = pinImage(id, pixelRatio);
 
@@ -86,6 +92,21 @@ export function registerMapImages(
   return () => {
     map.setMissingStyleImageResolver(null);
   };
+}
+
+export const hatchPrefix = 'area-hatch:';
+
+function exclusionPattern(color: string) {
+  const tile = new OffscreenCanvas(12, 12);
+  const context = tile.getContext('2d')!;
+  context.strokeStyle = color;
+  context.lineWidth = 1.5;
+  context.moveTo(-6, 12);
+  context.lineTo(12, -6);
+  context.moveTo(0, 18);
+  context.lineTo(18, 0);
+  context.stroke();
+  return context.getImageData(0, 0, tile.width, tile.height);
 }
 
 // Canvas sprites preserve the platform's color emoji in MapLibre's collision system.

@@ -111,3 +111,35 @@ it.each([
     expect(map.setMissingStyleImageResolver).toHaveBeenLastCalledWith(null);
   },
 );
+
+it('keeps the hatch spacing independent of the map pixel ratio', () => {
+  const image = {width: 12, height: 12};
+  const context = {
+    strokeStyle: '',
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    stroke: vi.fn(),
+    getImageData: () => image,
+  };
+  vi.stubGlobal(
+    'OffscreenCanvas',
+    class {
+      getContext() {
+        return context;
+      }
+    },
+  );
+
+  const map = {
+    getPixelRatio: () => 3,
+    setMissingStyleImageResolver: vi.fn<Map['setMissingStyleImageResolver']>(),
+    addImage: vi.fn<Map['addImage']>(),
+  };
+  const detach = registerMapImages(map);
+  const [[resolve]] = map.setMissingStyleImageResolver.mock.calls;
+  resolve?.('area-hatch:#4c9d52');
+
+  expect(context.strokeStyle).toBe('#4c9d52');
+  expect(map.addImage).toHaveBeenCalledWith('area-hatch:#4c9d52', image, {pixelRatio: 2});
+  detach();
+});

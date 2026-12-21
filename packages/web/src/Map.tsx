@@ -32,6 +32,7 @@ import Map, {
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
+import {areaFeatures} from './map-areas.ts';
 import {
   labelLayout,
   pinProperties,
@@ -262,6 +263,45 @@ function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
     saveView,
     initialPlace: view ? selectedId : null,
   };
+}
+
+function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
+  const overlay = mapResult?.overlay;
+  const areas = useMemo(() => areaFeatures(overlay), [overlay]);
+  return (
+    <Source id="areas" type="geojson" data={areas}>
+      <Layer
+        id="area-fill"
+        type="fill"
+        filter={['has', 'fill']}
+        paint={{
+          'fill-color': ['get', 'fill'],
+          'fill-opacity': ['get', 'opacity'],
+          'fill-antialias': false,
+        }}
+      />
+      <Layer
+        id="area-hatch"
+        type="fill"
+        filter={['!=', ['get', 'hatch'], null]}
+        paint={{'fill-pattern': ['get', 'hatch'], 'fill-opacity': 0.25}}
+      />
+      {[false, true].map(excluded => (
+        <Layer
+          key={String(excluded)}
+          id={excluded ? 'area-exclusion' : 'area-outline'}
+          type="line"
+          filter={['==', 'excluded', excluded]}
+          paint={{
+            'line-color': ['get', 'outline'],
+            'line-width': 2,
+            'line-opacity': 0.9,
+            'line-dasharray': excluded ? [1.5, 1.5] : [3, 2],
+          }}
+        />
+      ))}
+    </Source>
+  );
 }
 
 export function MapView({
@@ -501,6 +541,7 @@ export function MapView({
             />
           </Marker>
         )}
+        <AreaLayers mapResult={mapResult} />
         <Source id="places" type="geojson" data={data}>
           <Layer
             id="place-labels"
