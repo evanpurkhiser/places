@@ -5,10 +5,15 @@ import type {Context} from '../context.ts';
 
 export const timeResolver = {
   resolveReference: (name, context: Context): Time => {
-    if (name !== 'now') {
-      throw new InvalidValueError(`Unknown time reference: @${name}. Expected @now.`);
+    switch (name) {
+      case 'now':
+        return {kind: 'instant', epochMilliseconds: context.now};
+      case 'today':
+        return {kind: 'today'};
+      default:
+        throw new InvalidValueError(
+          `Unknown time reference: @${name}. Expected @now or @today.`,
+        );
     }
-
-    return {kind: 'instant', epochMilliseconds: context.now};
   },
 } satisfies ValueResolverFor<typeof time, Context>;

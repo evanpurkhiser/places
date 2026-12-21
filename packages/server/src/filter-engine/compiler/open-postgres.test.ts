@@ -156,6 +156,26 @@ describe.skipIf(!testUrl)('opening hours with PostgreSQL', () => {
     }
   });
 
+  it.each([
+    ['monday', '2026-09-21T12:00:00Z', 'open[@today]', true],
+    ['monday', '2026-09-22T01:00:00Z', 'open[@today]', true],
+    ['utc', '2026-09-22T01:00:00Z', 'open[@today]', false],
+    ['overnight', '2026-09-22T12:00:00Z', 'open[@today]', true],
+    ['wrap', '2026-09-27T12:00:00Z', 'open[@today]', true],
+    ['empty', '2026-09-22T01:00:00Z', 'open[@today]', false],
+    ['closed', '2026-09-22T01:00:00Z', 'open[@today]', false],
+    ['unknown', '2026-09-22T01:00:00Z', '!open[@today]', null],
+    ['no-zone', '2026-09-22T01:00:00Z', 'open[@today]', null],
+  ])('evaluates %s at %s with %s', async (name, now, query, expected) => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse(now));
+
+    try {
+      expect(await matches(name, query)).toBe(expected);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('evaluates delayed checks from the current instant', async () => {
     const clock = vi
       .spyOn(Date, 'now')

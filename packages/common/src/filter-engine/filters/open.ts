@@ -6,9 +6,10 @@ export const open = defineFilter({
   name: 'open',
   supportsPresence: false,
   description:
-    'Match the saved recurring opening schedule at a time or after a delay, or continuously throughout an interval. Unknown hours remain unknown under negation. Known business closures fail the match. Holiday exceptions are not included. Dated intervals support up to 31 days.',
+    'Match the saved recurring opening schedule at a time, after a delay, at any time today, or continuously throughout an interval. Unknown hours remain unknown under negation. Known business closures fail the match. Holiday exceptions are not included. Dated intervals support up to 31 days.',
   examples: [
     {query: 'open[@now]', description: 'Open at the current instant.'},
+    {query: 'open[@today]', description: 'Open anytime today in each place’s time zone.'},
     {query: 'open[in:30m]', description: 'Open 30 minutes from now.'},
     {query: 'open[6pm]', description: 'Open today at 6pm in each place’s time zone.'},
     {
@@ -27,7 +28,8 @@ export const open = defineFilter({
   ],
   parameters: {
     time: {
-      description: 'An instant, local clock time, or recurring weekday/time.',
+      description:
+        'An instant, local clock time, recurring weekday/time, or @today on its own.',
       type: time,
       optional: true,
     },

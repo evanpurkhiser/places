@@ -6,6 +6,9 @@ import {compilePlaceQuery} from '../index.ts';
 const db = createDatabase('postgres://localhost/unused');
 
 it.each([
+  ['open[@today, for:2h]', 'without for or until'],
+  ['open[@today, until:8pm]', 'without for or until'],
+  ['open[6pm, until:@today]', 'without for or until'],
   ['open[@now, until:"mon 6pm"]', 'same kind'],
   ['open["mon 6pm", until:8pm]', 'same kind'],
   ['open["mon 6pm", until:"mon 6pm"]', 'distinct weekly'],
