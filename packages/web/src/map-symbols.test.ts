@@ -3,9 +3,9 @@ import {afterEach, expect, it, vi} from 'vitest';
 
 import {pinProperties, pinStylesById, registerPinImages} from './map-symbols.ts';
 
-it('keys sprites by theme, color and emoji while sizing each feature independently', () => {
+it('keys sprites by theme, variant, color and emoji', () => {
   expect(pinProperties('dark', '☕')).toEqual({
-    icon: 'place-pin:dark::☕',
+    icon: 'place-pin:dark:normal::☕',
     opacity: 1,
     scale: 0.6,
   });
@@ -16,7 +16,11 @@ it('keys sprites by theme, color and emoji while sizing each feature independent
     opacity: 0,
   });
 
-  expect(large).toEqual({icon: 'place-pin:light:#e7a122:⭐', opacity: 0, scale: 0.9});
+  expect(large).toEqual({
+    icon: 'place-pin:light:large:#e7a122:⭐',
+    opacity: 0,
+    scale: 0.9,
+  });
 });
 
 it('defaults to the normal variant', () => {
@@ -51,39 +55,59 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('supplies a place pin during the first missing image request', () => {
-  const image = {width: 96, height: 96};
-  const context = {
-    scale: vi.fn(),
-    translate: vi.fn(),
-    beginPath: vi.fn(),
-    arc: vi.fn(),
-    save: vi.fn(),
-    fill: vi.fn(),
-    restore: vi.fn(),
-    stroke: vi.fn(),
-    getImageData: () => image,
-  };
-  vi.stubGlobal(
-    'OffscreenCanvas',
-    class {
-      getContext() {
-        return context;
-      }
-    },
-  );
+it.each([
+  ['normal', 2, 58],
+  ['large', 2, 86],
+  ['large', 3, 130],
+] as const)(
+  'renders %s pins at %ix on the first request',
+  (variant, pixelRatio, size) => {
+    const context = {
+      scale: vi.fn(),
+      translate: vi.fn(),
+      beginPath: vi.fn(),
+      arc: vi.fn(),
+      save: vi.fn(),
+      fill: vi.fn(),
+      restore: vi.fn(),
+      stroke: vi.fn(),
+      getImageData: (_x: number, _y: number, width: number, height: number) => ({
+        width,
+        height,
+      }),
+    };
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        readonly width: number;
 
-  const map = {
-    setMissingStyleImageResolver: vi.fn<Map['setMissingStyleImageResolver']>(),
-    addImage: vi.fn<Map['addImage']>(),
-  };
-  const detach = registerPinImages(map);
-  const [[resolve]] = map.setMissingStyleImageResolver.mock.calls;
-  const id = pinProperties('light', '☕', {color: 'green'}).icon;
-  resolve?.(id);
+        constructor(width: number) {
+          this.width = width;
+        }
 
-  expect(map.addImage).toHaveBeenCalledWith(id, image, {pixelRatio: 2});
+        getContext() {
+          return {...context, canvas: this};
+        }
+      },
+    );
 
-  detach();
-  expect(map.setMissingStyleImageResolver).toHaveBeenLastCalledWith(null);
-});
+    const map = {
+      getPixelRatio: () => pixelRatio,
+      setMissingStyleImageResolver: vi.fn<Map['setMissingStyleImageResolver']>(),
+      addImage: vi.fn<Map['addImage']>(),
+    };
+    const detach = registerPinImages(map);
+    const [[resolve]] = map.setMissingStyleImageResolver.mock.calls;
+    const id = pinProperties('light', '☕', {color: 'green', variant}).icon;
+    resolve?.(id);
+
+    expect(map.addImage).toHaveBeenCalledWith(
+      id,
+      {width: size, height: size},
+      {pixelRatio},
+    );
+
+    detach();
+    expect(map.setMissingStyleImageResolver).toHaveBeenLastCalledWith(null);
+  },
+);

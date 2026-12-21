@@ -101,7 +101,7 @@ export function drawPinEmoji(
   emoji: string,
   color: string,
   radius: number,
-  pixelRatio: number,
+  pixelsPerUnit: number,
 ) {
   const size = target.canvas.width;
   const context = getGlyphContext(size);
@@ -126,7 +126,7 @@ export function drawPinEmoji(
 
   // The ink spans [-left, right] and [-top, bottom] relative to the text
   // origin. Negating each midpoint centers the ink before optical adjustment.
-  const fit = (radius * 2 * pixelRatio) / diameter;
+  const fit = (radius * 2 * pixelsPerUnit) / diameter;
   context.translate(size / 2, size / 2);
   context.scale(fit, fit);
   context.fillText(emoji, (left - right) / 2, (top - bottom) / 2);
@@ -136,13 +136,20 @@ export function drawPinEmoji(
   const {x, y, scale} = emojiPlacement(
     pixels,
     target.getImageData(size / 2, size / 2, 1, 1).data,
-    (radius - rimGap) * pixelRatio,
+    (radius - rimGap) * pixelsPerUnit,
   );
 
-  // The target origin is the pin center in logical pixels. Convert back to
-  // bitmap units so the fit scales the glyph and its offset together.
+  // Draw the platform glyph at its final bitmap size. The measurement canvas
+  // only supplies the optical offset and fit.
   target.save();
-  target.scale(scale / pixelRatio, scale / pixelRatio);
-  target.drawImage(context.canvas, x - size / 2, y - size / 2);
+  target.setTransform(1, 0, 0, 1, size / 2, size / 2);
+  target.font = `${radius * 2 * fit * scale}px ${emojiFonts}`;
+  target.fillStyle = color;
+  const metrics = target.measureText(emoji);
+  target.fillText(
+    emoji,
+    (metrics.actualBoundingBoxLeft - metrics.actualBoundingBoxRight) / 2 + x * scale,
+    (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2 + y * scale,
+  );
   target.restore();
 }
