@@ -256,27 +256,19 @@ type FunctionDefinitions = Readonly<Record<string, FunctionDefinition>>;
  * one filter engine. Object keys connect definitions to host implementations;
  * definition names are the names exposed in the query language.
  */
-export interface FilterEngineDefinition<
-  Values extends ValueDefinitions = ValueDefinitions,
-  Filters extends FilterDefinitions = FilterDefinitions,
-  Functions extends FunctionDefinitions = FunctionDefinitions,
-> {
-  values: Values;
-  filters: Filters;
-  functions: Functions;
+export interface FilterEngineDefinition {
+  values: ValueDefinitions;
+  filters: FilterDefinitions;
+  functions: FunctionDefinitions;
 }
 
 /**
  * Creates a filter engine definition while retaining the exact keys and
  * definition types needed to check a host implementation.
  */
-export function defineFilterEngine<
-  const Values extends ValueDefinitions,
-  const Filters extends FilterDefinitions,
-  const Functions extends FunctionDefinitions,
->(
-  definition: FilterEngineDefinition<Values, Filters, Functions>,
-): FilterEngineDefinition<Values, Filters, Functions> {
+export function defineFilterEngine<const Definition extends FilterEngineDefinition>(
+  definition: Definition,
+): Definition {
   return definition;
 }
 
