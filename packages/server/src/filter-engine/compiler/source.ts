@@ -1,12 +1,11 @@
 import {sourceType} from '@places/common/contract/source';
-import type {FilterCompilerFor} from '@places/common/filter-engine';
 import type {source as sourceDefinition} from '@places/common/filter-engine/filters/source';
 import {and, eq, exists, or, sql, type SQL} from 'drizzle-orm';
 import {QueryBuilder} from 'drizzle-orm/pg-core';
 
 import {places, placeSources, sources} from '../../db/schema.ts';
 import {matchInstagramCaption} from '../../importers/instagram/filter-engine.ts';
-import type {Context} from '../context.ts';
+import {match, type PlaceCompilerFor} from '../predicate.ts';
 
 import {matchText} from './text.ts';
 
@@ -28,7 +27,7 @@ function matchSourceType(value: string): SQL {
 }
 
 export const sourceCompiler = {
-  compile: ({type, id, url, text}): SQL => {
+  compile: ({type, id, url, text}) => {
     const sourcePredicate = and(
       type ? matchSourceType(type.value) : undefined,
       id ? eq(sources.id, id.value) : undefined,
@@ -42,7 +41,7 @@ export const sourceCompiler = {
         : undefined,
     );
 
-    return attachedSource(sourcePredicate);
+    return match(attachedSource(sourcePredicate));
   },
-  presence: () => attachedSource(),
-} satisfies FilterCompilerFor<typeof sourceDefinition, SQL, Context>;
+  presence: () => match(attachedSource()),
+} satisfies PlaceCompilerFor<typeof sourceDefinition>;

@@ -10,8 +10,11 @@ import {locationCompiler} from './location.ts';
 
 const db = createDatabase('postgres://localhost/unused');
 
-it('returns a SQL predicate', () => {
-  expectTypeOf(locationCompiler.compile).returns.toEqualTypeOf<SQL>();
+it('returns a geographic predicate', () => {
+  expectTypeOf(locationCompiler.compile).returns.toEqualTypeOf<{
+    type: 'geographic';
+    sql: SQL;
+  }>();
 });
 
 async function compile(query: string) {
@@ -21,7 +24,7 @@ async function compile(query: string) {
     context,
   );
 
-  return new PgDialect().sqlToQuery(predicate);
+  return new PgDialect().sqlToQuery(predicate.sql);
 }
 
 it('treats a full opening as a range plus its buffer', async () => {

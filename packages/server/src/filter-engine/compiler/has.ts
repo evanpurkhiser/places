@@ -1,11 +1,11 @@
-import {InvalidValueError, type FilterCompilerFor} from '@places/common/filter-engine';
+import {InvalidValueError} from '@places/common/filter-engine';
 import type {has as hasDefinition} from '@places/common/filter-engine/filters/has';
-import type {SQL} from 'drizzle-orm';
 
 import type {Context} from '../context.ts';
+import type {PlaceCompilerFor} from '../predicate.ts';
 
 export const hasCompiler = {
-  compile: ({property}, context: Context, presence): SQL => {
+  compile: ({property}, context: Context, presence) => {
     const compilePresence = presence.get(property.value);
 
     if (!compilePresence) {
@@ -14,4 +14,4 @@ export const hasCompiler = {
 
     return compilePresence(context);
   },
-} satisfies FilterCompilerFor<typeof hasDefinition, SQL, Context>;
+} satisfies PlaceCompilerFor<typeof hasDefinition>;

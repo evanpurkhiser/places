@@ -2,15 +2,17 @@ import type {PinAnnotation, PinStyle} from '@places/common/contract/pin';
 import type {Expression, Query} from '@places/common/search';
 import {sql, type SQL} from 'drizzle-orm';
 
+import type {PlacePredicate} from './predicate.ts';
+
 interface MapPlan {
   styles: ReadonlyMap<Expression, PinStyle>;
-  predicates: ReadonlyMap<Expression, SQL>;
+  getPredicate(expression: Expression): PlacePredicate;
 }
 
 /**
  * Compile the pin style for each matching row as a JSONB expression in SELECT.
- * Both maps use the original query nodes as keys. Walk that same tree so each
- * style can reuse the predicate compiled for its branch.
+ * Walk the original query tree so each style can reuse the predicate compiled
+ * for its branch.
  *
  * Each fragment assumes its node matched. WHERE guarantees this at the root.
  * A matching AND guarantees every child matched. For OR, guard each styled
@@ -54,7 +56,7 @@ export function compilePins(node: Query, plan: MapPlan): SQL<PinStyle> | undefin
       parts.push(
         node.type === 'and'
           ? style
-          : sql`(case when ${plan.predicates.get(child)} then ${style} else '{}'::jsonb end)`,
+          : sql`(case when ${plan.getPredicate(child).sql} then ${style} else '{}'::jsonb end)`,
       );
     }
   }

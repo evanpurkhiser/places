@@ -54,7 +54,11 @@ export interface ResolvedQuery {
 
 interface CompiledQuery<Predicate> {
   predicate: Predicate;
-  predicates: ReadonlyMap<Expression, Predicate>;
+
+  /**
+   * Look up an expression by object identity in the original query tree.
+   */
+  getPredicate(expression: Expression): Predicate;
 }
 
 type Tree<T> =
@@ -636,7 +640,10 @@ export class FilterEngine<
     };
 
     const predicate = compile(tree);
-    return {predicate, predicates};
+    return {
+      predicate,
+      getPredicate: expression => predicates.get(expression)!,
+    };
   }
 
   async execute(query: PreparedQuery, context: Context): Promise<Predicate> {

@@ -1,6 +1,5 @@
 import {
   implementFilterEngine,
-  type FilterCompilerFor,
   type FilterEngineImplementation,
 } from '@places/common/filter-engine';
 import type {name as nameDefinition} from '@places/common/filter-engine/filters/text';
@@ -21,21 +20,29 @@ import {sourceCompiler} from './compiler/source.ts';
 import {tagCompiler} from './compiler/tag.ts';
 import {matchText, present} from './compiler/text.ts';
 import {createContext, type Context} from './context.ts';
+import {match, type PlaceCompilerFor, type PlacePredicate} from './predicate.ts';
 import {geographicPointResolver} from './resolver/geographic-point.ts';
 import {tagNameResolver} from './resolver/tag-name.ts';
 import {timeResolver} from './resolver/time.ts';
 import {compilePins} from './styles.ts';
 
-function textCompiler(
-  column: SQLWrapper,
-): FilterCompilerFor<typeof nameDefinition, SQL, Context> {
+function textCompiler(column: SQLWrapper): PlaceCompilerFor<typeof nameDefinition> {
   return {
-    compile: ({pattern}): SQL => matchText(column, pattern.value, pattern.operator),
-    presence: (): SQL => present(column),
+    compile: ({pattern}) => match(matchText(column, pattern.value, pattern.operator)),
+    presence: () => match(present(column)),
   };
 }
 
-const implementation = {
+function joinPredicates(predicates: PlacePredicate[], separator: SQL): PlacePredicate {
+  const filters = predicates.map(predicate => predicate.sql);
+  return match(sql`(${sql.join(filters, separator)})`);
+}
+
+const implementation: FilterEngineImplementation<
+  typeof placeFilterEngineDefinition,
+  PlacePredicate,
+  Context
+> = {
   valueResolvers: {
     tagName: tagNameResolver,
     time: timeResolver,
@@ -54,12 +61,12 @@ const implementation = {
     open: openCompiler,
   },
   boolean: {
-    all: () => sql`true`,
-    and: predicates => sql`(${sql.join(predicates, sql` and `)})`,
-    or: predicates => sql`(${sql.join(predicates, sql` or `)})`,
-    not: predicate => sql`not (${predicate})`,
+    all: () => match(sql`true`),
+    and: predicates => joinPredicates(predicates, sql` and `),
+    or: predicates => joinPredicates(predicates, sql` or `),
+    not: child => match(sql`not (${child.sql})`),
   },
-} satisfies FilterEngineImplementation<typeof placeFilterEngineDefinition, SQL, Context>;
+};
 
 export const placeFilterEngine = implementFilterEngine(
   placeFilterEngineDefinition,
@@ -102,13 +109,13 @@ export async function preparePlaceQuery(
   const context: Context = {...baseContext, referencePoint};
 
   const resolved = await placeFilterEngine.resolve(prepared, context);
-  const {predicate, predicates} = placeFilterEngine.compile(resolved);
+  const {predicate, getPredicate} = placeFilterEngine.compile(resolved);
 
   if (!includePins || !prepared.attributes.size) {
-    return {predicate, referencePoint};
+    return {predicate: predicate.sql, referencePoint};
   }
 
-  const pins = compilePins(prepared.query, {styles: prepared.attributes, predicates});
+  const pins = compilePins(prepared.query, {styles: prepared.attributes, getPredicate});
 
-  return {predicate, pins, referencePoint};
+  return {predicate: predicate.sql, pins, referencePoint};
 }

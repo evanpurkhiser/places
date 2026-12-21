@@ -117,15 +117,15 @@ describe('filter engine', () => {
     const engine = makeEngine();
     const prepared = engine.prepare('name[cafe] OR name[bar]');
     const resolved = await engine.resolve(prepared, null);
-    const {predicate, predicates} = engine.compile(resolved);
+    const {predicate, getPredicate} = engine.compile(resolved);
 
-    expectTypeOf(predicates).toEqualTypeOf<ReadonlyMap<Expression, string>>();
+    expectTypeOf(getPredicate).toEqualTypeOf<(expression: Expression) => string>();
     assert(prepared.query?.type === 'or');
     const [cafe, bar] = prepared.query.children;
     expect(predicate).toBe(await engine.execute(prepared, null));
-    expect(predicates.get(prepared.query)).toBe(predicate);
-    expect(predicates.get(cafe)).toBe('name~cafe');
-    expect(predicates.get(bar)).toBe('name~bar');
+    expect(getPredicate(prepared.query)).toBe(predicate);
+    expect(getPredicate(cafe)).toBe('name~cafe');
+    expect(getPredicate(bar)).toBe('name~bar');
   });
 
   it('describes the shared definition as serializable data', () => {

@@ -14,7 +14,7 @@ async function compile(query: string) {
     context,
   );
 
-  return new PgDialect().sqlToQuery(predicate);
+  return new PgDialect().sqlToQuery(predicate.sql);
 }
 
 it('keeps text values parameterized', async () => {
