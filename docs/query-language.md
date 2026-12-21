@@ -146,3 +146,24 @@ Use `(!tag[visited]){color:green}` to style a negated condition.
 
 Use six-digit hex colors such as `#ff9900` or red, orange, gold, yellow, green,
 teal, blue, purple, pink, black, white or gray.
+
+### Search areas
+
+The map draws a dashed teal boundary around location filters.
+`OR` joins areas, `AND` keeps their intersection,
+and `!` marks excluded areas with shorter red dashes.
+Diagonal lines mark standalone exclusions and those outside the search area.
+Exclusions that cut into the search area leave a clear cutout.
+
+```text
+location[radius(@ref, 1mi)] !location[radius(@ref, 500m)]
+location[radius(point(121.54,25.041), 1km)]{outline:blue} OR location[radius(point(121.551,25.041), 1km)]{outline:orange}
+(location[radius(@ref, 1mi)] tag[type.cafe]){outline:purple, fill:pink, color:gold}
+```
+
+Set `outline` on a location filter or an enclosing group.
+The translucent fill and diagonal hatching follow the outline color
+unless you set `fill`.
+Overlapping fills blend inside the combined boundary.
+Only visible location filters contribute to the drawing.
+Use `{overlay:false}` to hide a shape while still filtering places.

@@ -11,6 +11,7 @@ const attributes: QueryDescription['attributes'] = [
     description: 'Pin color.',
     examples: [{query: 'tag[cafe]{color:blue}'}],
   },
+  {name: 'outline', appliesTo: 'area', description: 'Boundary color.', examples: []},
 ];
 
 it('renders signatures, optional arguments, capabilities, and examples as text', () => {
@@ -57,6 +58,7 @@ it('renders signatures, optional arguments, capabilities, and examples as text',
   expect(output).toContain('Pin attributes');
   expect(output).toContain('Named values: blue or red');
   expect(output).toContain('color\n  Pin color.');
+  expect(output).toContain('Area attributes\n\noutline\n  Boundary color.');
   expect(output).toContain('Example: tag[cafe]{color:blue}');
   expect(output).toContain('tag[pattern:<text>, notes:<text>?]');
   expect(output).toContain('notes: text (optional) — Assignment note.');

@@ -56,7 +56,7 @@ const queryFunctionDescription = signature.extend({
 });
 
 export const attributeSyntax =
-  'Attach {key:value, ...} directly to a filter or group in the map URL’s q parameter. Children override group defaults. Later matching siblings win per pin attribute.';
+  'Attach {key:value, ...} directly to a filter or group in the map URL’s q parameter. Children override group defaults. Later matching siblings win per pin attribute. Area attributes apply to location filters and their enclosing groups.';
 
 export const queryDescription = z.object({
   attributes: z.array(queryAttributeDescription).describe(attributeSyntax),
