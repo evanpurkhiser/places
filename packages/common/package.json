@@ -12,6 +12,7 @@
     "./contract/pin": "./src/contract/pin.ts",
     "./contract/place": "./src/contract/place.ts",
     "./contract/catalog": "./src/contract/catalog.ts",
+    "./contract/query": "./src/contract/query.ts",
     "./search": "./src/search/index.ts",
     "./filter-engine": "./src/filter-engine/index.ts",
     "./filter-engine/operators": "./src/filter-engine/operators.ts",

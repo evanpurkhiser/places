@@ -1,5 +1,7 @@
 import {parse} from '@optique/core/parser';
 import type {Client} from '@places/common/contract';
+import {QueryPreparer} from '@places/common/filter-engine';
+import {placeFilterEngineDefinition} from '@places/common/filter-engine/places';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {execute, parser} from './cli.ts';
@@ -614,7 +616,8 @@ describe('query documentation', () => {
       throw new Error('Expected valid arguments');
     }
 
-    const documentation = {filters: [], functions: [], values: []};
+    const preparer = new QueryPreparer(placeFilterEngineDefinition);
+    const documentation = preparer.describe();
     const describe = vi.fn().mockResolvedValue(documentation);
     const client = {query: {describe}} as unknown as Client;
     expect(await execute(result.value, client)).toContain('Filter language\n');

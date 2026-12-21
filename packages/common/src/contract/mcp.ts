@@ -126,7 +126,7 @@ export const mcpTools = {
     describe: mcp.tool({
       name: 'query_describe',
       description:
-        'Describe the filters, functions, values, and examples in the place query language.',
+        'Describe the filters, functions, values, map attributes, and examples in the place query language.',
       annotations: readOnly,
     }),
   },

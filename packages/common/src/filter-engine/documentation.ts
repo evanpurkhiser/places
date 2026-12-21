@@ -23,13 +23,22 @@ export interface ParameterDescription {
   operators: Operator[];
 }
 
-/**
- * Serializable metadata shared by filter and function signatures.
- */
-export interface SignatureDescription {
+export interface AttributeDescription extends EntryDescription {
+  appliesTo?: string;
+  allowedValues?: string[];
+  namedValues?: string[];
+}
+
+export interface EntryDescription {
   name: string;
   description: string;
   examples: QueryExample[];
+}
+
+/**
+ * Serializable metadata shared by filter and function signatures.
+ */
+export interface SignatureDescription extends EntryDescription {
   parameters: ParameterDescription[];
 }
 
@@ -53,6 +62,7 @@ export interface FunctionDescription extends SignatureDescription {
  * filter engine. Clients use this data for documentation and search builders.
  */
 export interface EngineDescription {
+  attributes: AttributeDescription[];
   values: ValueDescription[];
   filters: FilterDescription[];
   functions: FunctionDescription[];
@@ -68,23 +78,29 @@ function describeParameter(name: string, parameter: Parameter): ParameterDescrip
   };
 }
 
+interface Documented {
+  description: string;
+  examples?: readonly QueryExample[];
+}
+
+export function describeEntry(name: string, definition: Documented): EntryDescription {
+  const examples = definition.examples ?? [];
+  return {
+    name,
+    description: definition.description,
+    examples: examples.map(example => ({...example})),
+  };
+}
+
 /**
  * Converts a shared filter or function signature into transport-safe metadata.
  * Returned arrays and examples are copies that callers may mutate safely.
  */
 export function describeSignature(
-  definition: Signature & {
-    name: string;
-    description: string;
-    examples?: readonly QueryExample[];
-  },
+  definition: Signature & Documented & {name: string},
 ): SignatureDescription {
-  const examples = definition.examples ?? [];
-
   return {
-    name: definition.name,
-    description: definition.description,
-    examples: examples.map(example => ({...example})),
+    ...describeEntry(definition.name, definition),
     parameters: Object.entries(definition.parameters).map(([name, parameter]) =>
       describeParameter(name, parameter),
     ),

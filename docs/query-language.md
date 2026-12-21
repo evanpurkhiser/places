@@ -116,9 +116,33 @@ Monday 09:00–12:00 is `[[1980, 2160]]`; 24/7 is `[[0, 10080]]`;
 ## Reference
 
 `pnpm places docs filter` prints the server's registered filters, functions,
-types, and examples.
+types, map attributes, and examples.
 The parser lives in `@places/common/search`; after editing `grammar.pegjs`, run:
 
 ```bash
 pnpm --filter @places/common generate:search
 ```
+
+## Map attributes
+
+Attach attributes directly to a filter
+or parenthesized expression without a space.
+The map URL stores the complete expression in `q`.
+Use `zoom=true` to fit the results once.
+
+```text
+tag[type.cafe]{color:red} OR tag[type.restaurant]{color:blue}
+id["10000000-0000-4000-8000-000000000001"]{icon:⭐, color:gold, variant:large} OR (tag[type.restaurant] open[@now])
+(tag[type.cafe]{icon:☕} OR tag[type.bakery]{icon:🥐}){color:blue}
+location[radius(@ref, 1mi)] (tag[type.cafe] OR (tag[type.restaurant] !tag[type.cafe]){opacity:0.3})
+```
+
+Pins accept `color`, `icon` (one emoji), `variant`
+(`normal` by default or `large`) and `opacity` (0 through 1).
+Each matching branch contributes its attributes.
+Children override group defaults and later siblings win ties per attribute.
+Only successful branches contribute pin styles.
+Use `(!tag[visited]){color:green}` to style a negated condition.
+
+Use six-digit hex colors such as `#ff9900` or red, orange, gold, yellow, green,
+teal, blue, purple, pink, black, white or gray.

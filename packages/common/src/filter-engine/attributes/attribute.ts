@@ -2,8 +2,16 @@ import type {z} from 'zod';
 
 import {InvalidValueError, type AttributeDefinition} from '../definitions.ts';
 
-export function attribute<T>(schema: z.ZodType<T>): AttributeDefinition<T> {
+type AttributeDefinitionInput<T> = Omit<AttributeDefinition<T>, 'decode'> & {
+  schema: z.ZodType<T>;
+};
+
+export function defineAttribute<T>({
+  schema,
+  ...definition
+}: AttributeDefinitionInput<T>): AttributeDefinition<T> {
   return {
+    ...definition,
     decode({name, value}) {
       const parsed = schema.safeParse(value.value);
 

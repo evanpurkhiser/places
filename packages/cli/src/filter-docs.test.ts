@@ -1,9 +1,21 @@
+import type {QueryDescription} from '@places/common/contract/query';
 import {expect, it} from 'vitest';
 
 import {formatFilterDocs} from './filter-docs.ts';
 
+const attributes: QueryDescription['attributes'] = [
+  {
+    name: 'color',
+    appliesTo: 'pin',
+    namedValues: ['blue', 'red'],
+    description: 'Pin color.',
+    examples: [{query: 'tag[cafe]{color:blue}'}],
+  },
+];
+
 it('renders signatures, optional arguments, capabilities, and examples as text', () => {
   const output = formatFilterDocs({
+    attributes,
     filters: [
       {
         name: 'tag',
@@ -42,6 +54,10 @@ it('renders signatures, optional arguments, capabilities, and examples as text',
     ],
   });
 
+  expect(output).toContain('Pin attributes');
+  expect(output).toContain('Named values: blue or red');
+  expect(output).toContain('color\n  Pin color.');
+  expect(output).toContain('Example: tag[cafe]{color:blue}');
   expect(output).toContain('tag[pattern:<text>, notes:<text>?]');
   expect(output).toContain('notes: text (optional) — Assignment note.');
   expect(output).toContain('Operators: =');
@@ -57,13 +73,14 @@ it('only advertises functions registered for each value', () => {
     {name: 'text', description: 'Text.', literals: true, references: false},
     {name: 'point', description: 'Point.', literals: false, references: true},
   ];
-  const output = formatFilterDocs({filters: [], functions: [], values});
+  const output = formatFilterDocs({attributes, filters: [], functions: [], values});
   expect(output).not.toContain('Functions');
   expect(output).not.toContain('functions returning');
   expect(output).toContain('Accepts: literals');
   expect(output).toContain('Accepts: @references');
 
   const withFunction = formatFilterDocs({
+    attributes,
     filters: [],
     values,
     functions: [
