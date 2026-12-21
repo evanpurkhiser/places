@@ -89,6 +89,12 @@ export const mcpTools = {
       description: 'Remove a tag and its assignment note from a saved place.',
       annotations: {...destructive, idempotentHint: true},
     }),
+    getLink: mcp.tool({
+      name: 'get_link',
+      description:
+        'Create a Places map URL. Use query_describe for query syntax. For example, (tag[type.restaurant] open[@now, for:30m]) OR id["<uuid>"] includes a landmark regardless of hours. Omit view to fit all matches once. Use view.type=center with latitude, longitude and zoom, or view.type=bounds with bbox [west,south,east,north] in degrees. The view sets the initial camera. Use location filters to restrict results.',
+      annotations: readOnly,
+    }),
     list: mcp.tool({
       name: 'places_list',
       description: 'List saved places, optionally filtering and sorting them.',

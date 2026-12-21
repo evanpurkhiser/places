@@ -7,8 +7,10 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 import {createApp} from './app.ts';
+import {configSchema} from './config.ts';
 import type {Context} from './context.ts';
 import {users} from './db/schema.ts';
+import {testConfig} from './fixtures/config.ts';
 import {createSelectContext} from './fixtures/context.ts';
 import * as imports from './importers/index.ts';
 
@@ -134,6 +136,7 @@ describe('MCP endpoint', () => {
       'places_tag',
       'places_untag',
       'places_list',
+      'get_link',
       'places_sync_status',
       'places_import',
       'places_get_import_run',
@@ -189,6 +192,27 @@ describe('MCP endpoint', () => {
             }),
           ]),
           filters: expect.arrayContaining([expect.objectContaining({name: 'tag'})]),
+        },
+      },
+    });
+  });
+
+  it('generates links using the configured public URL', async () => {
+    const config = configSchema.parse({
+      ...testConfig,
+      database: {url: 'postgres://localhost/places'},
+    });
+    const response = await post(createApp({...context, config}), {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: {name: 'get_link', arguments: {query: 'name["A & B"]'}},
+    });
+
+    expect(await response.json()).toMatchObject({
+      result: {
+        structuredContent: {
+          url: 'https://maps.example.org/?q=name[%22A+%26+B%22]&zoom=true',
         },
       },
     });
