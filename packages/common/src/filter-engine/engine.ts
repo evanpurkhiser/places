@@ -43,41 +43,40 @@ type Tree<T> =
   | {kind: 'and' | 'or'; children: Array<Tree<T>>}
   | {kind: 'not'; child: Tree<T>};
 
-type ResolveValue<C> = (context: C) => Promise<unknown>;
-type ResolveArguments<C> = (context: C) => Promise<RuntimeArguments>;
-
-interface RuntimeValue<Context> {
-  definition: ValueDefinition<unknown, unknown>;
-  resolver?: {
-    resolve?(
-      value: unknown,
-      context: Context,
-      operator: Argument['operator'],
-    ): unknown | Promise<unknown>;
-    resolveReference?(name: string, context: Context): unknown | Promise<unknown>;
-  };
+interface ValueResolver<Context> {
+  resolve?(
+    value: unknown,
+    context: Context,
+    operator: Argument['operator'],
+  ): unknown | Promise<unknown>;
+  resolveReference?(name: string, context: Context): unknown | Promise<unknown>;
 }
 
-interface RuntimeFilter<Predicate, Context> {
-  definition: FilterDefinition;
-  compiler: {
-    compile(
-      args: RuntimeArguments,
-      context: Context,
-      presence: PresenceRegistry<Predicate, Context>,
-    ): Predicate;
-    presence?(context: Context): Predicate;
-  };
+interface Resolution<Context> {
+  context: Context;
+  resolvers: ReadonlyMap<string, ValueResolver<Context>>;
 }
 
-interface PreparedCall<Predicate, Context> {
-  filter: RuntimeFilter<Predicate, Context>;
+type ResolveValue = <C>(host: Resolution<C>) => Promise<unknown>;
+type ResolveArguments = <C>(host: Resolution<C>) => Promise<RuntimeArguments>;
+
+interface Compiler<Predicate, Context> {
+  compile(
+    args: RuntimeArguments,
+    context: Context,
+    presence: PresenceRegistry<Predicate, Context>,
+  ): Predicate;
+  presence?(context: Context): Predicate;
+}
+
+interface PreparedCall {
+  filter: FilterDefinition;
   source: SourceSpan;
-  resolve: ResolveArguments<Context>;
+  resolve: ResolveArguments;
 }
 
-interface ResolvedCall<Predicate, Context> {
-  filter: RuntimeFilter<Predicate, Context>;
+interface ResolvedCall {
+  filter: FilterDefinition;
   source: SourceSpan;
   arguments: RuntimeArguments;
 }
@@ -112,15 +111,14 @@ async function withSourceAsync<T>(source: SourceSpan, operation: () => T | Promi
   }
 }
 
-function registry<T>(
+function registry<T extends {name: string}>(
   kind: string,
-  definitions: readonly T[],
-  name: (value: T) => string,
+  definitions: Readonly<Record<string, T>>,
 ) {
   const entries = new Map<string, T>();
 
-  for (const definition of definitions) {
-    const key = name(definition);
+  for (const definition of Object.values(definitions)) {
+    const key = definition.name;
 
     if (!key || entries.has(key)) {
       throw new Error(`Duplicate or empty ${kind} registration: ${key}`);
@@ -133,80 +131,34 @@ function registry<T>(
 }
 
 /**
- * Executes one shared filter-engine definition using host-provided compilers.
+ * Checks query syntax and static semantics using only the shared catalog.
  */
-export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, Context> {
-  readonly #implementation: FilterEngineImplementation<Definition, Predicate, Context>;
-  readonly #values: Map<string, RuntimeValue<Context>>;
-  readonly #filters: Map<string, RuntimeFilter<Predicate, Context>>;
+export class QueryPreparer {
+  readonly #values: Map<string, ValueDefinition<unknown>>;
+  readonly #filters: Map<string, FilterDefinition>;
   readonly #functions: Map<string, FunctionDefinition>;
   readonly #presenceDefinitions: PresenceDefinitions;
-  readonly #presence: PresenceRegistry<Predicate, Context>;
-  readonly #prepared = new WeakMap<
-    PreparedQuery,
-    Tree<PreparedCall<Predicate, Context>>
-  >();
-  readonly #resolved = new WeakMap<
-    ResolvedQuery,
-    {tree: Tree<ResolvedCall<Predicate, Context>>; context: Context}
-  >();
+  protected readonly prepared = new WeakMap<PreparedQuery, Tree<PreparedCall>>();
 
-  constructor(
-    definition: Definition,
-    implementation: FilterEngineImplementation<Definition, Predicate, Context>,
-  ) {
-    this.#implementation = implementation;
-    const valueResolvers = implementation.valueResolvers as Record<
-      string,
-      RuntimeValue<Context>['resolver']
-    >;
-
-    this.#values = registry(
-      'value',
-      Object.entries(definition.values).map(([key, value]) => ({
-        definition: value,
-        resolver: valueResolvers[key],
-      })),
-      value => value.definition.name,
-    );
-    this.#filters = registry(
-      'filter',
-      Object.entries(definition.filters).map(([key, filter]) => ({
-        definition: filter,
-        compiler: implementation.filters[
-          key as keyof Definition['filters']
-        ] as RuntimeFilter<Predicate, Context>['compiler'],
-      })),
-      filter => filter.definition.name,
-    );
-    this.#functions = registry(
-      'function',
-      Object.values(definition.functions),
-      fn => fn.name,
-    );
+  constructor(definition: FilterEngineDefinition) {
+    this.#values = registry('value', definition.values);
+    this.#filters = registry('filter', definition.filters);
+    this.#functions = registry('function', definition.functions);
     this.#presenceDefinitions = {
-      supports: name => this.#filters.get(name)?.definition.supportsPresence ?? false,
-    };
-    this.#presence = {
-      get: name => {
-        const compiler = this.#filters.get(name)?.compiler;
-        const presence = compiler?.presence;
-
-        return presence ? context => presence.call(compiler, context) : undefined;
-      },
+      supports: name => this.#filters.get(name)?.supportsPresence ?? false,
     };
     this.#validateRegistrations();
   }
 
   describe(): EngineDescription {
     return {
-      values: [...this.#values.values()].map(({definition}) => ({
+      values: [...this.#values.values()].map(definition => ({
         name: definition.name,
         description: definition.description,
         literals: definition.literals,
         references: definition.references,
       })),
-      filters: [...this.#filters.values()].map(({definition}) => ({
+      filters: [...this.#filters.values()].map(definition => ({
         ...describeSignature(definition),
         presence: definition.supportsPresence,
       })),
@@ -217,67 +169,49 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
     };
   }
 
-  #checkValue(value: ValueDefinition<unknown>) {
-    const registration = this.#values.get(value.name);
-
-    if (!registration || registration.definition !== value) {
+  protected checkValue(value: ValueDefinition<unknown>) {
+    if (this.#values.get(value.name) !== value) {
       throw new Error(`Unregistered value: ${value.name}`);
     }
   }
 
   #validateRegistrations() {
-    for (const {definition, resolver} of this.#values.values()) {
+    for (const definition of this.#values.values()) {
       if (definition.literals !== Boolean(definition.decode)) {
         throw new Error(`Literal capability does not match decoder: ${definition.name}`);
       }
-
-      if (definition.references && !resolver?.resolveReference) {
-        throw new Error(`Missing reference resolver: ${definition.name}`);
-      }
     }
 
-    for (const {definition, compiler} of this.#filters.values()) {
-      if (!compiler) {
-        throw new Error(`Missing filter compiler: ${definition.name}`);
-      }
-
-      if (definition.supportsPresence !== Boolean(compiler.presence)) {
-        throw new Error(
-          `Presence capability does not match compiler: ${definition.name}`,
-        );
-      }
-
+    for (const definition of this.#filters.values()) {
       Object.values(definition.parameters).forEach(parameter =>
-        this.#checkValue(parameter.type),
+        this.checkValue(parameter.type),
       );
     }
 
     for (const fn of this.#functions.values()) {
-      Object.values(fn.parameters).forEach(parameter => this.#checkValue(parameter.type));
-      this.#checkValue(fn.returns);
+      Object.values(fn.parameters).forEach(parameter => this.checkValue(parameter.type));
+      this.checkValue(fn.returns);
     }
   }
 
-  #prepareValue(
+  protected prepareValue(
     source: Argument,
     value: ValueDefinition<unknown>,
-  ): ResolveValue<Context> {
-    const registration = this.#values.get(value.name)!;
-    const resolveInput = this.#prepareInput(source.value, registration);
+  ): ResolveValue {
+    const resolveInput = this.#prepareInput(source.value, value);
 
-    return context =>
+    return host =>
       withSourceAsync(source.value, async () => {
-        const input = await resolveInput(context);
-        return registration.resolver?.resolve
-          ? registration.resolver.resolve(input, context, source.operator)
+        const input = await resolveInput(host);
+        const resolver = host.resolvers.get(value.name);
+
+        return resolver?.resolve
+          ? resolver.resolve(input, host.context, source.operator)
           : input;
       });
   }
 
-  #prepareInput(
-    value: Value,
-    registration: RuntimeValue<Context>,
-  ): ResolveValue<Context> {
+  #prepareInput(value: Value, type: ValueDefinition<unknown>): ResolveValue {
     if (value.type === 'function') {
       const definition = this.#functions.get(value.name);
 
@@ -285,45 +219,43 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
         fail('unknown_function', `Unknown function: ${value.name}`, value);
       }
 
-      if (definition.returns !== registration.definition) {
+      if (definition.returns !== type) {
         fail(
           'invalid_value',
-          `Function ${value.name} returns ${definition.returns.name}; expected ${registration.definition.name}`,
+          `Function ${value.name} returns ${definition.returns.name}; expected ${type.name}`,
           value,
         );
       }
 
       const resolve = this.#prepareArguments(value.arguments, definition, value);
-      return context =>
-        withSourceAsync(value, async () => definition.evaluate(await resolve(context)));
+      return host =>
+        withSourceAsync(value, async () => definition.evaluate(await resolve(host)));
     }
 
     if (value.type === 'reference') {
-      const resolveReference = registration.resolver?.resolveReference;
-
-      if (!registration.definition.references || !resolveReference || !value.name) {
+      if (!type.references || !value.name) {
         fail(
           'invalid_value',
-          `Named references are not supported for ${registration.definition.name}`,
+          `Named references are not supported for ${type.name}`,
           value,
         );
       }
 
-      return context =>
+      return ({resolvers, context}) =>
         withSourceAsync(value, () =>
-          resolveReference.call(registration.resolver, value.name, context),
+          resolvers.get(type.name)!.resolveReference!(value.name, context),
         );
     }
 
-    if (!registration.definition.literals || !registration.definition.decode) {
+    if (!type.literals || !type.decode) {
       fail(
         'invalid_value',
-        `Expected a function or reference producing ${registration.definition.name}`,
+        `Expected a function or reference producing ${type.name}`,
         value,
       );
     }
 
-    const decoded = withSource(value, () => registration.definition.decode!(value));
+    const decoded = withSource(value, () => type.decode!(value));
     return () => Promise.resolve(decoded);
   }
 
@@ -331,7 +263,7 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
     args: readonly Argument[],
     signature: FilterDefinition | FunctionDefinition,
     source: SourceSpan,
-  ): ResolveArguments<Context> {
+  ): ResolveArguments {
     const parameters = Object.entries(signature.parameters);
     const positionalCount = args.filter(argument => argument.name === null).length;
 
@@ -384,7 +316,7 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
         );
       }
 
-      return {name, argument, resolve: this.#prepareValue(argument, parameter.type)};
+      return {name, argument, resolve: this.prepareValue(argument, parameter.type)};
     });
 
     for (const [name, parameter] of parameters) {
@@ -406,10 +338,10 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
       fail('invalid_value', message, source);
     }
 
-    return async context => {
+    return async host => {
       const argumentResolutions = plans.map(async ({name, argument, resolve}) => ({
         name,
-        value: await resolve(context),
+        value: await resolve(host),
         operator: argument.operator,
       }));
 
@@ -420,7 +352,7 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
     };
   }
 
-  #prepareExpression(expression: Expression): Tree<PreparedCall<Predicate, Context>> {
+  #prepareExpression(expression: Expression): Tree<PreparedCall> {
     if (expression.type === 'and' || expression.type === 'or') {
       return {
         kind: expression.type,
@@ -451,19 +383,90 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
       call: {
         filter,
         source: expression,
-        resolve: this.#prepareArguments(
-          expression.arguments,
-          filter.definition,
-          expression,
-        ),
+        resolve: this.#prepareArguments(expression.arguments, filter, expression),
+      },
+    };
+  }
+
+  prepare(input: string): PreparedQuery {
+    const query = parseQuery(input);
+    const result: PreparedQuery = {
+      [preparedQueryToken]: true,
+      phase: 'prepared',
+      query,
+    };
+    this.prepared.set(result, query ? this.#prepareExpression(query) : {kind: 'all'});
+    return result;
+  }
+}
+
+/**
+ * Resolves and compiles prepared queries using the host implementation.
+ */
+export class FilterEngine<
+  Definition extends FilterEngineDefinition,
+  Predicate,
+  Context,
+> extends QueryPreparer {
+  readonly #implementation: FilterEngineImplementation<Definition, Predicate, Context>;
+  readonly #resolvers = new Map<string, ValueResolver<Context>>();
+  readonly #compilers = new Map<string, Compiler<Predicate, Context>>();
+  readonly #presence: PresenceRegistry<Predicate, Context>;
+  readonly #resolved = new WeakMap<
+    ResolvedQuery,
+    {tree: Tree<ResolvedCall>; context: Context}
+  >();
+
+  constructor(
+    definition: Definition,
+    implementation: FilterEngineImplementation<Definition, Predicate, Context>,
+  ) {
+    super(definition);
+    this.#implementation = implementation;
+    const resolvers = implementation.valueResolvers as Record<
+      string,
+      ValueResolver<Context> | undefined
+    >;
+
+    for (const [key, value] of Object.entries(definition.values)) {
+      const resolver = resolvers[key];
+
+      if (value.references && !resolver?.resolveReference) {
+        throw new Error(`Missing reference resolver: ${value.name}`);
+      }
+
+      if (resolver) {
+        this.#resolvers.set(value.name, resolver);
+      }
+    }
+
+    for (const [key, filter] of Object.entries(definition.filters)) {
+      const compiler = implementation.filters[key] as Compiler<Predicate, Context>;
+
+      if (!compiler) {
+        throw new Error(`Missing filter compiler: ${filter.name}`);
+      }
+
+      if (filter.supportsPresence !== Boolean(compiler.presence)) {
+        throw new Error(`Presence capability does not match compiler: ${filter.name}`);
+      }
+
+      this.#compilers.set(filter.name, compiler);
+    }
+
+    this.#presence = {
+      get: name => {
+        const compiler = this.#compilers.get(name);
+        const presence = compiler?.presence;
+        return presence ? context => presence.call(compiler, context) : undefined;
       },
     };
   }
 
   async #resolveTree(
-    tree: Tree<PreparedCall<Predicate, Context>>,
-    context: Context,
-  ): Promise<Tree<ResolvedCall<Predicate, Context>>> {
+    tree: Tree<PreparedCall>,
+    host: Resolution<Context>,
+  ): Promise<Tree<ResolvedCall>> {
     switch (tree.kind) {
       case 'all':
         return tree;
@@ -473,32 +476,31 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
           call: {
             filter: tree.call.filter,
             source: tree.call.source,
-            arguments: await tree.call.resolve(context),
+            arguments: await tree.call.resolve(host),
           },
         };
       case 'not':
-        return {kind: 'not', child: await this.#resolveTree(tree.child, context)};
+        return {kind: 'not', child: await this.#resolveTree(tree.child, host)};
       case 'and':
       case 'or':
         return {
           kind: tree.kind,
           children: await Promise.all(
-            tree.children.map(child => this.#resolveTree(child, context)),
+            tree.children.map(child => this.#resolveTree(child, host)),
           ),
         };
     }
   }
 
-  #compileTree(
-    tree: Tree<ResolvedCall<Predicate, Context>>,
-    context: Context,
-  ): Predicate {
+  #compileTree(tree: Tree<ResolvedCall>, context: Context): Predicate {
     switch (tree.kind) {
       case 'all':
         return this.#implementation.boolean.all();
       case 'filter':
         return withSource(tree.call.source, () =>
-          tree.call.filter.compiler.compile(tree.call.arguments, context, this.#presence),
+          this.#compilers
+            .get(tree.call.filter.name)!
+            .compile(tree.call.arguments, context, this.#presence),
         );
       case 'not':
         return this.#implementation.boolean.not(this.#compileTree(tree.child, context));
@@ -510,23 +512,12 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
     }
   }
 
-  prepare(input: string): PreparedQuery {
-    const query = parseQuery(input);
-    const result: PreparedQuery = {
-      [preparedQueryToken]: true,
-      phase: 'prepared',
-      query,
-    };
-    this.#prepared.set(result, query ? this.#prepareExpression(query) : {kind: 'all'});
-    return result;
-  }
-
   async resolveValue<V extends Definition['values'][keyof Definition['values']]>(
     input: string,
     definition: V,
     context: Context,
   ): Promise<ValueResult<V>> {
-    this.#checkValue(definition);
+    this.checkValue(definition);
     const value = parseValue(input);
     const argument: Argument = {
       type: 'argument',
@@ -537,11 +528,12 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
       location: value.location,
     };
 
-    return (await this.#prepareValue(argument, definition)(context)) as ValueResult<V>;
+    const resolve = this.prepareValue(argument, definition);
+    return (await resolve({context, resolvers: this.#resolvers})) as ValueResult<V>;
   }
 
   async resolve(query: PreparedQuery, context: Context): Promise<ResolvedQuery> {
-    const tree = this.#prepared.get(query);
+    const tree = this.prepared.get(query);
 
     if (!tree) {
       throw new Error('Query was not prepared by this filter engine');
@@ -553,7 +545,7 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
       query: query.query,
     };
     this.#resolved.set(result, {
-      tree: await this.#resolveTree(tree, context),
+      tree: await this.#resolveTree(tree, {context, resolvers: this.#resolvers}),
       context,
     });
     return result;

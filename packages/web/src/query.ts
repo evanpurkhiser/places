@@ -1,14 +1,18 @@
 import type {CatalogTag} from '@places/common/contract/catalog';
 import type {PlaceSort} from '@places/common/contract/place';
+import {QueryPreparer} from '@places/common/filter-engine';
+import {placeFilterEngineDefinition} from '@places/common/filter-engine/places';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {parseQuery, SearchError} from '@places/common/search';
+import {SearchError} from '@places/common/search';
 import {LngLat} from 'maplibre-gl';
+
+const preparer = new QueryPreparer(placeFilterEngineDefinition);
 
 const minimumLocationChangeMeters = 25;
 
 export function parseSearch(search: string) {
   try {
-    return {query: parseQuery(search), error: null};
+    return {query: preparer.prepare(search).query, error: null};
   } catch (error) {
     if (error instanceof SearchError) {
       return {query: null, error};
