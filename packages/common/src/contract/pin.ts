@@ -17,6 +17,8 @@ export const mapColors = z.enum([
   'gray',
 ]);
 
+export type MapColorName = z.infer<typeof mapColors>;
+
 export const pinVariants = z.enum(['normal', 'large']);
 
 const mapColor = z.union([mapColors, z.string().regex(/^#[a-f0-9]{6}$/i)]);

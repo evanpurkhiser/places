@@ -2,7 +2,7 @@ import {useCallback, useEffect, useMemo, useState, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
 import {ORPCError} from '@orpc/client';
-import type {PlaceSort} from '@places/common/contract/place';
+import type {PlaceSort, MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
 import {Compass, Maximize, PanelLeft, Search} from 'lucide-react';
@@ -89,7 +89,7 @@ function PlacesApp({
   );
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
   const {sort, referenceLocation} = ordering;
-  const searchOptions = rpc.places.searchIds.queryOptions({
+  const searchOptions = rpc.places.searchMap.queryOptions({
     input: {
       query: debouncedSearch.trim(),
       sort,
@@ -106,7 +106,7 @@ function PlacesApp({
   const result = useQuery(searchOptions);
   const matches = useMemo(() => {
     if (result.data) {
-      return result.data.flatMap(id => catalog.places.get(id) ?? []);
+      return result.data.ids.flatMap(id => catalog.places.get(id) ?? []);
     }
 
     return debouncedSearch.trim() || sort !== 'name'
@@ -330,6 +330,7 @@ function PlacesApp({
           <MapView
             places={matches}
             resultsStatus={resultsStatus}
+            mapResult={result.data}
             selectedId={selectedId}
             selected={selected}
             target={mapTarget}
@@ -475,7 +476,7 @@ function SearchResultList({
   hasSearch: boolean;
   invalidSearch: boolean;
   pending: boolean;
-  result: UseQueryResult<string[]>;
+  result: UseQueryResult<MapResult>;
   onReset: () => void;
   onSelect: (place: Place) => void;
   onLocate: (place: Place) => void;

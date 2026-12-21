@@ -4,6 +4,7 @@ import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from 
 import {createPortal} from 'react-dom';
 
 import {Button} from '@base-ui/react/button';
+import type {MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {Info, Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
@@ -21,7 +22,7 @@ import Map, {
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
-import {labelLayout, pinImage, pinImageId} from './map-symbols.ts';
+import {labelLayout, pinImage, pinProperties, pinStylesById} from './map-symbols.ts';
 import {parseMapView} from './map-view.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
@@ -39,6 +40,7 @@ const mapThemes = {
 };
 
 interface Props {
+  mapResult?: MapResult;
   places: Place[];
   resultsStatus: 'pending' | 'error' | 'ready';
   selectedId: string | null;
@@ -235,6 +237,7 @@ function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
 
 export function MapView({
   places,
+  mapResult,
   resultsStatus,
   selectedId,
   selected,
@@ -270,6 +273,10 @@ export function MapView({
   const hoverTags = getHoverTags(hoveredPlace?.tags);
   const colorScheme = useColorScheme();
   const theme = mapThemes[colorScheme];
+  const styles = useMemo(
+    () => pinStylesById(mapResult?.annotations ?? []),
+    [mapResult?.annotations],
+  );
   const data = useMemo(
     () => ({
       type: 'FeatureCollection' as const,
@@ -282,12 +289,12 @@ export function MapView({
         properties: {
           id: place.id,
           name: place.name,
-          icon: pinImageId(colorScheme, placeEmoji(place.tags)),
-          selected: place.id === selected?.id,
+          ...pinProperties(colorScheme, placeEmoji(place.tags), styles.get(place.id)),
+          selected: place.id === selectedId,
         },
       })),
     }),
-    [colorScheme, places, selected?.id],
+    [styles, colorScheme, places, selectedId],
   );
   const [error, setError] = useState('');
   const {locationError, userLocation, setFocusOnNextLocation} = useMapLocation(
@@ -463,6 +470,7 @@ export function MapView({
             layout={labelLayout}
             paint={{
               'text-color': theme.label,
+              'text-opacity': ['get', 'opacity'],
               'text-halo-color': theme.halo,
               'text-halo-width': 1.5,
             }}
@@ -480,15 +488,16 @@ export function MapView({
           {/* Icons are placed first so every pin reserves space before labels are placed. */}
           <Layer
             id="place-icons"
+            paint={{'icon-opacity': ['get', 'opacity']}}
             type="symbol"
             layout={{
               'icon-image': ['get', 'icon'],
-              'icon-size': 0.6,
+              'icon-size': ['get', 'scale'],
               'icon-allow-overlap': true,
               'icon-ignore-placement': false,
               // The sprite includes space around the pin for its shadow.
               'icon-padding': 0,
-              'symbol-sort-key': ['case', ['get', 'selected'], 1, 0],
+              'symbol-sort-key': ['case', ['get', 'selected'], 2, ['get', 'scale']],
             }}
           />
         </Source>

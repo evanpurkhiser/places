@@ -1,3 +1,4 @@
+import type {MapColorName, PinAnnotation, PinStyle} from '@places/common/contract/pin';
 import type {SymbolLayerSpecification} from 'maplibre-gl';
 
 const pinThemes = {
@@ -10,15 +11,57 @@ const pinThemes = {
   dark: {background: '#3b4046', border: '#9199a1', glyph: '#c0d9b6', shadow: '#000000b3'},
 };
 
+const palette = {
+  red: '#e35455',
+  orange: '#ea793b',
+  gold: '#e7a122',
+  yellow: '#edc733',
+  green: '#4c9d52',
+  teal: '#079e9a',
+  blue: '#3979de',
+  purple: '#9058ce',
+  pink: '#d85894',
+  black: '#252932',
+  white: '#ffffff',
+  gray: '#808996',
+} satisfies Record<MapColorName, string>;
+
+const pinColors = new Map(Object.entries(palette));
+
 const pinImageSize = 48;
 const pinPixelRatio = 2;
 
-export const pinImageId = (colorScheme: keyof typeof pinThemes, emoji = '') =>
-  `place-pin:${colorScheme}:${emoji}`;
+const scales = {normal: 0.6, large: 0.9};
+
+export function pinStylesById(annotations: PinAnnotation[]) {
+  const styles = new Map<string, PinStyle>();
+
+  for (const {ids, style} of annotations) {
+    for (const id of ids) {
+      styles.set(id, style);
+    }
+  }
+
+  return styles;
+}
+
+export function pinProperties(
+  scheme: keyof typeof pinThemes,
+  emoji = '',
+  style: PinStyle = {},
+) {
+  const {color = ''} = style;
+
+  return {
+    icon: `place-pin:${scheme}:${pinColors.get(color) ?? color}:${style.icon ?? emoji}`,
+    scale: scales[style.variant ?? 'normal'],
+    opacity: style.opacity ?? 1,
+  };
+}
 
 // Canvas sprites preserve the platform's color emoji in MapLibre's collision system.
 export function pinImage(id: string) {
-  const scheme = /^place-pin:(light|dark):/.exec(id);
+  const scheme = /^place-pin:(light|dark):([^:]*):/.exec(id);
 
   if (!scheme) {
     return null;
@@ -35,7 +78,7 @@ export function pinImage(id: string) {
 
   context.scale(pinPixelRatio, pinPixelRatio);
   context.translate(pinImageSize / 2, pinImageSize / 2);
-  drawPinBackground(context, theme);
+  drawPinBackground(context, theme, scheme[2]);
 
   const emoji = id.slice(scheme[0].length);
   drawPinGlyph(context, emoji, theme.glyph);
@@ -46,10 +89,16 @@ export function pinImage(id: string) {
 function drawPinBackground(
   context: CanvasRenderingContext2D,
   theme: (typeof pinThemes)[keyof typeof pinThemes],
+  color: string,
 ) {
   context.beginPath();
   context.arc(0, 0, 19, 0, Math.PI * 2);
   context.fillStyle = theme.background;
+
+  if (color) {
+    context.fillStyle = `color-mix(in srgb, ${color} 23%, ${theme.background})`;
+  }
+
   context.save();
   // Canvas shadows use bitmap pixels regardless of the current transform.
   context.shadowColor = theme.shadow;
@@ -57,8 +106,9 @@ function drawPinBackground(
   context.shadowOffsetY = 1.5 * pinPixelRatio;
   context.fill();
   context.restore();
-  context.strokeStyle = theme.border;
-  context.lineWidth = 1.25;
+
+  context.strokeStyle = color || theme.border;
+  context.lineWidth = color ? 2 : 1.25;
   context.stroke();
 }
 
@@ -88,7 +138,12 @@ export const labelLayout: SymbolLayerSpecification['layout'] = {
   'text-font': ['Open Sans Regular', 'Noto Sans Regular'],
   'text-size': 11,
   'text-anchor': 'top',
-  'text-offset': [0, 1.8],
+  'text-offset': [
+    'case',
+    ['==', ['get', 'scale'], scales.large],
+    ['literal', [0, 2.4]],
+    ['literal', [0, 1.8]],
+  ],
   'text-max-width': 12,
   'text-padding': 3,
   'text-allow-overlap': false,
