@@ -6,6 +6,7 @@ export {
   InvalidValueError,
 } from './definitions.ts';
 export type {
+  AttributeDefinition,
   FilterCompilerFor,
   FilterCompilers,
   FilterDefinition,

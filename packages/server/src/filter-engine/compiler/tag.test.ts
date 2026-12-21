@@ -9,12 +9,12 @@ async function compile(query: string, names = ['type.cafe', 'type.bar', 'star.*'
     tagExists: (name: string) => Promise.resolve(names.includes(name)),
     resolvePoint: vi.fn(),
   };
-  const resolved = await placeFilterEngine.resolve(
+  const predicate = await placeFilterEngine.execute(
     placeFilterEngine.prepare(query),
     context,
   );
 
-  return new PgDialect().sqlToQuery(placeFilterEngine.compile(resolved));
+  return new PgDialect().sqlToQuery(predicate);
 }
 
 it('selects place IDs matching tag and notes on the same assignment', async () => {

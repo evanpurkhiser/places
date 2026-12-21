@@ -24,6 +24,7 @@ import {createContext, type Context} from './context.ts';
 import {geographicPointResolver} from './resolver/geographic-point.ts';
 import {tagNameResolver} from './resolver/tag-name.ts';
 import {timeResolver} from './resolver/time.ts';
+import {compilePins} from './styles.ts';
 
 function textCompiler(
   column: SQLWrapper,
@@ -80,13 +81,16 @@ export async function preparePlaceQuery(
     db,
     google,
     referenceLocation,
+    includePins,
   }: {
     db: Database;
     google?: GooglePlaces;
     referenceLocation?: string;
+    includePins?: boolean;
   },
 ) {
   const prepared = placeFilterEngine.prepare(query);
+
   const baseContext = createContext(db, google);
   const referencePoint = referenceLocation
     ? await placeFilterEngine.resolveValue(
@@ -97,8 +101,14 @@ export async function preparePlaceQuery(
     : undefined;
   const context: Context = {...baseContext, referencePoint};
 
-  return {
-    predicate: await placeFilterEngine.execute(prepared, context),
-    referencePoint,
-  };
+  const resolved = await placeFilterEngine.resolve(prepared, context);
+  const {predicate, predicates} = placeFilterEngine.compile(resolved);
+
+  if (!includePins || !prepared.attributes.size) {
+    return {predicate, referencePoint};
+  }
+
+  const pins = compilePins(prepared.query, {styles: prepared.attributes, predicates});
+
+  return {predicate, pins, referencePoint};
 }

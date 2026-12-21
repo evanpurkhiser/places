@@ -9,6 +9,7 @@
     "./contract/namespace": "./src/contract/namespace.ts",
     "./contract/tag": "./src/contract/tag.ts",
     "./contract/source": "./src/contract/source.ts",
+    "./contract/pin": "./src/contract/pin.ts",
     "./contract/place": "./src/contract/place.ts",
     "./contract/catalog": "./src/contract/catalog.ts",
     "./search": "./src/search/index.ts",

@@ -16,12 +16,12 @@ it('returns a SQL predicate', () => {
 
 async function compile(query: string) {
   const context = createContext(db);
-  const resolved = await placeFilterEngine.resolve(
+  const predicate = await placeFilterEngine.execute(
     placeFilterEngine.prepare(query),
     context,
   );
 
-  return new PgDialect().sqlToQuery(placeFilterEngine.compile(resolved));
+  return new PgDialect().sqlToQuery(predicate);
 }
 
 it('treats a full opening as a range plus its buffer', async () => {

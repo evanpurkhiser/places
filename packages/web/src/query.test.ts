@@ -34,6 +34,27 @@ describe('live search parsing', () => {
     expect(parseSearch(input).error?.diagnostics[0]?.code).toBe(code);
   });
 
+  it.each([
+    'color:bogus',
+    'icon:abc',
+    'opacity:1.1',
+    'opacity:0x1',
+    'variant:huge',
+    'variant:large,variant:normal',
+    'unknown:x',
+  ])('rejects invalid attributes locally: %s', attributes => {
+    const input = `(name[a] OR tag[cafe]){${attributes}}`;
+    expect(parseSearch(input).error?.diagnostics[0]?.code).toBe('invalid_value');
+  });
+
+  it('identifies a duplicate attribute inside a group', () => {
+    const input = '(name[a]{color:red, color:gold} OR tag[cafe]){color:blue}';
+    expect(parseSearch(input).error?.diagnostics[0]).toMatchObject({
+      message: 'Duplicate attribute: color',
+      location: {start: {offset: input.indexOf('color:gold')}},
+    });
+  });
+
   it('points to the invalid literal inside a nested function', () => {
     const input = 'location[radius(@ref, 0km)]';
     const diagnostic = parseSearch(input).error?.diagnostics[0];

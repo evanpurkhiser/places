@@ -1,3 +1,4 @@
+import {pinAttributes} from './attributes/pin.ts';
 import {defineFilterEngine, type FilterEngineDefinition} from './definitions.ts';
 import {has} from './filters/has.ts';
 import {id} from './filters/id.ts';
@@ -28,10 +29,8 @@ import {uuid} from './values/uuid.ts';
 /**
  * Complete shared definition of the Places query language.
  *
- * Browser and server hosts consume the same value, filter, and function
- * catalog. The server overlays resolvers and SQL compilers with
- * `implementFilterEngine`; browser clients can inspect these definitions to
- * build structured search and autocomplete interfaces.
+ * Both hosts prepare queries against this catalog. The server adds resolvers
+ * and SQL compilers with `implementFilterEngine`.
  */
 export const placeFilterEngineDefinition = defineFilterEngine({
   values: {
@@ -51,4 +50,5 @@ export const placeFilterEngineDefinition = defineFilterEngine({
   },
   filters: {id, tag, source, savedBy, name, address, notes, has, location, open},
   functions: {point, radius, rect, sector},
+  attributes: pinAttributes,
 } satisfies FilterEngineDefinition);

@@ -14,9 +14,9 @@ const context = {
 
 async function compile(query: string) {
   const prepared = placeFilterEngine.prepare(query);
-  const resolved = await placeFilterEngine.resolve(prepared, context);
+  const predicate = await placeFilterEngine.execute(prepared, context);
 
-  return new PgDialect().sqlToQuery(placeFilterEngine.compile(resolved));
+  return new PgDialect().sqlToQuery(predicate);
 }
 
 describe('place ID filters', () => {

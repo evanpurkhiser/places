@@ -1,6 +1,6 @@
-import {describe, expect, it, vi} from 'vitest';
+import {assert, describe, expect, expectTypeOf, it, vi} from 'vitest';
 
-import {SearchError, type StringValue} from '../search/index.ts';
+import {SearchError, type Expression, type StringValue} from '../search/index.ts';
 
 import {
   defineFilter,
@@ -67,6 +67,7 @@ const definition = defineFilterEngine({
   values: {text, number},
   filters: {name, count},
   functions: {twice},
+  attributes: {priority: {decode: ({value}) => number.decode!(value)}},
 });
 
 const boolean = {
@@ -99,6 +100,29 @@ function compile(input: string) {
 }
 
 describe('filter engine', () => {
+  it('decodes attributes during preparation and preserves their result types', () => {
+    const prepared = makeEngine().prepare('name[cafe]{priority:2}');
+    const [attributes] = prepared.attributes.values();
+
+    expectTypeOf(attributes.priority).toEqualTypeOf<number | undefined>();
+    expect(attributes).toEqual({priority: 2});
+  });
+
+  it('indexes compiled predicates by their original expressions', async () => {
+    const engine = makeEngine();
+    const prepared = engine.prepare('name[cafe] OR name[bar]');
+    const resolved = await engine.resolve(prepared, null);
+    const {predicate, predicates} = engine.compile(resolved);
+
+    expectTypeOf(predicates).toEqualTypeOf<ReadonlyMap<Expression, string>>();
+    assert(prepared.query?.type === 'or');
+    const [cafe, bar] = prepared.query.children;
+    expect(predicate).toBe(await engine.execute(prepared, null));
+    expect(predicates.get(prepared.query)).toBe(predicate);
+    expect(predicates.get(cafe)).toBe('name~cafe');
+    expect(predicates.get(bar)).toBe('name~bar');
+  });
+
   it('describes the shared definition as serializable data', () => {
     const description = makeEngine().describe();
 
@@ -336,6 +360,7 @@ describe('filter engine', () => {
     ['name[a,b,c]', 'argument_count'],
     ['name[a, other:b]', 'unknown_argument'],
     ['name[notes:b, a]', 'argument_order'],
+    ['name[cafe]{priority:oops}', 'invalid_value'],
     ['count[>=oops]', 'invalid_value'],
     ['name[>x]', 'invalid_operator'],
     ['name[@home]', 'invalid_value'],

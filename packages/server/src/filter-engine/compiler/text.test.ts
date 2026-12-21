@@ -9,12 +9,12 @@ async function compile(query: string) {
     tagExists: vi.fn(),
     resolvePoint: vi.fn(),
   };
-  const resolved = await placeFilterEngine.resolve(
+  const predicate = await placeFilterEngine.execute(
     placeFilterEngine.prepare(query),
     context,
   );
 
-  return new PgDialect().sqlToQuery(placeFilterEngine.compile(resolved));
+  return new PgDialect().sqlToQuery(predicate);
 }
 
 it('keeps text values parameterized', async () => {
