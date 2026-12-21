@@ -4,9 +4,10 @@ import {Button} from '@base-ui/react/button';
 import {ORPCError} from '@orpc/client';
 import type {PlaceSort, MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
+import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
 import {Compass, Maximize, PanelLeft, Search} from 'lucide-react';
-import {parseAsBoolean, useQueryState} from 'nuqs';
+import {useQueryState} from 'nuqs';
 
 import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
 import {MapView} from './Map.tsx';
@@ -27,7 +28,10 @@ import {SearchFilterMenu} from './SearchFilterMenu.tsx';
 const emptyPlaces: Place[] = [];
 
 export function App() {
-  const [selectedId, setSelectedId] = useQueryState('place', {history: 'replace'});
+  const [selectedId, setSelectedId] = useQueryState(
+    mapUrlKeys.selectedId,
+    mapUrlParams.selectedId,
+  );
   const catalog = useCatalog();
   const selected = selectedId ? (catalog.places.get(selectedId) ?? null) : null;
   const clearSelection = useCallback(() => void setSelectedId(null), [setSelectedId]);
@@ -83,7 +87,7 @@ function PlacesApp({
   const parsedSearch = useMemo(() => parseSearch(search), [search]);
   const [debouncedSearch, setDebouncedSearch] = useState(appliedSearch);
   const [collapsed, setCollapsed] = useState(false);
-  const [, setZoom] = useQueryState('zoom', parseAsBoolean);
+  const [, setZoom] = useQueryState(mapUrlKeys.fitResults, mapUrlParams.fitResults);
   const [snapPoint, setSnapPoint] = useState<DrawerSnapPoint>(() =>
     selectedId ? 'middle' : 'peek',
   );

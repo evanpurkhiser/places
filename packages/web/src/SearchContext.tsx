@@ -1,14 +1,15 @@
 import {createContext, useContext, useState, type ReactNode} from 'react';
 
+import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {useQueryState} from 'nuqs';
 
 import {appendTagFilter} from './query.ts';
 
 function useSearchState(onTagAdded: () => void) {
-  const [appliedSearch, setQuerySearch] = useQueryState('q', {
-    defaultValue: '',
-    history: 'push',
-  });
+  const [appliedSearch, setQuerySearch] = useQueryState(
+    mapUrlKeys.query,
+    mapUrlParams.query,
+  );
   const [search, setSearch] = useState(appliedSearch);
   const [previousAppliedSearch, setPreviousAppliedSearch] = useState(appliedSearch);
 
