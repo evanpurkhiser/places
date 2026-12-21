@@ -66,6 +66,13 @@ export const configSchema = z.strictObject({
   workers: workersConfig,
   server: z
     .strictObject({
+      publicUrl: z
+        .url({protocol: /^https?$/, normalize: true})
+        .refine(value => {
+          const url = URL.parse(value);
+          return url !== null && value === url.origin + url.pathname;
+        }, 'Use a public URL without credentials, query parameters or a fragment.')
+        .describe('Public base URL of the Places web app.'),
       host: z.string().default('127.0.0.1').describe('Network address to listen on.'),
       port: z
         .number()
@@ -75,7 +82,6 @@ export const configSchema = z.strictObject({
         .default(5188)
         .describe('TCP port to listen on; 0 selects an available port.'),
     })
-    .prefault({})
     .describe('HTTP server settings.'),
   database: z
     .strictObject({

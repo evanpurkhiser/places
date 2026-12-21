@@ -20,11 +20,28 @@ it('does not include secrets from malformed YAML in loader errors', async () => 
   }
 });
 
+it.each([
+  undefined,
+  'not a URL',
+  'ftp://example.org',
+  'https://user:password@example.org/',
+  'https://example.org/?q=coffee',
+  'https://example.org/#map',
+])('requires a public HTTP base URL (%s)', publicUrl => {
+  expect(
+    configSchema.safeParse({
+      ...testConfig,
+      database: {url: 'postgres://localhost/places'},
+      server: {publicUrl},
+    }).success,
+  ).toBe(false);
+});
+
 it.each([0, 80, 443, 3000, 5188, 65535])('accepts valid TCP port %i', port => {
   expect(
     configSchema.parse({
       ...testConfig,
-      server: {port},
+      server: {...testConfig.server, port},
       database: {url: 'postgres://localhost/places'},
     }).server.port,
   ).toBe(port);
@@ -34,7 +51,7 @@ it.each([-1, 65536, 1.5])('rejects invalid TCP port %i', port => {
   expect(
     configSchema.safeParse({
       ...testConfig,
-      server: {port},
+      server: {...testConfig.server, port},
       database: {url: 'postgres://localhost/places'},
     }).success,
   ).toBe(false);
@@ -44,7 +61,7 @@ it('defaults to a loopback server and requires a PostgreSQL URL', () => {
   expect(
     configSchema.parse({...testConfig, database: {url: 'postgres://localhost/places'}})
       .server,
-  ).toEqual({host: '127.0.0.1', port: 5188});
+  ).toEqual({...testConfig.server, host: '127.0.0.1', port: 5188});
   expect(
     configSchema.safeParse({...testConfig, database: {url: 'https://example.com'}})
       .success,
