@@ -1,6 +1,14 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 
-import {useCallback, useEffect, useMemo, useRef, useState, type RefObject} from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import {createPortal} from 'react-dom';
 
 import {Button} from '@base-ui/react/button';
@@ -17,13 +25,19 @@ import Map, {
   Popup,
   Source,
   useControl,
+  useMap,
   type MapRef,
 } from 'react-map-gl/maplibre';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
-import {labelLayout, pinImage, pinProperties, pinStylesById} from './map-symbols.ts';
+import {
+  labelLayout,
+  pinProperties,
+  pinStylesById,
+  registerPinImages,
+} from './map-symbols.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
 import {useCanHover} from './use-can-hover.ts';
@@ -130,6 +144,18 @@ function getHoverTags(tags: Place['tags'] = []) {
   return tags
     .filter(tag => tag.icon?.emoji && tag.icon.emoji !== primaryEmoji)
     .toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+function PinImages() {
+  const {current: map} = useMap();
+
+  useLayoutEffect(() => {
+    if (map) {
+      return registerPinImages(map.getMap());
+    }
+  }, [map]);
+
+  return null;
 }
 
 function MapActions({
@@ -434,14 +460,7 @@ export function MapView({
 
           onSelect(place);
         }}
-        onLoad={event => {
-          event.target.on('styleimagemissing', missing => {
-            const image = pinImage(missing.id);
-
-            if (image && !missing.target.hasImage(missing.id)) {
-              missing.target.addImage(missing.id, image, {pixelRatio: 2});
-            }
-          });
+        onLoad={() => {
           setFocusOnNextLocation(!fitResults && !bounds && !hasView && !selectedId);
           setLoaded(true);
           reportBounds();
@@ -456,6 +475,7 @@ export function MapView({
         }
         onIdle={() => setError('')}
       >
+        <PinImages />
         <MapActions
           canFit={resultsStatus === 'ready' && places.length > 0}
           onFit={fit}
