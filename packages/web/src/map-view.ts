@@ -1,11 +1,29 @@
 import {createParser} from 'nuqs';
 import {z} from 'zod';
 
-const camera = z.tuple([
-  z.number().min(-90).max(90),
-  z.number().min(-180).max(180),
-  z.number().min(0).max(22),
-]);
+const latitude = z.number().min(-90).max(90);
+const longitude = z.number().min(-180).max(180);
+const zoom = z.number().min(0).max(22);
+
+const camera = z.tuple([latitude, longitude, zoom]);
+
+const boundingBox = z
+  .tuple([longitude, latitude, longitude, latitude])
+  .refine(
+    ([west, south, east, north]) => west < east && south < north,
+    'Expected west < east and south < north.',
+  );
+
+function coordinates(value: string) {
+  return value.split(',').map(part => (part.trim() ? Number(part) : null));
+}
+
+export const parseBounds = createParser({
+  parse(value) {
+    return boundingBox.safeParse(coordinates(value)).data ?? null;
+  },
+  serialize: bounds => bounds.join(','),
+});
 
 interface MapView {
   latitude: number;
@@ -15,9 +33,7 @@ interface MapView {
 
 export const parseMapView = createParser<MapView>({
   parse(value) {
-    const result = camera.safeParse(
-      value.split(',').map(part => (part.trim() ? Number(part) : null)),
-    );
+    const result = camera.safeParse(coordinates(value));
 
     if (!result.success) {
       return null;
