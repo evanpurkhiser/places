@@ -5,7 +5,7 @@ import {ORPCError} from '@orpc/client';
 import type {PlaceSort} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
-import {Compass, PanelLeft, Search} from 'lucide-react';
+import {Compass, Maximize, PanelLeft, Search} from 'lucide-react';
 import {parseAsBoolean, useQueryState} from 'nuqs';
 
 import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
@@ -52,6 +52,17 @@ export function App() {
   );
 }
 
+function getResultsStatus(
+  pending: boolean,
+  errors: Array<Error | null>,
+): 'pending' | 'error' | 'ready' {
+  if (errors.some(Boolean)) {
+    return 'error';
+  }
+
+  return pending ? 'pending' : 'ready';
+}
+
 function PlacesApp({
   catalog,
   selectedId,
@@ -69,13 +80,10 @@ function PlacesApp({
     request: number;
   } | null>(null);
   const {search, setSearch, appliedSearch, applySearch} = useSearch();
-  const [zoomToResults, setZoomToResults] = useQueryState(
-    'zoom',
-    parseAsBoolean.withDefault(false).withOptions({history: 'push'}),
-  );
   const parsedSearch = useMemo(() => parseSearch(search), [search]);
   const [debouncedSearch, setDebouncedSearch] = useState(appliedSearch);
   const [collapsed, setCollapsed] = useState(false);
+  const [, setZoom] = useQueryState('zoom', parseAsBoolean);
   const [snapPoint, setSnapPoint] = useState<DrawerSnapPoint>(() =>
     selectedId ? 'middle' : 'peek',
   );
@@ -105,11 +113,10 @@ function PlacesApp({
       ? emptyPlaces
       : [...catalog.places.values()].toSorted((a, b) => a.name.localeCompare(b.name));
   }, [catalog.places, debouncedSearch, result.data, sort]);
-  const {visiblePlaces, sidebarPlaces} = useMemo(() => {
-    const visible = bounds ? placesInBounds(matches, bounds) : emptyPlaces;
-
-    return {visiblePlaces: visible, sidebarPlaces: zoomToResults ? matches : visible};
-  }, [bounds, matches, zoomToResults]);
+  const visiblePlaces = useMemo(
+    () => (bounds ? placesInBounds(matches, bounds) : emptyPlaces),
+    [bounds, matches],
+  );
   const select = useCallback(
     (place: Place) => {
       setSelectedId(place.id);
@@ -123,6 +130,12 @@ function PlacesApp({
     ((!catalog.isReady && !catalog.error) ||
       result.isFetching ||
       search !== debouncedSearch);
+
+  const resultsStatus = getResultsStatus(pending, [
+    parsedSearch.error,
+    result.error,
+    catalog.error,
+  ]);
 
   useEffect(() => {
     if (parsedSearch.error) {
@@ -207,6 +220,11 @@ function PlacesApp({
     setOrdering(current => ({...current, sort}));
   }
 
+  function zoomToFilter() {
+    setSnapPoint('peek');
+    void setZoom(true);
+  }
+
   function showOnMap(place: Place) {
     setSnapPoint('peek');
     setMapTarget(current => ({place, request: (current?.request ?? 0) + 1}));
@@ -259,8 +277,6 @@ function PlacesApp({
                 visiblePlaces={visiblePlaces}
                 allPlaces={catalog.places}
                 onClear={resetFilters}
-                zoomToResults={zoomToResults}
-                onZoomToResultsChange={value => void setZoomToResults(value)}
               />
             }
             onChange={value => {
@@ -274,13 +290,14 @@ function PlacesApp({
             ) : (
               <>
                 <SearchResultsHeading
-                  count={sidebarPlaces.length}
+                  count={visiblePlaces.length}
+                  canZoom={resultsStatus === 'ready' && matches.length > 0}
+                  onZoom={zoomToFilter}
                   hasBounds={Boolean(bounds)}
                   hasSearch={Boolean(search)}
                   invalidSearch={Boolean(parsedSearch.error)}
                   ordering={ordering}
                   pending={pending}
-                  zoomToResults={zoomToResults}
                   onReset={resetFilters}
                   onSortChange={updateSort}
                 />
@@ -292,21 +309,18 @@ function PlacesApp({
                 )}
                 <SearchResultList
                   listKey={`${debouncedSearch}:${sort}`}
-                  places={sidebarPlaces}
+                  places={visiblePlaces}
                   hasSearch={Boolean(search)}
                   invalidSearch={Boolean(parsedSearch.error)}
                   pending={pending}
                   result={result}
-                  zoomToResults={zoomToResults}
                   onReset={resetFilters}
                   onSelect={select}
                   onLocate={showOnMap}
                 />
                 <div className="panel-footer">
                   <span className="green-dot" />
-                  {zoomToResults
-                    ? 'Map fits the search results.'
-                    : 'Showing places in the map area.'}
+                  Showing places in the map area.
                 </div>
               </>
             )}
@@ -315,8 +329,7 @@ function PlacesApp({
         <section className="map-pane" aria-label="Map of saved places">
           <MapView
             places={matches}
-            fitResults={zoomToResults}
-            search={debouncedSearch}
+            resultsStatus={resultsStatus}
             selectedId={selectedId}
             selected={selected}
             target={mapTarget}
@@ -374,40 +387,52 @@ function PlaceSearch({
 
 function SearchResultsHeading({
   count,
+  canZoom,
+  onZoom,
   hasBounds,
   hasSearch,
   invalidSearch,
   ordering: {sort, referenceLocation},
   pending,
-  zoomToResults,
   onReset,
   onSortChange,
 }: {
   count: number;
+  canZoom: boolean;
+  onZoom: () => void;
   hasBounds: boolean;
   hasSearch: boolean;
   invalidSearch: boolean;
   ordering: PlacesOrdering;
   pending: boolean;
-  zoomToResults: boolean;
   onReset: () => void;
   onSortChange: (sort: PlaceSort) => void;
 }) {
   return (
     <div className="results-heading" role="status">
-      <span>
-        {invalidSearch ? (
-          'Search is incomplete or invalid'
-        ) : pending ? (
-          'Updating places…'
-        ) : hasBounds ? (
-          <>
-            <strong>{count}</strong>{' '}
-            {zoomToResults ? 'matching places' : 'places in this area'}
-          </>
-        ) : (
-          'Waiting for map…'
-        )}
+      <span className="result-count">
+        <span>
+          {invalidSearch ? (
+            'Search is incomplete or invalid'
+          ) : pending ? (
+            'Updating places…'
+          ) : hasBounds ? (
+            <>
+              <strong>{count}</strong> places in this area
+            </>
+          ) : (
+            'Waiting for map…'
+          )}
+        </span>
+        <Button
+          className="icon-button"
+          title="Zoom to filter"
+          aria-label="Zoom to filter"
+          disabled={!canZoom}
+          onClick={onZoom}
+        >
+          <Maximize size={14} />
+        </Button>
       </span>
       <span className="results-actions">
         {hasSearch && <Button onClick={onReset}>Reset</Button>}
@@ -441,7 +466,6 @@ function SearchResultList({
   invalidSearch,
   pending,
   result,
-  zoomToResults,
   onReset,
   onSelect,
   onLocate,
@@ -452,7 +476,6 @@ function SearchResultList({
   invalidSearch: boolean;
   pending: boolean;
   result: UseQueryResult<string[]>;
-  zoomToResults: boolean;
   onReset: () => void;
   onSelect: (place: Place) => void;
   onLocate: (place: Place) => void;
@@ -478,9 +501,7 @@ function SearchResultList({
             <Search size={26} />
             <h2>No places here yet</h2>
             <p>
-              {zoomToResults
-                ? 'Clear your filters to explore your saved places.'
-                : `Move the map or zoom out${hasSearch ? ', or clear your filters' : ''} to explore your saved places.`}
+              {`Move the map or zoom out${hasSearch ? ', or clear your filters' : ''} to explore your saved places.`}
             </p>
             {hasSearch && <Button onClick={onReset}>Clear filters</Button>}
           </div>

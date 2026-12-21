@@ -8,7 +8,7 @@ import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {Info, Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import {useQueryState} from 'nuqs';
+import {parseAsBoolean, useQueryState} from 'nuqs';
 import Map, {
   Layer,
   Marker,
@@ -40,8 +40,7 @@ const mapThemes = {
 
 interface Props {
   places: Place[];
-  fitResults: boolean;
-  search: string;
+  resultsStatus: 'pending' | 'error' | 'ready';
   selectedId: string | null;
   selected: Place | null;
   target: {place: Place; request: number} | null;
@@ -204,12 +203,7 @@ function MapActions({
   );
 }
 
-function useMapView(
-  map: RefObject<MapRef | null>,
-  selectedId: string | null,
-  fitResults: boolean,
-  search: string,
-) {
+function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
   const [view, setView] = useQueryState('map', parseMapView);
   const [initialViewState] = useState(() => view ?? {...home, ...readLastLocation()});
   const lastView = useRef(view && parseMapView.serialize(view));
@@ -236,14 +230,12 @@ function useMapView(
     hasView: Boolean(view),
     saveView,
     initialPlace: view ? selectedId : null,
-    initialSearch: view && fitResults ? search : null,
   };
 }
 
 export function MapView({
   places,
-  fitResults,
-  search,
+  resultsStatus,
   selectedId,
   selected,
   target,
@@ -254,14 +246,12 @@ export function MapView({
   const map = useRef<MapRef>(null);
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
-  const {initialViewState, hasView, saveView, initialPlace, initialSearch} = useMapView(
-    map,
-    selectedId,
-    fitResults,
-    search,
+  const {initialViewState, hasView, saveView, initialPlace} = useMapView(map, selectedId);
+  const [zoom, setZoom] = useQueryState(
+    'zoom',
+    parseAsBoolean.withOptions({history: 'replace'}),
   );
   const restoredPlace = useRef(initialPlace);
-  const restoredSearch = useRef(initialSearch);
 
   useEffect(() => {
     if (!container.current) {
@@ -374,17 +364,17 @@ export function MapView({
   }, [places]);
 
   useEffect(() => {
-    if (fitResults && search === restoredSearch.current) {
+    if (!loaded || !zoom || resultsStatus === 'pending') {
       return;
     }
 
-    restoredSearch.current = null;
+    void setZoom(null);
+    setFocusOnNextLocation(false);
 
-    if (fitResults && loaded) {
-      setFocusOnNextLocation(false);
+    if (resultsStatus === 'ready') {
       fit();
     }
-  }, [search, fitResults, fit, loaded, setFocusOnNextLocation]);
+  }, [zoom, loaded, resultsStatus, fit, setZoom, setFocusOnNextLocation]);
 
   return (
     <div ref={container} className="map-container">
@@ -427,7 +417,7 @@ export function MapView({
               missing.target.addImage(missing.id, image, {pixelRatio: 2});
             }
           });
-          setFocusOnNextLocation(!fitResults && !hasView && !selectedId);
+          setFocusOnNextLocation(!zoom && !hasView && !selectedId);
           setLoaded(true);
           reportBounds();
         }}
@@ -442,7 +432,7 @@ export function MapView({
         onIdle={() => setError('')}
       >
         <MapActions
-          canFit={places.length > 0}
+          canFit={resultsStatus === 'ready' && places.length > 0}
           onFit={fit}
           canLocate={Boolean(userLocation)}
           onLocate={() => {

@@ -300,15 +300,6 @@ kbd {
   text-align: start;
   font-size: 13px;
 }
-.search-filter-checkbox {
-  cursor: pointer;
-}
-.search-filter-checkbox input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--accent);
-}
 .search-filter-row svg {
   color: var(--muted);
 }
@@ -350,6 +341,14 @@ kbd {
   background: var(--surface-subtle);
   font-size: 11px;
   color: var(--muted);
+}
+.result-count {
+  display: flex;
+  align-items: center;
+}
+.result-count .icon-button {
+  margin-block: -5px;
+  flex-shrink: 0;
 }
 .results-heading strong {
   color: var(--text-secondary);
