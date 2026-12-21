@@ -30,7 +30,7 @@ unary_expression
 
 primary
   = base:(group / filter) attrs:attributes? {
-      return attrs ? {...base, ...span(), attributes: attrs} : base;
+      return attrs ? nodes.annotate(base, attrs, span()) : base;
     }
 
 attributes
@@ -40,8 +40,9 @@ attributes
 
 attribute
   = name:identifier _ ':' _ value:(quoted_string / attribute_string) {
-      return {...span(), name, value};
+      return nodes.attribute(name, value, span());
     }
+
 attribute_string
   = chars:[^ \t\r\n{},"\\:]+ { return nodes.string(chars, false, span()); }
 

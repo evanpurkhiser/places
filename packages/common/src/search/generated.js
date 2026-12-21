@@ -235,14 +235,14 @@ function peg$parse(input, options) {
   }
   function peg$f7(expression) {    return nodes.not(expression, span());  }
   function peg$f8(base, attrs) {
-    return attrs ? {...base, ...span(), attributes: attrs} : base;
+    return attrs ? nodes.annotate(base, attrs, span()) : base;
   }
   function peg$f9(first, item) {    return item;  }
   function peg$f10(first, rest) {
     return [first, ...rest];
   }
   function peg$f11(name, value) {
-    return {...span(), name, value};
+    return nodes.attribute(name, value, span());
   }
   function peg$f12(chars) {    return nodes.string(chars, false, span());  }
   function peg$f13(expression) {    return nodes.group(expression, span());  }

@@ -1,5 +1,6 @@
 import type {
   Argument,
+  Attribute,
   Expression,
   Filter,
   FunctionValue,
@@ -27,6 +28,16 @@ export const nodes = {
   },
   filter(key: string, args: Argument[], span: SourceSpan): Filter {
     return {...span, type: 'filter', key, arguments: args};
+  },
+  attribute(name: string, value: StringValue, span: SourceSpan): Attribute {
+    return {...span, name, value};
+  },
+  annotate(
+    base: Filter | (SourceSpan & {type: 'group'; expression: Expression}),
+    attributes: Attribute[],
+    span: SourceSpan,
+  ): Expression {
+    return {...base, ...span, attributes};
   },
   function(name: string, args: Argument[], span: SourceSpan): FunctionValue {
     return {...span, type: 'function', name, arguments: args};
