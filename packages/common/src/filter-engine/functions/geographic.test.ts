@@ -74,6 +74,8 @@ it.each([
   'point(0x10, 0), 1m',
   'point(0, 0), 0m',
   'point(0, 0), -1m',
+  'point(0, 0), +1m',
+  'point(0, 0), 1e3m',
   'point(0, 0), 1',
   'point(0, 0), 1yd',
   'point(0, 0), NaNkm',
@@ -102,6 +104,7 @@ it.each([
 it.each([
   'rect(point(-180, 90), point(180, -90))',
   'rect(point(0, 0), point(0, 0))',
+  'sector(point(-.5, +1.), bearing:+.5deg, range:.5km)',
   'radius(point(-180, 90), 1km)',
   'radius(point(180, -90), 1m)',
 ])('accepts geographic boundary case %s', async value => {
