@@ -318,6 +318,44 @@ const placeSearch = oc
   })
   .input(placeSearchInput.optional());
 
+export const mapColor = z.union([
+  z.enum([
+    'red',
+    'orange',
+    'gold',
+    'yellow',
+    'green',
+    'teal',
+    'blue',
+    'purple',
+    'pink',
+    'black',
+    'white',
+    'gray',
+  ]),
+  z.string().regex(/^#[a-f0-9]{6}$/i),
+]);
+
+export const pinStyle = z.object({
+  color: mapColor.optional(),
+  icon: z
+    .string()
+    .max(32)
+    .regex(/^\p{RGI_Emoji}$/v)
+    .optional(),
+  size: z.enum(['small', 'medium', 'large']).optional(),
+  opacity: z.number().min(0).max(1).optional(),
+});
+
+export type PinStyle = z.infer<typeof pinStyle>;
+
+const mapResult = z.object({
+  ids: z.array(placeId),
+  annotations: z.record(placeId, pinStyle),
+});
+
+export type MapResult = z.infer<typeof mapResult>;
+
 export const placeContract = {
   update: oc
     .meta(mcpTools.places.update)
@@ -340,6 +378,7 @@ export const placeContract = {
     .input(assignmentInput)
     .output(untagPlaceResult),
   list: placeSearch.meta(mcpTools.places.list).output(z.array(place)),
+  searchMap: placeSearch.output(mapResult),
   searchIds: placeSearch.output(z.array(placeId)),
   sync: oc
     .errors({

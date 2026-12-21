@@ -40,8 +40,8 @@ export interface ResolvedQuery {
 type Tree<T> =
   | {kind: 'all'}
   | {kind: 'filter'; call: T}
-  | {kind: 'and' | 'or'; children: Array<Tree<T>>}
-  | {kind: 'not'; child: Tree<T>};
+  | {kind: 'and' | 'or'; source: Expression; children: Array<Tree<T>>}
+  | {kind: 'not' | 'group'; source: Expression; child: Tree<T>};
 
 type ResolveValue<C> = (context: C) => Promise<unknown>;
 type ResolveArguments<C> = (context: C) => Promise<RuntimeArguments>;
@@ -72,13 +72,13 @@ interface RuntimeFilter<Predicate, Context> {
 
 interface PreparedCall<Predicate, Context> {
   filter: RuntimeFilter<Predicate, Context>;
-  source: SourceSpan;
+  source: Expression;
   resolve: ResolveArguments<Context>;
 }
 
 interface ResolvedCall<Predicate, Context> {
   filter: RuntimeFilter<Predicate, Context>;
-  source: SourceSpan;
+  source: Expression;
   arguments: RuntimeArguments;
 }
 
@@ -424,16 +424,17 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
     if (expression.type === 'and' || expression.type === 'or') {
       return {
         kind: expression.type,
+        source: expression,
         children: expression.children.map(child => this.#prepareExpression(child)),
       };
     }
 
-    if (expression.type === 'not') {
-      return {kind: 'not', child: this.#prepareExpression(expression.expression)};
-    }
-
-    if (expression.type === 'group') {
-      return this.#prepareExpression(expression.expression);
+    if (expression.type === 'not' || expression.type === 'group') {
+      return {
+        kind: expression.type,
+        source: expression,
+        child: this.#prepareExpression(expression.expression),
+      };
     }
 
     if (expression.type !== 'filter') {
@@ -477,11 +478,17 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
           },
         };
       case 'not':
-        return {kind: 'not', child: await this.#resolveTree(tree.child, context)};
+      case 'group':
+        return {
+          kind: tree.kind,
+          source: tree.source,
+          child: await this.#resolveTree(tree.child, context),
+        };
       case 'and':
       case 'or':
         return {
           kind: tree.kind,
+          source: tree.source,
           children: await Promise.all(
             tree.children.map(child => this.#resolveTree(child, context)),
           ),
@@ -492,6 +499,21 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
   #compileTree(
     tree: Tree<ResolvedCall<Predicate, Context>>,
     context: Context,
+    predicates?: Map<Expression, Predicate>,
+  ): Predicate {
+    const compile = (child: Tree<ResolvedCall<Predicate, Context>>) =>
+      this.#compileTree(child, context, predicates);
+    const predicate = this.#compileNode(tree, context, compile);
+    if (tree.kind !== 'all') {
+      predicates?.set(tree.kind === 'filter' ? tree.call.source : tree.source, predicate);
+    }
+    return predicate;
+  }
+
+  #compileNode(
+    tree: Tree<ResolvedCall<Predicate, Context>>,
+    context: Context,
+    compile: (child: Tree<ResolvedCall<Predicate, Context>>) => Predicate,
   ): Predicate {
     switch (tree.kind) {
       case 'all':
@@ -500,13 +522,13 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
         return withSource(tree.call.source, () =>
           tree.call.filter.compiler.compile(tree.call.arguments, context, this.#presence),
         );
+      case 'group':
+        return compile(tree.child);
       case 'not':
-        return this.#implementation.boolean.not(this.#compileTree(tree.child, context));
+        return this.#implementation.boolean.not(compile(tree.child));
       case 'and':
       case 'or':
-        return this.#implementation.boolean[tree.kind](
-          tree.children.map(child => this.#compileTree(child, context)),
-        );
+        return this.#implementation.boolean[tree.kind](tree.children.map(compile));
     }
   }
 
@@ -559,14 +581,14 @@ export class FilterEngine<Definition extends FilterEngineDefinition, Predicate, 
     return result;
   }
 
-  compile(query: ResolvedQuery): Predicate {
+  compile(query: ResolvedQuery, predicates?: Map<Expression, Predicate>): Predicate {
     const resolved = this.#resolved.get(query);
 
     if (!resolved) {
       throw new Error('Query was not resolved by this filter engine');
     }
 
-    return this.#compileTree(resolved.tree, resolved.context);
+    return this.#compileTree(resolved.tree, resolved.context, predicates);
   }
 
   async execute(query: PreparedQuery, context: Context): Promise<Predicate> {

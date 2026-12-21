@@ -146,6 +146,19 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
     ).toEqual([cafeId]);
   });
 
+  it('merges matching branches over defaults and ignores failed conjunctions', async () => {
+    const result = await client.places.searchMap({
+      query:
+        '(name[a]{color:red} OR name[cafe]{color:gold, icon:⭐} OR (name[a]{size:large} name[missing])){opacity:0.5, color:blue}',
+      sort: 'name',
+    });
+    expect(result.ids).toEqual([bakeryId, cafeId]);
+    expect(result.annotations).toEqual({
+      [cafeId]: {color: 'gold', icon: '⭐', opacity: 0.5},
+      [bakeryId]: {color: 'red', opacity: 0.5},
+    });
+  });
+
   it('combines tag assignment notes, boolean groups, and missing data', async () => {
     const result = await client.places.list({
       query: '(tag[cafe, notes:outlets] AND notes[coffee]) OR !has[notes]',

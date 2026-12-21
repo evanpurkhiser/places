@@ -23,6 +23,7 @@ import {
 } from '../db/schema.ts';
 import {geographyPoint} from '../filter-engine/geography.ts';
 import {preparePlaceQuery} from '../filter-engine/index.ts';
+import {compilePins, MapPlan} from '../filter-engine/styles.ts';
 import {enqueueImport, getImportStatus, listImportStatuses} from '../importers/index.ts';
 import {syncQueue, syncPayload} from '../jobs/gmaps-sync.ts';
 
@@ -168,6 +169,21 @@ export const placeRouter = api.router({
         })),
       };
     });
+  }),
+  searchMap: api.searchMap.handler(async ({input, context}) => {
+    const map = new MapPlan();
+    const {where, orderBy, query} = await orderedPlaceQuery(context, input, map);
+    const pins = compilePins(query, map);
+    const rows = await context.db
+      .select({id: places.id, ...(pins ? {style: pins} : {})})
+      .from(places)
+      .where(where)
+      .orderBy(...orderBy);
+    const annotations = rows.flatMap(row =>
+      row.style && Object.keys(row.style).length ? [[row.id, row.style] as const] : [],
+    );
+
+    return {ids: rows.map(row => row.id), annotations: Object.fromEntries(annotations)};
   }),
   searchIds: api.searchIds.handler(async ({input, context}) => {
     const {where, orderBy} = await orderedPlaceQuery(context, input);
@@ -336,9 +352,11 @@ async function resolvePlaceTag(
 async function orderedPlaceQuery(
   context: Pick<Context, 'db' | 'google'>,
   input: PlaceSearchInput | undefined,
+  map?: MapPlan,
 ) {
-  const {predicate, referencePoint} = await queryPredicate(context, input);
+  const {predicate, referencePoint, query} = await queryPredicate(context, input, map);
   return {
+    query,
     where: predicate,
     orderBy: placeOrder(input?.sort ?? 'recently-saved', referencePoint),
   };
@@ -347,10 +365,12 @@ async function orderedPlaceQuery(
 async function queryPredicate(
   context: Pick<Context, 'db' | 'google'>,
   input: Pick<PlaceSearchInput, 'query' | 'referenceLocation'> | undefined,
+  map?: MapPlan,
 ) {
-  const {predicate, referencePoint} = await preparePlaceQuery(input?.query ?? '', {
+  const {predicate, referencePoint, query} = await preparePlaceQuery(input?.query ?? '', {
     ...context,
     referenceLocation: input?.referenceLocation,
+    map,
   }).catch(error => {
     if (error instanceof SearchError) {
       throw new ORPCError('BAD_REQUEST', {
@@ -362,5 +382,5 @@ async function queryPredicate(
     rethrowGoogleError(error);
   });
 
-  return {predicate: and(isNull(places.deletedAt), predicate), referencePoint};
+  return {query, predicate: and(isNull(places.deletedAt), predicate), referencePoint};
 }

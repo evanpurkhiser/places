@@ -24,6 +24,7 @@ import {createContext, type Context} from './context.ts';
 import {geographicPointResolver} from './resolver/geographic-point.ts';
 import {tagNameResolver} from './resolver/tag-name.ts';
 import {timeResolver} from './resolver/time.ts';
+import {type MapPlan, validateStyles} from './styles.ts';
 
 function textCompiler(
   column: SQLWrapper,
@@ -80,13 +81,17 @@ export async function preparePlaceQuery(
     db,
     google,
     referenceLocation,
+    map,
   }: {
     db: Database;
     google?: GooglePlaces;
     referenceLocation?: string;
+    map?: MapPlan;
   },
 ) {
   const prepared = placeFilterEngine.prepare(query);
+  validateStyles(prepared.query, map);
+
   const baseContext = createContext(db, google);
   const referencePoint = referenceLocation
     ? await placeFilterEngine.resolveValue(
@@ -97,8 +102,11 @@ export async function preparePlaceQuery(
     : undefined;
   const context: Context = {...baseContext, referencePoint};
 
+  const resolved = await placeFilterEngine.resolve(prepared, context);
+
   return {
-    predicate: await placeFilterEngine.execute(prepared, context),
+    predicate: placeFilterEngine.compile(resolved, map?.predicates),
+    query: prepared.query,
     referencePoint,
   };
 }
