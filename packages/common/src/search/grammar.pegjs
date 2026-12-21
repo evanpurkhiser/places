@@ -29,8 +29,24 @@ unary_expression
   / primary
 
 primary
+  = base:(group / filter) attrs:attributes? {
+      return attrs ? {...base, ...span(), attributes: attrs} : base;
+    }
+
+attributes
+  = '{' _ first:attribute rest:(_ ',' _ item:attribute { return item; })* _ '}' {
+      return [first, ...rest];
+    }
+
+attribute
+  = name:identifier _ ':' _ value:(quoted_string / attribute_string) {
+      return {...span(), name, value};
+    }
+attribute_string
+  = chars:[^ \t\r\n{},"\\:]+ { return nodes.string(chars, false, span()); }
+
+group
   = '(' _ expression:or_expression _ ')' { return nodes.group(expression, span()); }
-  / filter
 
 filter
   = key:identifier '[' _ args:arguments? _ ']' {
