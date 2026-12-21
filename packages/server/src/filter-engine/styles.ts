@@ -1,0 +1,85 @@
+import type {PinAnnotation, PinStyle} from '@places/common/contract/pin';
+import type {Expression, Query} from '@places/common/search';
+import {sql, type SQL} from 'drizzle-orm';
+
+interface MapPlan {
+  styles: ReadonlyMap<Expression, PinStyle>;
+  predicates: ReadonlyMap<Expression, SQL>;
+}
+
+/**
+ * Compile the pin style for each matching row as a JSONB expression in SELECT.
+ * Both maps use the original query nodes as keys. Walk that same tree so each
+ * style can reuse the predicate compiled for its branch.
+ *
+ * Each fragment assumes its node matched. WHERE guarantees this at the root.
+ * A matching AND guarantees every child matched. For OR, guard each styled
+ * branch with its own CASE so every matching branch contributes. A branch
+ * that misses contributes an empty object. Negated subtrees supply no styles.
+ *
+ * PostgreSQL's JSONB || keeps the rightmost value for each key. Group defaults
+ * come first, followed by child styles in query order. For example, given
+ *
+ *   (tag[cafe]{color:red} OR tag[bakery]{color:blue}){opacity:0.5}
+ *
+ * a place matching both tags gets a blue pin and inherits the group's opacity.
+ *
+ * Return undefined when the subtree cannot contribute a pin style, so the
+ * caller can omit the fragment entirely.
+ */
+export function compilePins(node: Query, plan: MapPlan): SQL<PinStyle> | undefined {
+  if (!node || node.type === 'not') {
+    return;
+  }
+
+  const defaults = plan.styles.get(node);
+  const parts: SQL[] = defaults ? [sql`${JSON.stringify(defaults)}::jsonb`] : [];
+
+  if (node.type === 'group') {
+    const child = compilePins(node.expression, plan);
+
+    if (child) {
+      parts.push(child);
+    }
+  }
+
+  if (node.type === 'and' || node.type === 'or') {
+    for (const child of node.children) {
+      const style = compilePins(child, plan);
+
+      if (!style) {
+        continue;
+      }
+
+      parts.push(
+        node.type === 'and'
+          ? style
+          : sql`(case when ${plan.predicates.get(child)} then ${style} else '{}'::jsonb end)`,
+      );
+    }
+  }
+
+  return parts.length ? sql<PinStyle>`(${sql.join(parts, sql` || `)})` : undefined;
+}
+
+export function groupPins(rows: Array<{id: string; style?: PinStyle}>): PinAnnotation[] {
+  const groups = new Map<string, PinAnnotation>();
+
+  for (const {id, style} of rows) {
+    if (!style || !Object.keys(style).length) {
+      continue;
+    }
+
+    // PostgreSQL returns the resolved jsonb keys in a consistent order.
+    const key = JSON.stringify(style);
+    const group = groups.get(key);
+
+    if (group) {
+      group.ids.push(id);
+    } else {
+      groups.set(key, {ids: [id], style});
+    }
+  }
+
+  return [...groups.values()];
+}

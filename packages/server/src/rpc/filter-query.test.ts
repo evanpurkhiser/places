@@ -146,6 +146,44 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
     ).toEqual([cafeId]);
   });
 
+  it('merges matching branches over defaults and ignores failed conjunctions', async () => {
+    const result = await client.places.searchMap({
+      query:
+        '(name[a]{color:red} OR name[cafe]{color:gold, icon:⭐} OR (name[a]{variant:large} name[missing])){opacity:0.5, color:blue}',
+      sort: 'name',
+    });
+    expect(result.ids).toEqual([bakeryId, cafeId]);
+    expect(result.annotations).toEqual([
+      {ids: [bakeryId], style: {color: 'red', opacity: 0.5}},
+      {ids: [cafeId], style: {color: 'gold', icon: '⭐', opacity: 0.5}},
+    ]);
+  });
+
+  it('groups equal resolved styles in search order', async () => {
+    const result = await client.places.searchMap({
+      query:
+        '(name[cafe]{color:red}){opacity:0.5} OR name[bakery]{opacity:0.5,color:red}',
+      sort: 'name-desc',
+    });
+
+    expect(result.ids).toEqual([cafeId, bakeryId]);
+    expect(result.annotations).toEqual([
+      {ids: [cafeId, bakeryId], style: {color: 'red', opacity: 0.5}},
+    ]);
+  });
+
+  it('keeps unstyled matches in the ordered results only', async () => {
+    const result = await client.places.searchMap({
+      query: 'tag[cafe]{opacity:0} OR name[bakery]',
+      sort: 'name',
+    });
+
+    expect(result).toEqual({
+      ids: [bakeryId, cafeId],
+      annotations: [{ids: [cafeId], style: {opacity: 0}}],
+    });
+  });
+
   it('combines tag assignment notes, boolean groups, and missing data', async () => {
     const result = await client.places.list({
       query: '(tag[cafe, notes:outlets] AND notes[coffee]) OR !has[notes]',
@@ -310,6 +348,7 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
     'location[radius(@home, 1mi)]',
     'location[within("Manhattan, NYC")]',
     'tag[custom()]',
+    'tag[cafe]{color:bogus}',
     'tag[missing]',
     'open["6 p.m."]',
     'open[@now, for:2h, until:@now]',

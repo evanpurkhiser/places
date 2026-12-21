@@ -1,4 +1,4 @@
-import type {Argument, Operator, StringValue} from '../search/types.ts';
+import type {Argument, Attribute, Operator, StringValue} from '../search/types.ts';
 
 /**
  * Reports an expected semantic failure while decoding, resolving, or compiling a
@@ -248,11 +248,15 @@ type ValueDefinitions = Readonly<
   Record<string, ValueDefinition<unknown, unknown, boolean, boolean>>
 >;
 
+export interface AttributeDefinition<T> {
+  decode(attribute: Attribute): T;
+}
+
 type FilterDefinitions = Readonly<Record<string, FilterDefinition>>;
 type FunctionDefinitions = Readonly<Record<string, FunctionDefinition>>;
 
 /**
- * Collects the complete shared catalog of values, filters, and functions for
+ * Collects the shared catalog of values, filters, functions and attributes for
  * one filter engine. Object keys connect definitions to host implementations;
  * definition names are the names exposed in the query language.
  */
@@ -260,6 +264,7 @@ export interface FilterEngineDefinition {
   values: ValueDefinitions;
   filters: FilterDefinitions;
   functions: FunctionDefinitions;
+  attributes?: Readonly<Record<string, AttributeDefinition<unknown>>>;
 }
 
 /**

@@ -30,11 +30,11 @@ function setup() {
   const google = {...createGooglePlaces(), search: vi.fn(), get: vi.fn()};
   const context = createContext(db, google);
   const compile = async (query: string) => {
-    const resolved = await placeFilterEngine.resolve(
+    const predicate = await placeFilterEngine.execute(
       placeFilterEngine.prepare(query),
       context,
     );
-    return dialect.sqlToQuery(placeFilterEngine.compile(resolved));
+    return dialect.sqlToQuery(predicate);
   };
   return {google, context, compile};
 }
@@ -133,11 +133,11 @@ describe('named geographic points', () => {
 
   it('resolves @ref from the query context', async () => {
     const {google, context} = setup();
-    const resolved = await placeFilterEngine.resolve(
+    const predicate = await placeFilterEngine.execute(
       placeFilterEngine.prepare('location[radius(@ref, 1mi)]'),
       {...context, referencePoint: eastVillage.location},
     );
-    const result = dialect.sqlToQuery(placeFilterEngine.compile(resolved));
+    const result = dialect.sqlToQuery(predicate);
 
     expect(result.params).toEqual([-73.985, 40.726, 1609.344]);
     expect(google.search).not.toHaveBeenCalled();

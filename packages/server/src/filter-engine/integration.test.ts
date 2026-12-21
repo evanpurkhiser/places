@@ -11,12 +11,12 @@ async function compile(query: string) {
     tagExists: (name: string) => Promise.resolve(name === 'type.cafe'),
     resolvePoint: vi.fn(),
   };
-  const resolved = await placeFilterEngine.resolve(
+  const predicate = await placeFilterEngine.execute(
     placeFilterEngine.prepare(query),
     context,
   );
 
-  return new PgDialect().sqlToQuery(placeFilterEngine.compile(resolved));
+  return new PgDialect().sqlToQuery(predicate);
 }
 
 describe('assembled Places filter engine', () => {

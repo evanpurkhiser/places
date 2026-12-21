@@ -53,14 +53,15 @@ export interface Filter extends SourceSpan {
   arguments: Argument[];
 }
 
+type LogicalExpression = SourceSpan & {children: Expression[]};
+type UnaryExpression = SourceSpan & {attributes?: Attribute[]; expression: Expression};
+
 export type Expression =
   | Filter
-  | (SourceSpan & {type: 'and' | 'or'; children: Expression[]})
-  | (SourceSpan & {
-      type: 'not' | 'group';
-      attributes?: Attribute[];
-      expression: Expression;
-    });
+  | (LogicalExpression & {type: 'and'})
+  | (LogicalExpression & {type: 'or'})
+  | (UnaryExpression & {type: 'not'})
+  | (UnaryExpression & {type: 'group'});
 
 export type Query = Expression | null;
 

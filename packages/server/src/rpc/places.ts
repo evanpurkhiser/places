@@ -23,6 +23,7 @@ import {
 } from '../db/schema.ts';
 import {geographyPoint} from '../filter-engine/geography.ts';
 import {preparePlaceQuery} from '../filter-engine/index.ts';
+import {groupPins} from '../filter-engine/styles.ts';
 import {enqueueImport, getImportStatus, listImportStatuses} from '../importers/index.ts';
 import {syncQueue, syncPayload} from '../jobs/gmaps-sync.ts';
 
@@ -168,6 +169,18 @@ export const placeRouter = api.router({
         })),
       };
     });
+  }),
+  searchMap: api.searchMap.handler(async ({input, context}) => {
+    const {where, orderBy, pins} = await orderedPlaceQuery(context, input, {
+      includePins: true,
+    });
+    const rows = await context.db
+      .select({id: places.id, ...(pins ? {style: pins} : {})})
+      .from(places)
+      .where(where)
+      .orderBy(...orderBy);
+
+    return {ids: rows.map(row => row.id), annotations: pins ? groupPins(rows) : []};
   }),
   searchIds: api.searchIds.handler(async ({input, context}) => {
     const {where, orderBy} = await orderedPlaceQuery(context, input);
@@ -336,9 +349,11 @@ async function resolvePlaceTag(
 async function orderedPlaceQuery(
   context: Pick<Context, 'db' | 'google'>,
   input: PlaceSearchInput | undefined,
+  options?: {includePins: boolean},
 ) {
-  const {predicate, referencePoint} = await queryPredicate(context, input);
+  const {predicate, referencePoint, pins} = await queryPredicate(context, input, options);
   return {
+    pins,
     where: predicate,
     orderBy: placeOrder(input?.sort ?? 'recently-saved', referencePoint),
   };
@@ -347,10 +362,12 @@ async function orderedPlaceQuery(
 async function queryPredicate(
   context: Pick<Context, 'db' | 'google'>,
   input: Pick<PlaceSearchInput, 'query' | 'referenceLocation'> | undefined,
+  options?: {includePins: boolean},
 ) {
-  const {predicate, referencePoint} = await preparePlaceQuery(input?.query ?? '', {
+  const {predicate, referencePoint, pins} = await preparePlaceQuery(input?.query ?? '', {
     ...context,
     referenceLocation: input?.referenceLocation,
+    ...options,
   }).catch(error => {
     if (error instanceof SearchError) {
       throw new ORPCError('BAD_REQUEST', {
@@ -362,5 +379,5 @@ async function queryPredicate(
     rethrowGoogleError(error);
   });
 
-  return {predicate: and(isNull(places.deletedAt), predicate), referencePoint};
+  return {pins, predicate: and(isNull(places.deletedAt), predicate), referencePoint};
 }

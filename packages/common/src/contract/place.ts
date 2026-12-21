@@ -3,6 +3,7 @@ import {z} from 'zod';
 
 import {importJobId, placeId, sourceId, syncJobId, tagId} from './identifiers.ts';
 import {mcpTools} from './mcp.ts';
+import {pinAnnotation} from './pin.ts';
 import {placeSourceData, placeSourceDescription, source} from './source.ts';
 import {tag, tagReference} from './tag.ts';
 
@@ -318,6 +319,13 @@ const placeSearch = oc
   })
   .input(placeSearchInput.optional());
 
+const mapResult = z.object({
+  ids: z.array(placeId),
+  annotations: z.array(pinAnnotation),
+});
+
+export type MapResult = z.infer<typeof mapResult>;
+
 export const placeContract = {
   update: oc
     .meta(mcpTools.places.update)
@@ -340,6 +348,7 @@ export const placeContract = {
     .input(assignmentInput)
     .output(untagPlaceResult),
   list: placeSearch.meta(mcpTools.places.list).output(z.array(place)),
+  searchMap: placeSearch.output(mapResult),
   searchIds: placeSearch.output(z.array(placeId)),
   sync: oc
     .errors({

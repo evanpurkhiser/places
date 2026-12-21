@@ -1,6 +1,7 @@
 import {parseQuery, parseValue, SearchError} from '../search/parser.ts';
 import type {
   Argument,
+  Attribute,
   Diagnostic,
   Expression,
   Query,
@@ -10,6 +11,7 @@ import type {
 
 import {
   InvalidValueError,
+  type AttributeDefinition,
   type FilterDefinition,
   type FilterEngineDefinition,
   type FilterEngineImplementation,
@@ -25,7 +27,16 @@ import {describeSignature, type EngineDescription} from './documentation.ts';
 const preparedQueryToken = Symbol('prepared query');
 const resolvedQueryToken = Symbol('resolved query');
 
-export interface PreparedQuery {
+type Attributes<D extends FilterEngineDefinition> = {
+  [K in keyof D['attributes']]?: D['attributes'][K] extends AttributeDefinition<infer T>
+    ? T
+    : never;
+};
+
+export interface PreparedQuery<
+  D extends FilterEngineDefinition = FilterEngineDefinition,
+> {
+  readonly attributes: ReadonlyMap<Expression, Attributes<D>>;
   readonly [preparedQueryToken]: true;
   readonly phase: 'prepared';
   readonly query: Query;
@@ -37,11 +48,16 @@ export interface ResolvedQuery {
   readonly query: Query;
 }
 
+interface CompiledQuery<Predicate> {
+  predicate: Predicate;
+  predicates: ReadonlyMap<Expression, Predicate>;
+}
+
 type Tree<T> =
   | {kind: 'all'}
-  | {kind: 'filter'; call: T}
-  | {kind: 'and' | 'or'; children: Array<Tree<T>>}
-  | {kind: 'not'; child: Tree<T>};
+  | {kind: 'filter'; source: Expression; call: T}
+  | {kind: 'and' | 'or'; source: Expression; children: Array<Tree<T>>}
+  | {kind: 'not' | 'group'; source: Expression; child: Tree<T>};
 
 interface ValueResolver<Context> {
   resolve?(
@@ -71,13 +87,11 @@ interface Compiler<Predicate, Context> {
 
 interface PreparedCall {
   filter: FilterDefinition;
-  source: SourceSpan;
   resolve: ResolveArguments;
 }
 
 interface ResolvedCall {
   filter: FilterDefinition;
-  source: SourceSpan;
   arguments: RuntimeArguments;
 }
 
@@ -133,14 +147,16 @@ function registry<T extends {name: string}>(
 /**
  * Checks query syntax and static semantics using only the shared catalog.
  */
-export class QueryPreparer {
+export class QueryPreparer<Definition extends FilterEngineDefinition> {
+  readonly #attributes: NonNullable<FilterEngineDefinition['attributes']>;
   readonly #values: Map<string, ValueDefinition<unknown>>;
   readonly #filters: Map<string, FilterDefinition>;
   readonly #functions: Map<string, FunctionDefinition>;
   readonly #presenceDefinitions: PresenceDefinitions;
   protected readonly prepared = new WeakMap<PreparedQuery, Tree<PreparedCall>>();
 
-  constructor(definition: FilterEngineDefinition) {
+  constructor(definition: Definition) {
+    this.#attributes = definition.attributes ?? {};
     this.#values = registry('value', definition.values);
     this.#filters = registry('filter', definition.filters);
     this.#functions = registry('function', definition.functions);
@@ -352,24 +368,51 @@ export class QueryPreparer {
     };
   }
 
-  #prepareExpression(expression: Expression): Tree<PreparedCall> {
+  #prepareAttributes(attributes: Attribute[]): Attributes<Definition> {
+    const decoded: Attributes<Definition> = {};
+
+    for (const attribute of attributes) {
+      const {name} = attribute;
+
+      if (!Object.hasOwn(this.#attributes, name)) {
+        fail('invalid_value', `Unknown attribute: ${name}`, attribute);
+      }
+
+      if (Object.hasOwn(decoded, name)) {
+        fail('invalid_value', `Duplicate attribute: ${name}`, attribute);
+      }
+
+      const value = withSource(attribute, () => this.#attributes[name].decode(attribute));
+      Object.assign(decoded, {[name]: value});
+    }
+
+    return decoded;
+  }
+
+  #prepareExpression(
+    expression: Expression,
+    attributes: Map<Expression, Attributes<Definition>>,
+  ): Tree<PreparedCall> {
     if (expression.type === 'and' || expression.type === 'or') {
       return {
         kind: expression.type,
-        children: expression.children.map(child => this.#prepareExpression(child)),
+        source: expression,
+        children: expression.children.map(child =>
+          this.#prepareExpression(child, attributes),
+        ),
       };
     }
 
-    if (expression.type === 'not') {
-      return {kind: 'not', child: this.#prepareExpression(expression.expression)};
+    if (expression.attributes) {
+      attributes.set(expression, this.#prepareAttributes(expression.attributes));
     }
 
-    if (expression.type === 'group') {
-      return this.#prepareExpression(expression.expression);
-    }
-
-    if (expression.type !== 'filter') {
-      throw new Error(`Unexpected expression: ${expression.type}`);
+    if (expression.type === 'not' || expression.type === 'group') {
+      return {
+        kind: expression.type,
+        source: expression,
+        child: this.#prepareExpression(expression.expression, attributes),
+      };
     }
 
     const filter = this.#filters.get(expression.key);
@@ -380,22 +423,27 @@ export class QueryPreparer {
 
     return {
       kind: 'filter',
+      source: expression,
       call: {
         filter,
-        source: expression,
         resolve: this.#prepareArguments(expression.arguments, filter, expression),
       },
     };
   }
 
-  prepare(input: string): PreparedQuery {
+  prepare(input: string): PreparedQuery<Definition> {
     const query = parseQuery(input);
-    const result: PreparedQuery = {
+    const attributes = new Map<Expression, Attributes<Definition>>();
+    const result: PreparedQuery<Definition> = {
+      attributes,
       [preparedQueryToken]: true,
       phase: 'prepared',
       query,
     };
-    this.prepared.set(result, query ? this.#prepareExpression(query) : {kind: 'all'});
+    this.prepared.set(
+      result,
+      query ? this.#prepareExpression(query, attributes) : {kind: 'all'},
+    );
     return result;
   }
 }
@@ -407,7 +455,7 @@ export class FilterEngine<
   Definition extends FilterEngineDefinition,
   Predicate,
   Context,
-> extends QueryPreparer {
+> extends QueryPreparer<Definition> {
   readonly #implementation: FilterEngineImplementation<Definition, Predicate, Context>;
   readonly #resolvers = new Map<string, ValueResolver<Context>>();
   readonly #compilers = new Map<string, Compiler<Predicate, Context>>();
@@ -473,42 +521,28 @@ export class FilterEngine<
       case 'filter':
         return {
           kind: 'filter',
+          source: tree.source,
           call: {
             filter: tree.call.filter,
-            source: tree.call.source,
             arguments: await tree.call.resolve(host),
           },
         };
       case 'not':
-        return {kind: 'not', child: await this.#resolveTree(tree.child, host)};
+      case 'group':
+        return {
+          kind: tree.kind,
+          source: tree.source,
+          child: await this.#resolveTree(tree.child, host),
+        };
       case 'and':
       case 'or':
         return {
           kind: tree.kind,
+          source: tree.source,
           children: await Promise.all(
             tree.children.map(child => this.#resolveTree(child, host)),
           ),
         };
-    }
-  }
-
-  #compileTree(tree: Tree<ResolvedCall>, context: Context): Predicate {
-    switch (tree.kind) {
-      case 'all':
-        return this.#implementation.boolean.all();
-      case 'filter':
-        return withSource(tree.call.source, () =>
-          this.#compilers
-            .get(tree.call.filter.name)!
-            .compile(tree.call.arguments, context, this.#presence),
-        );
-      case 'not':
-        return this.#implementation.boolean.not(this.#compileTree(tree.child, context));
-      case 'and':
-      case 'or':
-        return this.#implementation.boolean[tree.kind](
-          tree.children.map(child => this.#compileTree(child, context)),
-        );
     }
   }
 
@@ -551,18 +585,52 @@ export class FilterEngine<
     return result;
   }
 
-  compile(query: ResolvedQuery): Predicate {
+  compile(query: ResolvedQuery): CompiledQuery<Predicate> {
     const resolved = this.#resolved.get(query);
 
     if (!resolved) {
       throw new Error('Query was not resolved by this filter engine');
     }
 
-    return this.#compileTree(resolved.tree, resolved.context);
+    const {context, tree} = resolved;
+    const predicates = new Map<Expression, Predicate>();
+
+    const compile = (node: Tree<ResolvedCall>): Predicate => {
+      const predicate = compileNode(node);
+
+      if (node.kind !== 'all') {
+        predicates.set(node.source, predicate);
+      }
+
+      return predicate;
+    };
+
+    const compileNode = (node: Tree<ResolvedCall>): Predicate => {
+      switch (node.kind) {
+        case 'all':
+          return this.#implementation.boolean.all();
+        case 'filter':
+          return withSource(node.source, () =>
+            this.#compilers
+              .get(node.call.filter.name)!
+              .compile(node.call.arguments, context, this.#presence),
+          );
+        case 'group':
+          return compile(node.child);
+        case 'not':
+          return this.#implementation.boolean.not(compile(node.child));
+        case 'and':
+        case 'or':
+          return this.#implementation.boolean[node.kind](node.children.map(compile));
+      }
+    };
+
+    const predicate = compile(tree);
+    return {predicate, predicates};
   }
 
   async execute(query: PreparedQuery, context: Context): Promise<Predicate> {
-    return this.compile(await this.resolve(query, context));
+    return this.compile(await this.resolve(query, context)).predicate;
   }
 }
 
