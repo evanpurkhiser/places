@@ -287,3 +287,29 @@ describe('query syntax examples', () => {
     expect(() => parseQuery(input)).not.toThrow();
   });
 });
+
+it('preserves attributes and spans on predicates and groups', () => {
+  const text = '(name[a]{icon:⭐} OR name[b]) {color:red, title:"A B"}';
+  expect(parseQuery(text)).toMatchObject({
+    text,
+    type: 'group',
+    attributes: [
+      {name: 'color', value: {value: 'red'}},
+      {name: 'title', value: {value: 'A B'}},
+    ],
+    expression: {
+      type: 'or',
+      children: [
+        {text: 'name[a]{icon:⭐}', attributes: [{name: 'icon', value: {value: '⭐'}}]},
+        {type: 'filter'},
+      ],
+    },
+  });
+});
+
+it.each(['{}', '{red}', '{color:}', '{a:b,}', '{a:b}{c:d}'])(
+  'rejects invalid attributes %s',
+  suffix => {
+    expect(() => parseQuery(`name[x]${suffix}`)).toThrow(SearchError);
+  },
+);
