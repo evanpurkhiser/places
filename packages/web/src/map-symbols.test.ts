@@ -1,7 +1,7 @@
 import type {Map} from 'maplibre-gl';
 import {afterEach, expect, it, vi} from 'vitest';
 
-import {pinProperties, pinStylesById, registerPinImages} from './map-symbols.ts';
+import {pinProperties, pinStylesById, registerMapImages} from './map-symbols.ts';
 
 it('keys sprites by theme, color and emoji while sizing each feature independently', () => {
   expect(pinProperties('dark', '☕')).toEqual({
@@ -51,7 +51,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('supplies a place pin during the first missing image request', () => {
+it('supplies pins and hatches during the first missing image request', () => {
   const image = {width: 96, height: 96};
   const context = {
     scale: vi.fn(),
@@ -62,6 +62,9 @@ it('supplies a place pin during the first missing image request', () => {
     fill: vi.fn(),
     restore: vi.fn(),
     stroke: vi.fn(),
+    strokeStyle: '',
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
     getImageData: () => image,
   };
   vi.stubGlobal(
@@ -77,12 +80,16 @@ it('supplies a place pin during the first missing image request', () => {
     setMissingStyleImageResolver: vi.fn<Map['setMissingStyleImageResolver']>(),
     addImage: vi.fn<Map['addImage']>(),
   };
-  const detach = registerPinImages(map);
+  const detach = registerMapImages(map);
   const [[resolve]] = map.setMissingStyleImageResolver.mock.calls;
   const id = pinProperties('light', '☕', {color: 'green'}).icon;
   resolve?.(id);
 
   expect(map.addImage).toHaveBeenCalledWith(id, image, {pixelRatio: 2});
+
+  resolve?.('area-hatch:#4c9d52');
+  expect(context.strokeStyle).toBe('#4c9d52');
+  expect(map.addImage).toHaveBeenCalledWith('area-hatch:#4c9d52', image, {pixelRatio: 2});
 
   detach();
   expect(map.setMissingStyleImageResolver).toHaveBeenLastCalledWith(null);

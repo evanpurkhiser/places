@@ -32,11 +32,12 @@ import Map, {
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
+import {areaFeatures} from './map-areas.ts';
 import {
   labelLayout,
   pinProperties,
   pinStylesById,
-  registerPinImages,
+  registerMapImages,
 } from './map-symbols.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
@@ -146,12 +147,12 @@ function getHoverTags(tags: Place['tags'] = []) {
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
-function PinImages() {
+function MapImages() {
   const {current: map} = useMap();
 
   useLayoutEffect(() => {
     if (map) {
-      return registerPinImages(map.getMap());
+      return registerMapImages(map.getMap());
     }
   }, [map]);
 
@@ -262,6 +263,45 @@ function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
     saveView,
     initialPlace: view ? selectedId : null,
   };
+}
+
+function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
+  const overlay = mapResult?.overlay;
+  const areas = useMemo(() => areaFeatures(overlay), [overlay]);
+  return (
+    <Source id="areas" type="geojson" data={areas}>
+      <Layer
+        id="area-fill"
+        type="fill"
+        filter={['has', 'fill']}
+        paint={{
+          'fill-color': ['get', 'fill'],
+          'fill-opacity': ['get', 'opacity'],
+          'fill-antialias': false,
+        }}
+      />
+      <Layer
+        id="area-hatch"
+        type="fill"
+        filter={['has', 'hatch']}
+        paint={{'fill-pattern': ['get', 'hatch'], 'fill-opacity': 0.25}}
+      />
+      {[false, true].map(excluded => (
+        <Layer
+          key={String(excluded)}
+          id={excluded ? 'area-exclusion' : 'area-outline'}
+          type="line"
+          filter={['==', 'excluded', excluded]}
+          paint={{
+            'line-color': ['get', 'outline'],
+            'line-width': 2,
+            'line-opacity': 0.9,
+            'line-dasharray': excluded ? [1.5, 1.5] : [3, 2],
+          }}
+        />
+      ))}
+    </Source>
+  );
 }
 
 export function MapView({
@@ -475,7 +515,7 @@ export function MapView({
         }
         onIdle={() => setError('')}
       >
-        <PinImages />
+        <MapImages />
         <MapActions
           canFit={resultsStatus === 'ready' && places.length > 0}
           onFit={fit}
@@ -501,6 +541,7 @@ export function MapView({
             />
           </Marker>
         )}
+        <AreaLayers mapResult={mapResult} />
         <Source id="places" type="geojson" data={data}>
           <Layer
             id="place-labels"

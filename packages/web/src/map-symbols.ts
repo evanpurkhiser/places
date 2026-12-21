@@ -30,12 +30,16 @@ const palette = {
   gray: '#808996',
 } satisfies Record<MapColorName, string>;
 
-const pinColors = new Map(Object.entries(palette));
+const mapColors = new Map(Object.entries(palette));
+
+export function mapColor(color: string) {
+  return mapColors.get(color) ?? color;
+}
 
 const pinImageSize = 48;
-const pinPixelRatio = 2;
+const imagePixelRatio = 2;
 
-const bitmapSize = pinImageSize * pinPixelRatio;
+const bitmapSize = pinImageSize * imagePixelRatio;
 const strokeAndShadowPadding = 5;
 const pinRadius = pinImageSize / 2 - strokeAndShadowPadding;
 const getPinContext = createPinCanvas();
@@ -62,27 +66,46 @@ export function pinProperties(
   const {color = ''} = style;
 
   return {
-    icon: `place-pin:${scheme}:${pinColors.get(color) ?? color}:${style.icon ?? emoji}`,
+    icon: `place-pin:${scheme}:${mapColor(color)}:${style.icon ?? emoji}`,
     scale: scales[style.variant ?? 'normal'],
     opacity: style.opacity ?? 1,
   };
 }
 
-export function registerPinImages(
+export function registerMapImages(
   map: Pick<MapLibreMap, 'setMissingStyleImageResolver' | 'addImage'>,
 ) {
-  // MapLibre waits for the resolver before completing the current symbol request.
+  // MapLibre waits for the resolver before completing the current image request.
   map.setMissingStyleImageResolver(id => {
-    const image = pinImage(id);
+    const image = pinImage(id) ?? exclusionPattern(id);
 
     if (image) {
-      map.addImage(id, image, {pixelRatio: pinPixelRatio});
+      map.addImage(id, image, {pixelRatio: imagePixelRatio});
     }
   });
 
   return () => {
     map.setMissingStyleImageResolver(null);
   };
+}
+
+export const hatchPrefix = 'area-hatch:';
+
+function exclusionPattern(id: string) {
+  if (!id.startsWith(hatchPrefix)) {
+    return null;
+  }
+
+  const tile = new OffscreenCanvas(12, 12);
+  const context = tile.getContext('2d')!;
+  context.strokeStyle = id.slice(hatchPrefix.length);
+  context.lineWidth = 1.5;
+  context.moveTo(-6, 12);
+  context.lineTo(12, -6);
+  context.moveTo(0, 18);
+  context.lineTo(18, 0);
+  context.stroke();
+  return context.getImageData(0, 0, tile.width, tile.height);
 }
 
 // Canvas sprites preserve the platform's color emoji in MapLibre's collision system.
@@ -100,7 +123,7 @@ function pinImage(id: string) {
     return null;
   }
 
-  context.scale(pinPixelRatio, pinPixelRatio);
+  context.scale(imagePixelRatio, imagePixelRatio);
   context.translate(pinImageSize / 2, pinImageSize / 2);
 
   drawPinBackground(context, theme, scheme[2]);
@@ -113,7 +136,7 @@ function pinImage(id: string) {
       emoji,
       theme.glyph,
       pinRadius - context.lineWidth / 2,
-      pinPixelRatio,
+      imagePixelRatio,
     );
   } else {
     drawDefaultPin(context, theme.glyph);
@@ -138,8 +161,8 @@ function drawPinBackground(
   context.save();
   // Canvas shadows use bitmap pixels regardless of the current transform.
   context.shadowColor = theme.shadow;
-  context.shadowBlur = 3 * pinPixelRatio;
-  context.shadowOffsetY = 1.5 * pinPixelRatio;
+  context.shadowBlur = 3 * imagePixelRatio;
+  context.shadowOffsetY = 1.5 * imagePixelRatio;
   context.fill();
   context.restore();
 
