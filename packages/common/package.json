@@ -5,6 +5,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
+    "./map-url": "./src/map-url.ts",
     "./contract": "./src/contract/index.ts",
     "./contract/namespace": "./src/contract/namespace.ts",
     "./contract/tag": "./src/contract/tag.ts",
@@ -28,6 +29,7 @@
   },
   "dependencies": {
     "@orpc/contract": "2.0.0-beta.43",
+    "nuqs": "^2.10.1",
     "orpc-mcp": "0.1.3",
     "zod": "4.6.5"
   },

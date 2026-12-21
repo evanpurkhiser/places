@@ -6,10 +6,11 @@ import {createPortal} from 'react-dom';
 import {Button} from '@base-ui/react/button';
 import type {MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
+import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {Info, Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import {parseAsBoolean, useQueryState, useQueryStates} from 'nuqs';
+import {useQueryState, useQueryStates} from 'nuqs';
 import Map, {
   Layer,
   Marker,
@@ -23,7 +24,6 @@ import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
 import {labelLayout, pinImage, pinProperties, pinStylesById} from './map-symbols.ts';
-import {parseBounds, parseMapView} from './map-view.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
 import {useCanHover} from './use-can-hover.ts';
@@ -206,12 +206,15 @@ function MapActions({
 }
 
 function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
-  const [view, setView] = useQueryState('map', parseMapView);
+  const [view, setView] = useQueryState(
+    mapUrlKeys.camera,
+    mapUrlParams.camera.withOptions({history: 'replace'}),
+  );
   const [initialViewState] = useState(() => view ?? {...home, ...readLastLocation()});
-  const lastView = useRef(view && parseMapView.serialize(view));
+  const lastView = useRef(view && mapUrlParams.camera.serialize(view));
 
   useEffect(() => {
-    const key = view && parseMapView.serialize(view);
+    const key = view && mapUrlParams.camera.serialize(view);
 
     if (view && key !== lastView.current) {
       map.current?.jumpTo({center: [view.longitude, view.latitude], zoom: view.zoom});
@@ -223,7 +226,7 @@ function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
   function saveView(target: maplibregl.Map) {
     const {lat, lng} = target.getCenter().wrap();
     const next = {latitude: lat, longitude: lng, zoom: target.getZoom()};
-    lastView.current = parseMapView.serialize(next);
+    lastView.current = mapUrlParams.camera.serialize(next);
     void setView(next);
   }
 
@@ -250,9 +253,9 @@ export function MapView({
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
   const {initialViewState, hasView, saveView, initialPlace} = useMapView(map, selectedId);
-  const [{zoom, bbox}, setRequest] = useQueryStates(
-    {zoom: parseAsBoolean, bbox: parseBounds},
-    {history: 'replace'},
+  const [{fitResults, bounds}, setRequest] = useQueryStates(
+    {fitResults: mapUrlParams.fitResults, bounds: mapUrlParams.bounds},
+    {history: 'replace', urlKeys: mapUrlKeys},
   );
   const restoredPlace = useRef(initialPlace);
 
@@ -374,8 +377,8 @@ export function MapView({
     if (
       !loaded ||
       !map.current ||
-      (!bbox && !zoom) ||
-      (!bbox && resultsStatus === 'pending')
+      (!bounds && !fitResults) ||
+      (!bounds && resultsStatus === 'pending')
     ) {
       return;
     }
@@ -383,12 +386,20 @@ export function MapView({
     void setRequest(null);
     setFocusOnNextLocation(false);
 
-    if (bbox) {
-      map.current.fitBounds(bbox, {padding: 40, duration: 0});
+    if (bounds) {
+      map.current.fitBounds(bounds, {padding: 40, duration: 0});
     } else if (resultsStatus === 'ready') {
       fit();
     }
-  }, [bbox, zoom, loaded, resultsStatus, fit, setRequest, setFocusOnNextLocation]);
+  }, [
+    bounds,
+    fitResults,
+    loaded,
+    resultsStatus,
+    fit,
+    setRequest,
+    setFocusOnNextLocation,
+  ]);
 
   return (
     <div ref={container} className="map-container">
@@ -431,7 +442,7 @@ export function MapView({
               missing.target.addImage(missing.id, image, {pixelRatio: 2});
             }
           });
-          setFocusOnNextLocation(!zoom && !bbox && !hasView && !selectedId);
+          setFocusOnNextLocation(!fitResults && !bounds && !hasView && !selectedId);
           setLoaded(true);
           reportBounds();
         }}
