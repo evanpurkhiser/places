@@ -54,7 +54,7 @@ export function App() {
 
 function getResultsStatus(
   pending: boolean,
-  ...errors: Array<Error | null>
+  errors: Array<Error | null>,
 ): 'pending' | 'error' | 'ready' {
   if (errors.some(Boolean)) {
     return 'error';
@@ -131,12 +131,11 @@ function PlacesApp({
       result.isFetching ||
       search !== debouncedSearch);
 
-  const resultsStatus = getResultsStatus(
-    pending,
+  const resultsStatus = getResultsStatus(pending, [
     parsedSearch.error,
     result.error,
     catalog.error,
-  );
+  ]);
 
   useEffect(() => {
     if (parsedSearch.error) {
