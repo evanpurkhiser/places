@@ -24,7 +24,7 @@ export type {
   ValueResolverFor,
   ValueResolvers,
 } from './definitions.ts';
-export {implementFilterEngine} from './engine.ts';
+export {implementFilterEngine, QueryPreparer} from './engine.ts';
 export type {PreparedQuery, ResolvedQuery} from './engine.ts';
 export type {
   EngineDescription,

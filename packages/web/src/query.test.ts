@@ -1,7 +1,4 @@
-import {parseQuery} from '@places/common/search';
 import {describe, expect, it} from 'vitest';
-
-import {placeFilterEngine} from '../../server/src/filter-engine/index.ts';
 
 import {
   appendTagFilter,
@@ -25,6 +22,36 @@ describe('live search parsing', () => {
     },
   );
 
+  it.each([
+    ['unknown[x]', 'unknown_filter'],
+    ['tag[]', 'missing_argument'],
+    ['tag[cafe, other:true]', 'unknown_argument'],
+    ['name[>coffee]', 'invalid_operator'],
+    ['location[point(1,2)]', 'invalid_value'],
+    ['open[@now, in:1h]', 'invalid_value'],
+    ['has[missing]', 'invalid_value'],
+  ])('validates %s against the shared catalog', (input, code) => {
+    expect(parseSearch(input).error?.diagnostics[0]?.code).toBe(code);
+  });
+
+  it('points to the invalid literal inside a nested function', () => {
+    const input = 'location[radius(@ref, 0km)]';
+    const diagnostic = parseSearch(input).error?.diagnostics[0];
+
+    expect(diagnostic).toMatchObject({
+      code: 'invalid_value',
+      location: {
+        start: {offset: input.indexOf('0km')},
+        end: {offset: input.indexOf('0km') + 3},
+      },
+    });
+  });
+
+  it('leaves tag existence and reference resolution to the server', () => {
+    const input = 'tag[custom] location[radius(@ref, 1km)] open[@now]';
+    expect(parseSearch(input).error).toBeNull();
+  });
+
   it('returns the AST when an incomplete search is completed', () => {
     expect(parseSearch('name[coffee').error).not.toBeNull();
     expect(parseSearch('name[coffee]')).toMatchObject({
@@ -37,8 +64,7 @@ describe('live search parsing', () => {
 it('adds an exact tag to every branch of an existing search', () => {
   const query = appendTagFilter('name[coffee] OR notes[espresso]', 'star.*');
 
-  expect(() => placeFilterEngine.prepare(query)).not.toThrow();
-  expect(parseQuery(query)).toMatchObject({
+  expect(parseSearch(query).query).toMatchObject({
     type: 'and',
     children: [
       {type: 'group', expression: {type: 'or'}},
@@ -54,7 +80,7 @@ it('adds an exact tag to every branch of an existing search', () => {
 it('escapes tag names when starting a search', () => {
   const query = appendTagFilter(' ', 'a"b\\c]');
 
-  expect(parseQuery(query)).toMatchObject({
+  expect(parseSearch(query).query).toMatchObject({
     type: 'filter',
     key: 'tag',
     arguments: [{operator: '=', value: {value: 'a"b\\c]'}}],
