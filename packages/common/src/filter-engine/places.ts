@@ -1,4 +1,4 @@
-import {defineFilterEngine} from './definitions.ts';
+import {defineFilterEngine, type FilterEngineDefinition} from './definitions.ts';
 import {has} from './filters/has.ts';
 import {id} from './filters/id.ts';
 import {location} from './filters/location.ts';
@@ -51,4 +51,4 @@ export const placeFilterEngineDefinition = defineFilterEngine({
   },
   filters: {id, tag, source, savedBy, name, address, notes, has, location, open},
   functions: {point, radius, rect, sector},
-});
+} satisfies FilterEngineDefinition);
