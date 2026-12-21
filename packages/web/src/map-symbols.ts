@@ -1,6 +1,8 @@
 import type {MapColorName, PinAnnotation, PinStyle} from '@places/common/contract/pin';
 import type {SymbolLayerSpecification} from 'maplibre-gl';
 
+import {drawPinEmoji} from './pin-emoji.ts';
+
 const pinThemes = {
   light: {
     background: '#ffffff',
@@ -30,6 +32,10 @@ const pinColors = new Map(Object.entries(palette));
 
 const pinImageSize = 48;
 const pinPixelRatio = 2;
+
+const bitmapSize = pinImageSize * pinPixelRatio;
+const pinRadius = 19;
+let pinContext: OffscreenCanvasRenderingContext2D | null;
 
 const scales = {normal: 0.6, large: 0.9};
 
@@ -68,31 +74,45 @@ export function pinImage(id: string) {
   }
 
   const theme = scheme[1] === 'dark' ? pinThemes.dark : pinThemes.light;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = pinImageSize * pinPixelRatio;
-  const context = canvas.getContext('2d');
+  const context = (pinContext ??= new OffscreenCanvas(bitmapSize, bitmapSize).getContext(
+    '2d',
+    {willReadFrequently: true},
+  ));
 
   if (!context) {
     return null;
   }
 
+  context.reset();
   context.scale(pinPixelRatio, pinPixelRatio);
   context.translate(pinImageSize / 2, pinImageSize / 2);
+
   drawPinBackground(context, theme, scheme[2]);
 
   const emoji = id.slice(scheme[0].length);
-  drawPinGlyph(context, emoji, theme.glyph);
 
-  return context.getImageData(0, 0, canvas.width, canvas.height);
+  if (emoji) {
+    drawPinEmoji(
+      context,
+      emoji,
+      theme.glyph,
+      pinRadius - context.lineWidth / 2,
+      pinPixelRatio,
+    );
+  } else {
+    drawDefaultPin(context, theme.glyph);
+  }
+
+  return context.getImageData(0, 0, bitmapSize, bitmapSize);
 }
 
 function drawPinBackground(
-  context: CanvasRenderingContext2D,
+  context: OffscreenCanvasRenderingContext2D,
   theme: (typeof pinThemes)[keyof typeof pinThemes],
   color: string,
 ) {
   context.beginPath();
-  context.arc(0, 0, 19, 0, Math.PI * 2);
+  context.arc(0, 0, pinRadius, 0, Math.PI * 2);
   context.fillStyle = theme.background;
 
   if (color) {
@@ -112,25 +132,15 @@ function drawPinBackground(
   context.stroke();
 }
 
-function drawPinGlyph(context: CanvasRenderingContext2D, emoji: string, color: string) {
-  context.fillStyle = color;
+function drawDefaultPin(context: OffscreenCanvasRenderingContext2D, color: string) {
   context.strokeStyle = color;
-
-  if (emoji) {
-    context.font =
-      '25px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-    context.textAlign = 'center';
-    context.textBaseline = 'middle';
-    context.fillText(emoji, 0, 1);
-  } else {
-    context.translate(-12, -12);
-    context.lineWidth = 2;
-    context.lineCap = context.lineJoin = 'round';
-    context.stroke(new Path2D('M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z'));
-    context.beginPath();
-    context.arc(12, 10, 3, 0, Math.PI * 2);
-    context.stroke();
-  }
+  context.translate(-12, -12);
+  context.lineWidth = 2;
+  context.lineCap = context.lineJoin = 'round';
+  context.stroke(new Path2D('M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z'));
+  context.beginPath();
+  context.arc(12, 10, 3, 0, Math.PI * 2);
+  context.stroke();
 }
 
 export const labelLayout: SymbolLayerSpecification['layout'] = {
