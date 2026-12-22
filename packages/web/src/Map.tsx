@@ -74,7 +74,6 @@ interface Props {
   places: Place[];
   resultsStatus: 'pending' | 'error' | 'ready';
   selectedId: string | null;
-  selected: Place | null;
   target: {place: Place; request: number} | null;
   onSelect: (place: Place) => void;
   onBoundsChange: (bounds: Bounds) => void;
@@ -279,7 +278,7 @@ function MapActions({
   );
 }
 
-function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
+function useMapView(map: RefObject<MapRef | null>) {
   const [view, setView] = useQueryState(
     mapUrlKeys.camera,
     mapUrlParams.camera.withOptions({history: 'replace'}),
@@ -308,7 +307,6 @@ function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
     initialViewState,
     hasView: Boolean(view),
     saveView,
-    initialPlace: view ? selectedId : null,
   };
 }
 
@@ -356,7 +354,6 @@ export function MapView({
   mapResult,
   resultsStatus,
   selectedId,
-  selected,
   target,
   getMapInsetLeft,
   onSelect,
@@ -366,12 +363,11 @@ export function MapView({
   const map = useRef<MapRef>(null);
   const container = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState(false);
-  const {initialViewState, hasView, saveView, initialPlace} = useMapView(map, selectedId);
+  const {initialViewState, hasView, saveView} = useMapView(map);
   const [{fitResults, bounds}, setRequest] = useQueryStates(
     {fitResults: mapUrlParams.fitResults, bounds: mapUrlParams.bounds},
     {history: 'replace', urlKeys: mapUrlKeys},
   );
-  const restoredPlace = useRef(initialPlace);
 
   useEffect(() => {
     if (!container.current) {
@@ -419,32 +415,6 @@ export function MapView({
     loaded,
     onUserLocationChange,
   );
-
-  const selectedLatitude = selected?.coordinates.latitude;
-  const selectedLongitude = selected?.coordinates.longitude;
-
-  useEffect(() => {
-    if (selectedId === restoredPlace.current) {
-      return;
-    }
-
-    restoredPlace.current = null;
-
-    if (
-      !map.current ||
-      selectedLongitude === undefined ||
-      selectedLatitude === undefined
-    ) {
-      return;
-    }
-
-    map.current.flyTo({
-      offset: [getMapInsetLeft() / 2, 0],
-      center: [selectedLongitude, selectedLatitude],
-      zoom: Math.max(map.current.getZoom(), 15),
-      duration: 850,
-    });
-  }, [getMapInsetLeft, selectedId, selectedLatitude, selectedLongitude]);
 
   useEffect(() => {
     if (!map.current || !target) {

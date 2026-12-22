@@ -353,7 +353,6 @@ function PlacesApp({
           resultsStatus={resultsStatus}
           mapResult={mapResult}
           selectedId={selectedId}
-          selected={selected}
           target={mapTarget}
           onSelect={select}
           onBoundsChange={setBounds}
