@@ -1,7 +1,7 @@
 import type {Map} from 'maplibre-gl';
 import {afterEach, expect, it, vi} from 'vitest';
 
-import {pinProperties, pinStylesById, registerPinImages} from './map-symbols.ts';
+import {pinProperties, pinStylesById, registerMapImages} from './map-symbols.ts';
 
 it('keys sprites by theme, variant, color and emoji', () => {
   expect(pinProperties('dark', '☕')).toEqual({
@@ -96,7 +96,7 @@ it.each([
       setMissingStyleImageResolver: vi.fn<Map['setMissingStyleImageResolver']>(),
       addImage: vi.fn<Map['addImage']>(),
     };
-    const detach = registerPinImages(map);
+    const detach = registerMapImages(map);
     const [[resolve]] = map.setMissingStyleImageResolver.mock.calls;
     const id = pinProperties('light', '☕', {color: 'green', variant}).icon;
     resolve?.(id);
