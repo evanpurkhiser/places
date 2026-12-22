@@ -179,6 +179,81 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
       },
     );
 
+    it('clips differently styled areas to the intersection and keeps pin styles separate', async () => {
+      const {overlay, annotations} = await client.places.searchMap({
+        query: `(${circle}{overlay:blue} AND ${rectangle}){overlay:green,color:gold}`,
+      });
+
+      expect(annotations).toEqual([{ids: [cafeId], style: {color: 'gold'}}]);
+      expect(overlay?.parts).toMatchObject([
+        {
+          color: 'blue',
+          excluded: false,
+          edges: {type: 'MultiLineString'},
+          surface: {type: 'Polygon'},
+        },
+        {
+          color: 'green',
+          excluded: false,
+          edges: {type: 'MultiLineString'},
+          surface: {type: 'Polygon'},
+        },
+      ]);
+      for (const part of overlay?.parts ?? []) {
+        const shape = JSON.stringify(part.surface);
+        const mask = JSON.stringify(overlay?.geometry);
+        const {rows} = await db.execute(
+          sql`select ST_Equals(ST_GeomFromGeoJSON(${shape}::text), ST_GeomFromGeoJSON(${mask}::text)) as matches`,
+        );
+        expect(rows[0].matches).toBe(true);
+      }
+    });
+
+    it('clips a negated intersection before combining it with another exclusion', async () => {
+      const west = 'location[radius(point(-74.04,40), 1km)]';
+      const {overlay} = await client.places.searchMap({
+        query: `!(${circle}{overlay:blue} AND ${rectangle}) AND !${west}{overlay:orange}`,
+      });
+
+      const blue = overlay?.parts.find(part => part.color === 'blue');
+      expect(blue?.excluded).toBe(true);
+      const surface = JSON.stringify(blue?.surface);
+      const {rows} = await db.execute(sql`
+        select ST_Covers(shape, ST_Point(-74, 40, 4326)) as center,
+               ST_Covers(shape, ST_Point(-74.04, 40, 4326)) as west
+        from (select ST_GeomFromGeoJSON(${surface}::text) as shape) as clipped
+      `);
+      expect(rows[0]).toEqual({center: true, west: false});
+    });
+
+    it('preserves a disjoint exclusion without changing the matching area', async () => {
+      const {ids, overlay} = await client.places.searchMap({
+        query: `${circle} !location[radius(point(-73,40),1km)]`,
+      });
+
+      expect(ids).toEqual([cafeId]);
+      expect(overlay?.parts).toMatchObject([
+        {excluded: false, surface: {type: 'Polygon'}},
+        {excluded: true, surface: {type: 'Polygon'}, edges: {type: 'MultiLineString'}},
+      ]);
+    });
+
+    it('keeps the cut edge and leaves the excluded area unfilled', async () => {
+      const {overlay, annotations} = await client.places.searchMap({
+        query: `${circle} !location[radius(point(-73.94,40),4km)]{overlay:orange}`,
+      });
+      expect(annotations).toEqual([]);
+      expect(overlay?.parts).toMatchObject([
+        {excluded: false, edges: {type: 'MultiLineString'}},
+        {
+          excluded: true,
+          color: 'orange',
+          edges: {type: 'MultiLineString'},
+          surface: null,
+        },
+      ]);
+    });
+
     it('restores the default area color inside a hidden group', async () => {
       const {overlay, annotations} = await client.places.searchMap({
         query: `(${circle}{overlay:true} OR ${rectangle}){overlay:false}`,
