@@ -33,6 +33,7 @@ import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
 import {areaFeatures} from './map-areas.ts';
+import {styleButter, styleGraphite} from './map-basemap.ts';
 import {
   labelLayout,
   pinProperties,
@@ -51,8 +52,20 @@ const home = {longitude: -74.002, latitude: 40.726, zoom: 13.2};
 const locationOptions = {enableHighAccuracy: true};
 
 const mapThemes = {
-  light: {basemap: 'voyager', label: '#111111', halo: '#ffffff', selection: '#ffffff'},
-  dark: {basemap: 'dark-matter', label: '#ecedee', halo: '#17181a', selection: '#a7c49c'},
+  light: {
+    onStyleData: styleButter,
+    basemap: 'voyager',
+    label: '#111111',
+    halo: '#ffffff',
+    selection: '#ffffff',
+  },
+  dark: {
+    onStyleData: styleGraphite,
+    basemap: 'dark-matter',
+    label: '#ecedee',
+    halo: '#17181a',
+    selection: '#a7c49c',
+  },
 };
 
 interface Props {
@@ -500,6 +513,7 @@ export function MapView({
         initialViewState={initialViewState}
         style={{position: 'absolute', inset: 0}}
         mapStyle={`https://basemaps.cartocdn.com/gl/${theme.basemap}-gl-style/style.json`}
+        onStyleData={theme.onStyleData}
         attributionControl={false}
         interactiveLayerIds={['place-icons', 'place-labels']}
         cursor={hoveredPlace ? 'pointer' : 'grab'}
