@@ -33,6 +33,7 @@ import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
 import {areaFeatures} from './map-areas.ts';
+import {styleButter, styleGraphite} from './map-basemap.ts';
 import {
   labelLayout,
   pinProperties,
@@ -52,56 +53,20 @@ const locationOptions = {enableHighAccuracy: true};
 
 const mapThemes = {
   light: {
-    onStyleData: undefined,
+    onStyleData: styleButter,
     basemap: 'voyager',
     label: '#111111',
     halo: '#ffffff',
     selection: '#ffffff',
   },
   dark: {
-    onStyleData: styleDarkBasemap,
+    onStyleData: styleGraphite,
     basemap: 'dark-matter',
     label: '#ecedee',
     halo: '#17181a',
     selection: '#a7c49c',
   },
 };
-
-const graphiteFills = new globalThis.Map<string, string>([
-  ['landcover', '#3e5941'],
-  ['park_national_park', '#3e5941'],
-  ['park_nature_reserve', '#3e5941'],
-  ['landuse', '#39493a'],
-  ['landuse_residential', 'rgba(0, 0, 0, 0.12)'],
-  ['water', '#264858'],
-]);
-
-function styleDarkBasemap({target: map}: maplibregl.MapStyleDataEvent) {
-  const background = '#1a1a1c';
-
-  // Paint changes also trigger styledata.
-  if (
-    !map.getLayer('background') ||
-    map.getPaintProperty('background', 'background-color') === background
-  ) {
-    return;
-  }
-
-  map.setPaintProperty('background', 'background-color', background);
-
-  for (const id of map.getLayersOrder()) {
-    const fill = graphiteFills.get(id);
-
-    if (fill) {
-      map.setPaintProperty(id, 'fill-color', fill);
-    } else if (id === 'waterway') {
-      map.setPaintProperty(id, 'line-color', '#4785a0');
-    } else if (/^(road|bridge|tunnel)_.*_fill/.test(id)) {
-      const major = /_(pri|mot|trunk)_/.test(id);
-      map.setPaintProperty(id, 'line-color', major ? '#717175' : '#404045');
-    }
-  }
-}
 
 interface Props {
   getMapInsetLeft: () => number;
