@@ -6,6 +6,7 @@ import {googleMapsUrl} from './google-maps.ts';
 import {Note} from './Note.tsx';
 import styles from './PlaceDetails.module.css';
 import {PlaceIcon} from './PlaceIcon.tsx';
+import {PlaceId} from './PlaceId.tsx';
 import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
@@ -48,11 +49,14 @@ export function PlaceDetails({place, onClose}: {place: Place; onClose: () => voi
           <PlaceTags key={place.id} place={place} />
         </div>
         {place.userNote && <Note>{place.userNote}</Note>}
-        <p className={styles.saved}>
-          Saved{' '}
-          <time dateTime={savedAt}>{savedDateFormat.format(new Date(savedAt))}</time>
-          {savedBy && ` by ${savedBy}`}
-        </p>
+        <div className={styles.saved}>
+          <p>
+            Saved{' '}
+            <time dateTime={savedAt}>{savedDateFormat.format(new Date(savedAt))}</time>
+            {savedBy && ` by ${savedBy}`}
+          </p>
+          <PlaceId key={place.id} id={place.id} />
+        </div>
         <a
           className={styles.externalLink}
           href={googleMapsUrl(place)}
