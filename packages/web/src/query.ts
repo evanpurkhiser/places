@@ -23,10 +23,17 @@ export function parseSearch(search: string) {
   }
 }
 
+/**
+ * Returns true when matching pins or a filter overlay give the map an area to fit.
+ */
 export function hasFitTargets(count: number, result?: MapResult) {
   return count > 0 || Boolean(result?.overlay);
 }
 
+/**
+ * Bounds all matching pins and filter polygons in the world copies nearest
+ * the map center longitude. Returns empty bounds when neither is present.
+ */
 export function resultBounds(
   places: Array<{coordinates: Point}>,
   geometry: AreaOverlay['geometry'] | undefined,
