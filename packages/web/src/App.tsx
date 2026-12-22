@@ -6,7 +6,14 @@ import type {PlaceSort, MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
-import {ChevronDown, MapPin, Maximize, RotateCcw, Search} from 'lucide-react';
+import {
+  ChevronDown,
+  LoaderCircle,
+  MapPin,
+  Maximize,
+  RotateCcw,
+  Search,
+} from 'lucide-react';
 import {useQueryState} from 'nuqs';
 
 import styles from './App.module.css';
@@ -427,11 +434,18 @@ function SearchResultsHeading({
       <span className={styles.resultCount}>
         {invalidSearch ? (
           'Search is incomplete or invalid'
-        ) : pending ? (
-          'Updating places…'
         ) : hasBounds ? (
           <>
-            <MapPin size={14} role="img" aria-label="Places" />
+            {pending ? (
+              <LoaderCircle
+                className={styles.spinner}
+                size={14}
+                role="img"
+                aria-label="Updating places"
+              />
+            ) : (
+              <MapPin size={14} role="img" aria-label="Places" />
+            )}
             <strong>{count}</strong>
           </>
         ) : (
