@@ -385,8 +385,20 @@ export function MapView({
     }
   }, [onBoundsChange]);
 
-  const selectedLatitude = selected?.coordinates.latitude;
-  const selectedLongitude = selected?.coordinates.longitude;
+  const attachMap = useCallback(
+    (instance: MapRef | null) => {
+      map.current = instance;
+
+      // The camera bounds are available before the basemap finishes loading.
+      if (instance) {
+        reportBounds();
+      }
+    },
+    [reportBounds],
+  );
+
+  const {latitude: selectedLatitude, longitude: selectedLongitude} =
+    selected?.coordinates ?? {};
 
   useEffect(() => {
     if (selectedId === restoredPlace.current) {
@@ -470,7 +482,7 @@ export function MapView({
   return (
     <div ref={container} className="map-container">
       <Map
-        ref={map}
+        ref={attachMap}
         mapLib={maplibregl}
         initialViewState={initialViewState}
         style={{position: 'absolute', inset: 0}}
@@ -503,7 +515,6 @@ export function MapView({
         onLoad={() => {
           setFocusOnNextLocation(!fitResults && !bounds && !hasView && !selectedId);
           setLoaded(true);
-          reportBounds();
         }}
         onMoveEnd={({target}) => {
           reportBounds();
