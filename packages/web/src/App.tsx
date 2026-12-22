@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState, type ReactNode} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
 import {ORPCError} from '@orpc/client';
@@ -6,7 +6,7 @@ import type {PlaceSort, MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
-import {Compass, Maximize, PanelLeft, RotateCcw, Search} from 'lucide-react';
+import {ChevronDown, MapPin, Maximize, RotateCcw, Search} from 'lucide-react';
 import {useQueryState} from 'nuqs';
 
 import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
@@ -138,6 +138,17 @@ function PlacesApp({
   const {search, setSearch, appliedSearch, applySearch} = useSearch();
   const parsedSearch = useMemo(() => parseSearch(search), [search]);
   const [debouncedSearch, setDebouncedSearch] = useState(appliedSearch);
+  const panel = useRef<HTMLElement>(null);
+  const getMapInsetLeft = useCallback(() => {
+    if (
+      !window.matchMedia('(width > 640px)').matches ||
+      panel.current?.dataset.sidebarCollapsed
+    ) {
+      return 0;
+    }
+
+    return panel.current?.getBoundingClientRect().right ?? 0;
+  }, []);
   const [collapsed, setCollapsed] = useState(false);
   const [, setZoom] = useQueryState(mapUrlKeys.fitResults, mapUrlParams.fitResults);
   const [snapPoint, setSnapPoint] = useState<DrawerSnapPoint>(() =>
@@ -209,15 +220,13 @@ function PlacesApp({
 
       if (event.key === '[') {
         event.preventDefault();
-        document.getElementById('sidebar-toggle')?.focus();
         setCollapsed(value => !value);
       }
 
       if (event.key === '/') {
         event.preventDefault();
         setSelectedId(null);
-        setCollapsed(false);
-        window.requestAnimationFrame(() => document.getElementById('search')?.focus());
+        document.getElementById('search')?.focus();
       }
     }
 
@@ -267,114 +276,82 @@ function PlacesApp({
   }, []);
 
   return (
-    <main>
-      <header className="topbar">
-        <Button
-          id="sidebar-toggle"
-          className="icon-button"
-          aria-label={collapsed ? 'Open sidebar' : 'Close sidebar'}
-          aria-expanded={!collapsed}
-          aria-controls="places-sidebar"
-          aria-keyshortcuts="["
-          title="Toggle sidebar ([)"
-          onClick={() => setCollapsed(value => !value)}
-        >
-          <PanelLeft size={17} />
-        </Button>
-        <a href="/" className="brand">
-          <Compass size={17} />
-          places
-        </a>
-        <span className="header-shortcuts">
-          <kbd>[</kbd> sidebar <kbd>/</kbd> search
-        </span>
-      </header>
-      <div className="workspace">
-        <aside
-          id="places-sidebar"
-          className="places-panel"
-          data-sidebar-collapsed={collapsed || undefined}
-          data-showing-details={Boolean(selected) || undefined}
-          aria-label="Places"
-        >
-          {!selected && (
-            <div className="panel-heading">
-              <h1>Places</h1>
-            </div>
-          )}
-          <PlaceSearch
-            search={search}
-            error={parsedSearch.error?.message}
-            filterMenu={
-              <SearchFilterMenu
-                visiblePlaces={visiblePlaces}
-                allPlaces={catalog.places}
-                onClear={resetFilters}
+    <main className="workspace">
+      <aside
+        ref={panel}
+        className="places-panel"
+        data-sidebar-collapsed={collapsed || undefined}
+        aria-label="Places"
+      >
+        <PlaceSearch
+          search={search}
+          error={parsedSearch.error?.message}
+          filterMenu={
+            <SearchFilterMenu
+              visiblePlaces={visiblePlaces}
+              allPlaces={catalog.places}
+              onClear={resetFilters}
+            />
+          }
+          onChange={value => {
+            setSelectedId(null);
+            setSearch(value);
+          }}
+        />
+        <PlacesDrawer snapPoint={snapPoint} onSnapPointChange={setSnapPoint}>
+          {selected ? (
+            <PlaceDetails place={selected} onClose={() => setSelectedId(null)} />
+          ) : (
+            <>
+              <SearchResultsHeading
+                count={visiblePlaces.length}
+                canZoom={
+                  resultsStatus === 'ready' && hasFitTargets(matches.length, mapResult)
+                }
+                onZoom={zoomToFilter}
+                hasBounds={Boolean(bounds)}
+                hasSearch={Boolean(search)}
+                invalidSearch={Boolean(parsedSearch.error)}
+                ordering={ordering}
+                pending={pending}
+                onReset={resetFilters}
+                onSortChange={updateSort}
               />
-            }
-            onChange={value => {
-              setSelectedId(null);
-              setSearch(value);
-            }}
-          />
-          <PlacesDrawer snapPoint={snapPoint} onSnapPointChange={setSnapPoint}>
-            {selected ? (
-              <PlaceDetails place={selected} onClose={() => setSelectedId(null)} />
-            ) : (
-              <>
-                <SearchResultsHeading
-                  count={visiblePlaces.length}
-                  canZoom={
-                    resultsStatus === 'ready' && hasFitTargets(matches.length, mapResult)
-                  }
-                  onZoom={zoomToFilter}
-                  hasBounds={Boolean(bounds)}
-                  hasSearch={Boolean(search)}
-                  invalidSearch={Boolean(parsedSearch.error)}
-                  ordering={ordering}
-                  pending={pending}
-                  onReset={resetFilters}
-                  onSortChange={updateSort}
-                />
-                {catalog.error && (
-                  <div className="query-error" role="alert">
-                    <p>{catalog.error.message}</p>
-                    <Button onClick={() => void catalog.retry()}>Try again</Button>
-                  </div>
-                )}
-                <SearchResultList
-                  listKey={`${debouncedSearch}:${ordering.sort}`}
-                  places={listPlaces}
-                  hasSearch={Boolean(search)}
-                  invalidSearch={Boolean(parsedSearch.error)}
-                  pending={pending || result.isFetching}
-                  result={result}
-                  onReset={resetFilters}
-                  onSelect={select}
-                  onLocate={showOnMap}
-                />
-                <div className="panel-footer">
-                  <span className="green-dot" />
-                  Showing places in the map area.
+              {catalog.error && (
+                <div className="query-error" role="alert">
+                  <p>{catalog.error.message}</p>
+                  <Button onClick={() => void catalog.retry()}>Try again</Button>
                 </div>
-              </>
-            )}
-          </PlacesDrawer>
-        </aside>
-        <section className="map-pane" aria-label="Map of saved places">
-          <MapView
-            places={matches}
-            resultsStatus={resultsStatus}
-            mapResult={mapResult}
-            selectedId={selectedId}
-            selected={selected}
-            target={mapTarget}
-            onSelect={select}
-            onBoundsChange={setBounds}
-            onUserLocationChange={updateUserLocation}
-          />
-        </section>
-      </div>
+              )}
+              <SearchResultList
+                listKey={`${debouncedSearch}:${ordering.sort}`}
+                places={listPlaces}
+                hasSearch={Boolean(search)}
+                invalidSearch={Boolean(parsedSearch.error)}
+                pending={pending || result.isFetching}
+                result={result}
+                onReset={resetFilters}
+                onSelect={select}
+                onLocate={showOnMap}
+              />
+            </>
+          )}
+        </PlacesDrawer>
+      </aside>
+      <section className="map-pane" aria-label="Map of saved places">
+        <MapView
+          getMapInsetLeft={getMapInsetLeft}
+          places={matches}
+          resultsStatus={resultsStatus}
+          mapResult={mapResult}
+          selectedId={selectedId}
+          selected={selected}
+          target={mapTarget}
+          onSelect={select}
+          onBoundsChange={setBounds}
+          onUserLocationChange={updateUserLocation}
+        />
+      </section>
     </main>
   );
 }
@@ -447,19 +424,20 @@ function SearchResultsHeading({
   return (
     <div className="results-heading" role="status">
       <span className="result-count">
-        <span>
-          {invalidSearch ? (
-            'Search is incomplete or invalid'
-          ) : pending ? (
-            'Updating places…'
-          ) : hasBounds ? (
-            <>
-              <strong>{count}</strong> places in this area
-            </>
-          ) : (
-            'Waiting for map…'
-          )}
-        </span>
+        {invalidSearch ? (
+          'Search is incomplete or invalid'
+        ) : pending ? (
+          'Updating places…'
+        ) : hasBounds ? (
+          <>
+            <MapPin size={14} role="img" aria-label="Places" />
+            <strong>{count}</strong>
+          </>
+        ) : (
+          'Waiting for map…'
+        )}
+      </span>
+      <span className="results-actions">
         <Button
           className="icon-button"
           title="Zoom to filter"
@@ -469,8 +447,6 @@ function SearchResultsHeading({
         >
           <Maximize size={14} />
         </Button>
-      </span>
-      <span className="results-actions">
         {hasSearch && (
           <Button
             className="icon-button"
@@ -481,22 +457,24 @@ function SearchResultsHeading({
             <RotateCcw size={14} />
           </Button>
         )}
-        <select
-          className="sort-control"
-          aria-label="Sort places"
-          value={sort}
-          onChange={event => onSortChange(event.target.value as PlaceSort)}
-        >
-          <option value="name">Name</option>
-          <option value="recently-saved">Recently saved</option>
-          <option value="recently-recommended">Recently recommended</option>
-          {referenceLocation && (
-            <>
-              <option value="distance">Nearest</option>
-              <option value="distance-desc">Farthest</option>
-            </>
-          )}
-        </select>
+        <span className="sort-control">
+          <select
+            aria-label="Sort places"
+            value={sort}
+            onChange={event => onSortChange(event.target.value as PlaceSort)}
+          >
+            <option value="name">Name</option>
+            <option value="recently-saved">Recently saved</option>
+            <option value="recently-recommended">Recently recommended</option>
+            {referenceLocation && (
+              <>
+                <option value="distance">Nearest</option>
+                <option value="distance-desc">Farthest</option>
+              </>
+            )}
+          </select>
+          <ChevronDown size={14} aria-hidden="true" />
+        </span>
       </span>
     </div>
   );

@@ -31,7 +31,8 @@ or open it in Google Maps.
 Press and hold a list entry, Shift-click it,
 or press Shift+Enter while it has keyboard focus to center the map on
 that place.
-Escape closes details, `/` focuses search, and `[` toggles the docked sidebar.
+Escape closes details, `/` focuses search,
+and `[` toggles the floating desktop list.
 These shortcuts leave text entry intact.
 On narrow screens, search floats above the map
 and the results sit in a bottom drawer.

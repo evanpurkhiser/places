@@ -55,6 +55,7 @@ const mapThemes = {
 };
 
 interface Props {
+  getMapInsetLeft: () => number;
   mapResult?: MapResult;
   places: Place[];
   resultsStatus: 'pending' | 'error' | 'ready';
@@ -343,6 +344,7 @@ export function MapView({
   selectedId,
   selected,
   target,
+  getMapInsetLeft,
   onSelect,
   onBoundsChange,
   onUserLocationChange,
@@ -423,11 +425,12 @@ export function MapView({
     }
 
     map.current.flyTo({
+      offset: [getMapInsetLeft() / 2, 0],
       center: [selectedLongitude, selectedLatitude],
       zoom: Math.max(map.current.getZoom(), 15),
       duration: 850,
     });
-  }, [selectedId, selectedLatitude, selectedLongitude]);
+  }, [getMapInsetLeft, selectedId, selectedLatitude, selectedLongitude]);
 
   useEffect(() => {
     if (!map.current || !target) {
@@ -436,11 +439,12 @@ export function MapView({
 
     const {longitude, latitude} = target.place.coordinates;
     map.current.flyTo({
+      offset: [getMapInsetLeft() / 2, 0],
       center: [longitude, latitude],
       zoom: Math.max(map.current.getZoom(), 15),
       duration: 850,
     });
-  }, [target]);
+  }, [getMapInsetLeft, target]);
 
   const fit = useCallback(() => {
     if (!map.current) {
@@ -454,9 +458,10 @@ export function MapView({
     );
 
     if (!bounds.isEmpty()) {
-      map.current.fitBounds(bounds, {padding: 40, maxZoom: 15, duration: 700});
+      const padding = {left: getMapInsetLeft() + 40, right: 40, top: 40, bottom: 40};
+      map.current.fitBounds(bounds, {padding, maxZoom: 15, duration: 700});
     }
-  }, [places, mapResult]);
+  }, [getMapInsetLeft, places, mapResult]);
 
   useEffect(() => {
     if (
