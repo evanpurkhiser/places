@@ -1,13 +1,12 @@
-import {useEffect, useState} from 'react';
-
 import {Button} from '@base-ui/react/button';
-import {ArrowLeft, ArrowUpRight, Check, MapPin} from 'lucide-react';
+import {ArrowLeft, ArrowUpRight, MapPin} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {Note} from './Note.tsx';
 import styles from './PlaceDetails.module.css';
 import {PlaceIcon} from './PlaceIcon.tsx';
+import {PlaceId} from './PlaceId.tsx';
 import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
@@ -15,49 +14,6 @@ import {useOpenHours} from './use-open-hours.ts';
 
 const savedDateFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'long'});
 const savedByFormat = new Intl.ListFormat(undefined, {type: 'conjunction'});
-
-function PlaceId({id}: {id: Place['id']}) {
-  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
-
-  useEffect(() => {
-    if (status !== 'copied') {
-      return;
-    }
-
-    const timer = window.setTimeout(() => setStatus('idle'), 2000);
-
-    return () => window.clearTimeout(timer);
-  }, [status]);
-
-  async function copyId() {
-    try {
-      await navigator.clipboard.writeText(id);
-      setStatus('copied');
-    } catch {
-      setStatus('failed');
-    }
-  }
-
-  return (
-    <>
-      <Button
-        className={styles.placeId}
-        onClick={copyId}
-        title={`Copy place UUID ${id}`}
-        aria-label={`Copy place UUID ${id}`}
-      >
-        <code>{status === 'failed' ? id : id.slice(0, 8)}</code>
-        {status === 'copied' && <Check size={14} />}
-      </Button>
-      <div role="status">
-        {status === 'copied' && (
-          <span className={styles.copyConfirmation}>UUID copied</span>
-        )}
-        {status === 'failed' && 'Copy failed. Select the UUID to copy it manually.'}
-      </div>
-    </>
-  );
-}
 
 export function PlaceDetails({place, onClose}: {place: Place; onClose: () => void}) {
   const getOpeningStatus = useOpenHours();

@@ -79,28 +79,6 @@
   overflow-wrap: anywhere;
 }
 
-.placeId {
-  display: flex;
-  width: 100%;
-  min-height: 28px;
-  padding: 0;
-  border-radius: 3px;
-  color: var(--accent);
-  text-align: left;
-  align-items: center;
-  gap: 4px;
-}
-
-.copyConfirmation {
-  position: absolute;
-  clip-path: inset(50%);
-}
-
-.placeId code {
-  font-family: ui-monospace, monospace;
-  user-select: all;
-}
-
 .externalLink {
   display: flex;
   align-items: center;
