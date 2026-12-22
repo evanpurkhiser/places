@@ -48,7 +48,7 @@ describe('web app', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toContain('text/html');
-    expect(response.headers.get('Cache-Control')).toBe('no-cache');
+    expect(response.headers.get('Cache-Control')).toBe('private, max-age=300');
     await expect(response.text()).resolves.toBe('<h1>Places</h1>');
   });
 

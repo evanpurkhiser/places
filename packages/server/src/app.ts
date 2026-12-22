@@ -64,7 +64,7 @@ export function createApp(context: Context, options: AppOptions = {}) {
   });
   app.use('/assets/*', serveStatic({root: webRoot, precompressed: true}));
   app.get('/', async (c, next) => {
-    c.header('Cache-Control', 'no-cache');
+    c.header('Cache-Control', 'private, max-age=300');
     await next();
   });
   app.get('/', serveStatic({path: `${webRoot}/index.html`}));
