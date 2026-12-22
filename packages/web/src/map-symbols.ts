@@ -82,10 +82,11 @@ export function registerMapImages(
     }
 
     const pixelRatio = map.getPixelRatio();
-    const image = pinImage(id, pixelRatio);
+    const gray = id.startsWith(grayPrefix);
+    const image = pinImage(gray ? id.slice(grayPrefix.length) : id, pixelRatio);
 
     if (image) {
-      map.addImage(id, image, {pixelRatio});
+      map.addImage(id, gray ? grayscale(image) : image, {pixelRatio});
     }
   });
 
@@ -94,6 +95,20 @@ export function registerMapImages(
   };
 }
 
+function grayscale(image: ImageData) {
+  const {data} = image;
+
+  for (let i = 0; i < data.length; i += 4) {
+    const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    data[i] = gray;
+    data[i + 1] = gray;
+    data[i + 2] = gray;
+  }
+
+  return image;
+}
+
+export const grayPrefix = 'gray:';
 export const hatchPrefix = 'area-hatch:';
 
 function exclusionPattern(color: string) {

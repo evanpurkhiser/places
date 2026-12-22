@@ -68,6 +68,21 @@ function getResultsStatus(
   return pending ? 'pending' : 'ready';
 }
 
+function useFiltering(
+  search: string,
+  query: string,
+  result: UseQueryResult<MapResult>,
+  pending: boolean,
+) {
+  const [displayedQuery, setDisplayedQuery] = useState(query);
+
+  if (displayedQuery !== query && (!query || !result.isPlaceholderData)) {
+    setDisplayedQuery(query);
+  }
+
+  return pending && search.trim() !== displayedQuery;
+}
+
 function usePlaceSearch(
   query: string,
   ordering: PlacesOrdering,
@@ -169,6 +184,13 @@ function PlacesApp({
     mapError,
     catalog.error,
   ]);
+
+  const filtering = useFiltering(
+    search,
+    debouncedSearch.trim(),
+    result,
+    resultsStatus === 'pending',
+  );
 
   useEffect(() => {
     if (parsedSearch.error) {
@@ -364,6 +386,7 @@ function PlacesApp({
         <section className="map-pane" aria-label="Map of saved places">
           <MapView
             places={matches}
+            filtering={filtering}
             resultsStatus={resultsStatus}
             mapResult={mapResult}
             selectedId={selectedId}

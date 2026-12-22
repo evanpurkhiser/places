@@ -34,6 +34,8 @@ import {googleMapsUrl} from './google-maps.ts';
 import {readLastLocation, saveLastLocation} from './last-location.ts';
 import {areaFeatures} from './map-areas.ts';
 import {
+  grayPrefix,
+  hatchPrefix,
   labelLayout,
   pinProperties,
   pinStylesById,
@@ -57,6 +59,7 @@ const mapThemes = {
 interface Props {
   mapResult?: MapResult;
   places: Place[];
+  filtering: boolean;
   resultsStatus: 'pending' | 'error' | 'ready';
   selectedId: string | null;
   selected: Place | null;
@@ -297,7 +300,14 @@ function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
   };
 }
 
-function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
+function resultStyle(filtering: boolean, color?: string) {
+  return filtering
+    ? {opacity: 0.5, color: '#888', iconPrefix: grayPrefix}
+    : {opacity: 1, color, iconPrefix: ''};
+}
+
+function AreaLayers({mapResult, filtering}: Pick<Props, 'mapResult' | 'filtering'>) {
+  const {opacity, color} = resultStyle(filtering);
   const overlay = mapResult?.overlay;
   const areas = useMemo(() => areaFeatures(overlay), [overlay]);
   return (
@@ -307,8 +317,9 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
         type="fill"
         filter={['has', 'fill']}
         paint={{
-          'fill-color': ['get', 'fill'],
-          'fill-opacity': ['get', 'opacity'],
+          'fill-color': color ?? ['get', 'fill'],
+          'fill-color-transition': {duration: 0},
+          'fill-opacity': ['*', opacity, ['get', 'opacity']],
           'fill-antialias': false,
         }}
       />
@@ -316,7 +327,12 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
         id="area-hatch"
         type="fill"
         filter={['!=', ['get', 'hatch'], null]}
-        paint={{'fill-pattern': ['get', 'hatch'], 'fill-opacity': 0.25}}
+        paint={{
+          'fill-pattern': color ? `${hatchPrefix}${color}` : ['get', 'hatch'],
+          'fill-pattern-transition': {duration: 0},
+          'fill-opacity': 0.25 * opacity,
+          'fill-opacity-transition': {duration: 0},
+        }}
       />
       {[false, true].map(excluded => (
         <Layer
@@ -325,9 +341,11 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
           type="line"
           filter={['==', 'excluded', excluded]}
           paint={{
-            'line-color': ['get', 'outline'],
+            'line-color': color ?? ['get', 'outline'],
+            'line-color-transition': {duration: 0},
             'line-width': 2,
-            'line-opacity': 0.9,
+            'line-opacity': 0.9 * opacity,
+            'line-opacity-transition': {duration: 0},
             'line-dasharray': excluded ? [1.5, 1.5] : [3, 2],
           }}
         />
@@ -339,6 +357,7 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
 export function MapView({
   places,
   mapResult,
+  filtering,
   resultsStatus,
   selectedId,
   selected,
@@ -374,6 +393,7 @@ export function MapView({
   const hoverTags = getHoverTags(hoveredPlace?.tags);
   const colorScheme = useColorScheme();
   const theme = mapThemes[colorScheme];
+  const {opacity, color, iconPrefix} = resultStyle(filtering, theme.selection);
   const styles = useMemo(
     () => pinStylesById(mapResult?.annotations ?? []),
     [mapResult?.annotations],
@@ -487,7 +507,7 @@ export function MapView({
   ]);
 
   return (
-    <div ref={container} className="map-container">
+    <div ref={container} className="map-container" data-filtering={filtering}>
       <Map
         ref={map}
         mapLib={maplibregl}
@@ -556,7 +576,7 @@ export function MapView({
             />
           </Marker>
         )}
-        <AreaLayers mapResult={mapResult} />
+        <AreaLayers mapResult={mapResult} filtering={filtering} />
         {/* MapLibre waits for every glyph in a source tile before drawing its symbols. */}
         <Source id="place-names" type="geojson" data={data}>
           <Layer
@@ -565,7 +585,7 @@ export function MapView({
             layout={labelLayout}
             paint={{
               'text-color': theme.label,
-              'text-opacity': ['get', 'opacity'],
+              'text-opacity': ['*', opacity, ['get', 'opacity']],
               'text-halo-color': theme.halo,
               'text-halo-width': 1.5,
             }}
@@ -578,17 +598,19 @@ export function MapView({
             filter={['==', ['get', 'selected'], true]}
             paint={{
               'circle-radius': 15,
-              'circle-color': theme.selection,
-              'circle-opacity': 0.65,
+              'circle-color': color,
+              'circle-color-transition': {duration: 0},
+              'circle-opacity': 0.65 * opacity,
+              'circle-opacity-transition': {duration: 0},
             }}
           />
           {/* Icons are placed first so every pin reserves space before labels are placed. */}
           <Layer
             id="place-icons"
-            paint={{'icon-opacity': ['get', 'opacity']}}
+            paint={{'icon-opacity': ['*', opacity, ['get', 'opacity']]}}
             type="symbol"
             layout={{
-              'icon-image': ['get', 'icon'],
+              'icon-image': ['concat', iconPrefix, ['get', 'icon']],
               'icon-allow-overlap': true,
               'icon-ignore-placement': false,
               // The sprite includes space around the pin for its shadow.

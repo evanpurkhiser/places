@@ -567,6 +567,10 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
 .place-icon-tooltip {
   pointer-events: none;
 }
+.map-container[data-filtering='true'] .place-icon-tooltip {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
 .place-icon-tooltip .maplibregl-popup-content {
   padding: 3px 4px;
   border-radius: 4px;
