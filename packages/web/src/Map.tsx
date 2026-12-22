@@ -147,6 +147,38 @@ function getHoverTags(tags: Place['tags'] = []) {
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
+function MapBounds({onBoundsChange}: Pick<Props, 'onBoundsChange'>) {
+  const {current: map} = useMap();
+
+  useLayoutEffect(() => {
+    if (!map) {
+      return;
+    }
+
+    const reportBounds = () => {
+      const bounds = map.getBounds();
+
+      onBoundsChange({
+        west: bounds.getWest(),
+        north: bounds.getNorth(),
+        east: bounds.getEast(),
+        south: bounds.getSouth(),
+      });
+    };
+
+    reportBounds();
+    const move = map.on('moveend', reportBounds);
+    const resize = map.on('resize', reportBounds);
+
+    return () => {
+      move.unsubscribe();
+      resize.unsubscribe();
+    };
+  }, [map, onBoundsChange]);
+
+  return null;
+}
+
 function MapImages() {
   const {current: map} = useMap();
 
@@ -372,33 +404,8 @@ export function MapView({
     onUserLocationChange,
   );
 
-  const reportBounds = useCallback(() => {
-    const bounds = map.current?.getBounds();
-
-    if (bounds) {
-      onBoundsChange({
-        west: bounds.getWest(),
-        north: bounds.getNorth(),
-        east: bounds.getEast(),
-        south: bounds.getSouth(),
-      });
-    }
-  }, [onBoundsChange]);
-
-  const attachMap = useCallback(
-    (instance: MapRef | null) => {
-      map.current = instance;
-
-      // The camera bounds are available before the basemap finishes loading.
-      if (instance) {
-        reportBounds();
-      }
-    },
-    [reportBounds],
-  );
-
-  const {latitude: selectedLatitude, longitude: selectedLongitude} =
-    selected?.coordinates ?? {};
+  const selectedLatitude = selected?.coordinates.latitude;
+  const selectedLongitude = selected?.coordinates.longitude;
 
   useEffect(() => {
     if (selectedId === restoredPlace.current) {
@@ -482,7 +489,7 @@ export function MapView({
   return (
     <div ref={container} className="map-container">
       <Map
-        ref={attachMap}
+        ref={map}
         mapLib={maplibregl}
         initialViewState={initialViewState}
         style={{position: 'absolute', inset: 0}}
@@ -516,16 +523,13 @@ export function MapView({
           setFocusOnNextLocation(!fitResults && !bounds && !hasView && !selectedId);
           setLoaded(true);
         }}
-        onMoveEnd={({target}) => {
-          reportBounds();
-          saveView(target);
-        }}
-        onResize={reportBounds}
+        onMoveEnd={({target}) => saveView(target)}
         onError={() =>
           setError('The map could not load. Check your connection and WebGL support.')
         }
         onIdle={() => setError('')}
       >
+        <MapBounds onBoundsChange={onBoundsChange} />
         <MapImages />
         <MapActions
           canFit={resultsStatus === 'ready' && hasFitTargets(places.length, mapResult)}
