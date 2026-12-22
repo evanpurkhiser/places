@@ -51,9 +51,57 @@ const home = {longitude: -74.002, latitude: 40.726, zoom: 13.2};
 const locationOptions = {enableHighAccuracy: true};
 
 const mapThemes = {
-  light: {basemap: 'voyager', label: '#111111', halo: '#ffffff', selection: '#ffffff'},
-  dark: {basemap: 'dark-matter', label: '#ecedee', halo: '#17181a', selection: '#a7c49c'},
+  light: {
+    onStyleData: undefined,
+    basemap: 'voyager',
+    label: '#111111',
+    halo: '#ffffff',
+    selection: '#ffffff',
+  },
+  dark: {
+    onStyleData: styleDarkBasemap,
+    basemap: 'dark-matter',
+    label: '#ecedee',
+    halo: '#17181a',
+    selection: '#a7c49c',
+  },
 };
+
+const graphiteFills = new globalThis.Map<string, string>([
+  ['landcover', '#3e5941'],
+  ['park_national_park', '#3e5941'],
+  ['park_nature_reserve', '#3e5941'],
+  ['landuse', '#39493a'],
+  ['landuse_residential', 'rgba(0, 0, 0, 0.12)'],
+  ['water', '#264858'],
+]);
+
+function styleDarkBasemap({target: map}: maplibregl.MapStyleDataEvent) {
+  const background = '#1a1a1c';
+
+  // Paint changes also trigger styledata.
+  if (
+    !map.getLayer('background') ||
+    map.getPaintProperty('background', 'background-color') === background
+  ) {
+    return;
+  }
+
+  map.setPaintProperty('background', 'background-color', background);
+
+  for (const id of map.getLayersOrder()) {
+    const fill = graphiteFills.get(id);
+
+    if (fill) {
+      map.setPaintProperty(id, 'fill-color', fill);
+    } else if (id === 'waterway') {
+      map.setPaintProperty(id, 'line-color', '#4785a0');
+    } else if (/^(road|bridge|tunnel)_.*_fill/.test(id)) {
+      const major = /_(pri|mot|trunk)_/.test(id);
+      map.setPaintProperty(id, 'line-color', major ? '#717175' : '#404045');
+    }
+  }
+}
 
 interface Props {
   getMapInsetLeft: () => number;
@@ -500,6 +548,7 @@ export function MapView({
         initialViewState={initialViewState}
         style={{position: 'absolute', inset: 0}}
         mapStyle={`https://basemaps.cartocdn.com/gl/${theme.basemap}-gl-style/style.json`}
+        onStyleData={theme.onStyleData}
         attributionControl={false}
         interactiveLayerIds={['place-icons', 'place-labels']}
         cursor={hoveredPlace ? 'pointer' : 'grab'}
