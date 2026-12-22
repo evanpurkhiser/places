@@ -5,6 +5,8 @@ import {pinProperties, pinStylesById, registerMapImages} from './map-symbols.ts'
 
 it('keys sprites by theme, variant, color and emoji', () => {
   expect(pinProperties('dark', '☕')).toEqual({
+    selected: false,
+    focused: false,
     icon: 'place-pin:dark:normal::☕',
     opacity: 1,
     scale: 0.6,
@@ -17,9 +19,22 @@ it('keys sprites by theme, variant, color and emoji', () => {
   });
 
   expect(large).toEqual({
+    selected: false,
+    focused: false,
     icon: 'place-pin:light:large:#e7a122:⭐',
     opacity: 0,
     scale: 0.9,
+  });
+});
+
+it('uses the focused style for selection while preserving pin annotations', () => {
+  const style = {color: 'gold', icon: '⭐', opacity: 0.5};
+  const focused = pinProperties('light', '☕', {...style, variant: 'focused'});
+
+  expect(focused).toMatchObject({focused: true, selected: false});
+  expect(pinProperties('light', '☕', {...style, variant: 'large'}, true)).toEqual({
+    ...focused,
+    selected: true,
   });
 });
 
@@ -56,6 +71,7 @@ afterEach(() => {
 });
 
 it.each([
+  ['focused', 2, 131],
   ['normal', 2, 58],
   ['large', 2, 86],
   ['large', 3, 130],
@@ -67,6 +83,8 @@ it.each([
       translate: vi.fn(),
       beginPath: vi.fn(),
       arc: vi.fn(),
+      arcTo: vi.fn(),
+      closePath: vi.fn(),
       save: vi.fn(),
       fill: vi.fn(),
       restore: vi.fn(),

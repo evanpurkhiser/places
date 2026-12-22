@@ -138,7 +138,8 @@ location[radius(@ref, 1mi)] (tag[type.cafe] OR (tag[type.restaurant] !tag[type.c
 ```
 
 Pins accept `color`, `icon` (one emoji), `variant`
-(`normal` by default or `large`) and `opacity` (0 through 1).
+(`normal` by default, `large`, or `focused` for a pointed pin)
+and `opacity` (0 through 1).
 Each matching branch contributes its attributes.
 Children override group defaults and later siblings win ties per attribute.
 Only successful branches contribute pin styles.

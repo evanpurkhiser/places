@@ -561,7 +561,7 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
       const {stdout: documentation} = await cli('docs', 'filter');
       expect(documentation).toMatch(/^Filter language\n/);
       expect(documentation).toContain('Map attributes');
-      expect(documentation).toContain('normal or large');
+      expect(documentation).toContain('normal, large, or focused');
       expect(documentation).toMatch(/Named values: red, .* or gray/);
       expect(documentation).toContain(
         'Example: (tag[type.cafe] OR tag[type.bakery]){color:blue}',

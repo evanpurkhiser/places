@@ -203,7 +203,7 @@ describe('MCP endpoint', () => {
             expect.objectContaining({
               name: 'variant',
               appliesTo: 'pin',
-              allowedValues: ['normal', 'large'],
+              allowedValues: ['normal', 'large', 'focused'],
             }),
             expect.objectContaining({
               name: 'color',

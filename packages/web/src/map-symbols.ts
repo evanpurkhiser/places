@@ -42,7 +42,12 @@ const strokeAndShadowPadding = 5;
 const pinRadius = pinImageSize / 2 - strokeAndShadowPadding;
 const getPinContext = createPinCanvas();
 
-const scales = {normal: 0.6, large: 0.9};
+const scales = {normal: 0.6, large: 0.9, focused: 1.1};
+const halfTipAngle = (50 * Math.PI) / 180;
+const tipRadius = 0.75;
+// The radius is perpendicular to each side where it meets the circle.
+const tipY = pinRadius / Math.sin(halfTipAngle);
+export const focusedPinOffset = -tipY * scales.focused;
 
 export function pinStylesById(annotations: PinAnnotation[]) {
   const styles = new Map<string, PinStyle>();
@@ -60,10 +65,14 @@ export function pinProperties(
   scheme: keyof typeof pinThemes,
   emoji = '',
   style: PinStyle = {},
+  selected = false,
 ) {
-  const {color = '', variant = 'normal'} = style;
+  const {color = ''} = style;
+  const variant = selected ? 'focused' : (style.variant ?? 'normal');
 
   return {
+    selected,
+    focused: variant === 'focused',
     icon: `place-pin:${scheme}:${variant}:${mapColor(color)}:${style.icon ?? emoji}`,
     scale: scales[variant],
     opacity: style.opacity ?? 1,
@@ -111,15 +120,21 @@ function exclusionPattern(color: string) {
 
 // Canvas sprites preserve the platform's color emoji in MapLibre's collision system.
 function pinImage(id: string, pixelRatio: number) {
-  const scheme = /^place-pin:(light|dark):(normal|large):([^:]*):/.exec(id);
+  const scheme = /^place-pin:(light|dark):(normal|large|focused):([^:]*):/.exec(id);
 
   if (!scheme) {
     return null;
   }
 
   const theme = scheme[1] === 'dark' ? pinThemes.dark : pinThemes.light;
-  const scale = scheme[2] === 'large' ? scales.large : scales.normal;
-  const bitmapSize = Math.round(pinImageSize * scale * pixelRatio);
+  const focused = scheme[2] === 'focused';
+  const scale = focused
+    ? scales.focused
+    : scheme[2] === 'large'
+      ? scales.large
+      : scales.normal;
+  const size = focused ? 2 * (tipY + strokeAndShadowPadding) : pinImageSize;
+  const bitmapSize = Math.round(size * scale * pixelRatio);
   const context = getPinContext(bitmapSize);
 
   if (!context) {
@@ -130,7 +145,7 @@ function pinImage(id: string, pixelRatio: number) {
   context.translate(bitmapSize / 2, bitmapSize / 2);
   context.scale(pixelsPerUnit, pixelsPerUnit);
 
-  drawPinBackground(context, theme, scheme[3], pixelsPerUnit);
+  drawPinBackground(context, theme, scheme[3], pixelsPerUnit, focused);
 
   const emoji = id.slice(scheme[0].length);
 
@@ -154,26 +169,51 @@ function drawPinBackground(
   theme: (typeof pinThemes)[keyof typeof pinThemes],
   color: string,
   pixelsPerUnit: number,
+  focused: boolean,
 ) {
   context.beginPath();
-  context.arc(0, 0, pinRadius, 0, Math.PI * 2);
+
+  if (focused) {
+    context.arc(0, 0, pinRadius, Math.PI - halfTipAngle, 2 * Math.PI + halfTipAngle);
+    context.arcTo(
+      0,
+      tipY,
+      -pinRadius * Math.cos(halfTipAngle),
+      pinRadius * Math.sin(halfTipAngle),
+      tipRadius,
+    );
+    context.closePath();
+  } else {
+    context.arc(0, 0, pinRadius, 0, Math.PI * 2);
+  }
+
   context.fillStyle = theme.background;
 
   if (color) {
     context.fillStyle = `color-mix(in srgb, ${color} 23%, ${theme.background})`;
   }
 
+  context.strokeStyle = color || theme.border;
+  context.lineWidth = focused ? 2.5 : color ? 2 : 1.25;
   context.save();
+
+  if (focused) {
+    context.fillStyle = context.strokeStyle;
+  }
+
   // Canvas shadows use bitmap pixels regardless of the current transform.
   context.shadowColor = theme.shadow;
   context.shadowBlur = 3 * pixelsPerUnit;
   context.shadowOffsetY = 1.5 * pixelsPerUnit;
   context.fill();
   context.restore();
-
-  context.strokeStyle = color || theme.border;
-  context.lineWidth = color ? 2 : 1.25;
   context.stroke();
+
+  if (focused) {
+    context.beginPath();
+    context.arc(0, 0, pinRadius - context.lineWidth / 2, 0, Math.PI * 2);
+    context.fill();
+  }
 }
 
 function drawDefaultPin(context: OffscreenCanvasRenderingContext2D, color: string) {
@@ -194,6 +234,8 @@ export const labelLayout: SymbolLayerSpecification['layout'] = {
   'text-anchor': 'top',
   'text-offset': [
     'case',
+    ['get', 'focused'],
+    ['literal', [0, 0.8]],
     ['==', ['get', 'scale'], scales.large],
     ['literal', [0, 2.4]],
     ['literal', [0, 1.8]],

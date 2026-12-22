@@ -35,6 +35,7 @@ import {readLastLocation, saveLastLocation} from './last-location.ts';
 import {areaFeatures} from './map-areas.ts';
 import {styleButter, styleGraphite} from './map-basemap.ts';
 import {
+  focusedPinOffset,
   labelLayout,
   pinProperties,
   pinStylesById,
@@ -57,14 +58,12 @@ const mapThemes = {
     basemap: 'voyager',
     label: '#111111',
     halo: '#ffffff',
-    selection: '#ffffff',
   },
   dark: {
     onStyleData: styleGraphite,
     basemap: 'dark-matter',
     label: '#ecedee',
     halo: '#17181a',
-    selection: '#a7c49c',
   },
 };
 
@@ -406,8 +405,12 @@ export function MapView({
         properties: {
           id: place.id,
           name: place.name,
-          ...pinProperties(colorScheme, placeEmoji(place.tags), pinStyles.get(place.id)),
-          selected: place.id === selectedId,
+          ...pinProperties(
+            colorScheme,
+            placeEmoji(place.tags),
+            pinStyles.get(place.id),
+            place.id === selectedId,
+          ),
         },
       })),
     }),
@@ -592,16 +595,6 @@ export function MapView({
           />
         </Source>
         <Source id="places" type="geojson" data={data}>
-          <Layer
-            id="place-selection"
-            type="circle"
-            filter={['==', ['get', 'selected'], true]}
-            paint={{
-              'circle-radius': 15,
-              'circle-color': theme.selection,
-              'circle-opacity': 0.65,
-            }}
-          />
           {/* Icons are placed first so every pin reserves space before labels are placed. */}
           <Layer
             id="place-icons"
@@ -609,6 +602,12 @@ export function MapView({
             type="symbol"
             layout={{
               'icon-image': ['get', 'icon'],
+              'icon-offset': [
+                'case',
+                ['get', 'focused'],
+                ['literal', [0, focusedPinOffset]],
+                ['literal', [0, 0]],
+              ],
               'icon-allow-overlap': true,
               'icon-ignore-placement': false,
               // The sprite includes space around the pin for its shadow.
