@@ -307,6 +307,21 @@ it('preserves attributes and spans on predicates and groups', () => {
   });
 });
 
+it('applies attributes after negation and before AND', () => {
+  expect(parseQuery('!open[9am]{color:red} tag[cafe]')).toMatchObject({
+    type: 'and',
+    children: [
+      {
+        type: 'not',
+        text: '!open[9am]{color:red}',
+        attributes: [{name: 'color', value: {value: 'red'}}],
+        expression: {type: 'filter', text: 'open[9am]'},
+      },
+      {type: 'filter'},
+    ],
+  });
+});
+
 it.each(['{}', '{red}', '{color:}', '{a:b,}', '{a:b}{c:d}'])(
   'rejects invalid attributes %s',
   suffix => {

@@ -17,7 +17,8 @@ interface MapPlan {
  * Each fragment assumes its node matched. WHERE guarantees this at the root.
  * A matching AND guarantees every child matched. For OR, guard each styled
  * branch with its own CASE so every matching branch contributes. A branch
- * that misses contributes an empty object. Negated subtrees supply no styles.
+ * that misses contributes an empty object. A negation contributes
+ * its own style. Its operand failed to match, so traversal stops there.
  *
  * PostgreSQL's JSONB || keeps the rightmost value for each key. Group defaults
  * come first, followed by child styles in query order. For example, given
@@ -30,7 +31,7 @@ interface MapPlan {
  * caller can omit the fragment entirely.
  */
 export function compilePins(node: Query, plan: MapPlan): SQL<PinStyle> | undefined {
-  if (!node || node.type === 'not') {
+  if (!node) {
     return;
   }
 
