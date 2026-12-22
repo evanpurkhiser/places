@@ -30,7 +30,7 @@ annotated_expression
     }
 
 unary_expression
-  = negation _ expression:unary_expression { return nodes.not(expression, span()); }
+  = negation _ expression:unary_expression { return nodes.unary('not', expression, span()); }
   / group
   / filter
 
@@ -48,7 +48,7 @@ attribute_string
   = chars:[^ \t\r\n{},"\\:]+ { return nodes.string(chars, false, span()); }
 
 group
-  = '(' _ expression:or_expression _ ')' { return nodes.group(expression, span()); }
+  = '(' _ expression:or_expression _ ')' { return nodes.unary('group', expression, span()); }
 
 filter
   = key:identifier '[' _ args:arguments? _ ']' {

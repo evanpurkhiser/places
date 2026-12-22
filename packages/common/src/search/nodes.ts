@@ -8,6 +8,7 @@ import type {
   ReferenceValue,
   SourceSpan,
   StringValue,
+  UnaryExpression,
   Value,
 } from './types.ts';
 
@@ -20,11 +21,12 @@ export const nodes = {
   ): Expression {
     return rest.length ? {...span, type, children: [first, ...rest]} : first;
   },
-  not(expression: Expression, span: SourceSpan): Expression {
-    return {...span, type: 'not', expression};
-  },
-  group(expression: Expression, span: SourceSpan): Expression {
-    return {...span, type: 'group', expression};
+  unary(
+    type: UnaryExpression['type'],
+    expression: Expression,
+    span: SourceSpan,
+  ): UnaryExpression {
+    return {...span, type, expression};
   },
   filter(key: string, args: Argument[], span: SourceSpan): Filter {
     return {...span, type: 'filter', key, arguments: args};
@@ -33,7 +35,7 @@ export const nodes = {
     return {...span, name, value};
   },
   annotate(
-    base: Extract<Expression, {type: 'filter' | 'group' | 'not'}>,
+    base: Filter | UnaryExpression,
     attributes: Attribute[],
     span: SourceSpan,
   ): Expression {
