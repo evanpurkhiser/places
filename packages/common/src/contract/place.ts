@@ -3,6 +3,7 @@ import {z} from 'zod';
 
 import {mapView} from '../map-url.ts';
 
+import {areaOverlay} from './area.ts';
 import {importJobId, placeId, sourceId, syncJobId, tagId} from './identifiers.ts';
 import {mcpTools} from './mcp.ts';
 import {pinAnnotation} from './pin.ts';
@@ -322,6 +323,7 @@ const placeSearch = oc
   .input(placeSearchInput.optional());
 
 const mapResult = z.object({
+  overlay: areaOverlay.nullable(),
   ids: z.array(placeId),
   annotations: z.array(pinAnnotation),
 });

@@ -20,6 +20,7 @@ import {sourceCompiler} from './compiler/source.ts';
 import {tagCompiler} from './compiler/tag.ts';
 import {matchText, present} from './compiler/text.ts';
 import {createContext, type Context} from './context.ts';
+import {loadOverlay} from './overlays.ts';
 import {match, type PlaceCompilerFor, type PlacePredicate} from './predicate.ts';
 import {geographicPointResolver} from './resolver/geographic-point.ts';
 import {tagNameResolver} from './resolver/tag-name.ts';
@@ -88,12 +89,12 @@ export async function preparePlaceQuery(
     db,
     google,
     referenceLocation,
-    includePins,
+    includeMap,
   }: {
     db: Database;
     google?: GooglePlaces;
     referenceLocation?: string;
-    includePins?: boolean;
+    includeMap?: boolean;
   },
 ) {
   const prepared = placeFilterEngine.prepare(query);
@@ -111,11 +112,13 @@ export async function preparePlaceQuery(
   const resolved = await placeFilterEngine.resolve(prepared, context);
   const {predicate, getPredicate} = placeFilterEngine.compile(resolved);
 
-  if (!includePins || !prepared.attributes.size) {
-    return {predicate: predicate.sql, referencePoint};
+  if (!includeMap) {
+    return {predicate: predicate.sql, referencePoint, overlay: null};
   }
 
-  const pins = compilePins(prepared.query, {styles: prepared.attributes, getPredicate});
+  const plan = {styles: prepared.attributes, getPredicate};
+  const pins = compilePins(prepared.query, plan);
+  const overlay = await loadOverlay(db, prepared.query, plan);
 
-  return {predicate: predicate.sql, pins, referencePoint};
+  return {predicate: predicate.sql, pins, overlay, referencePoint};
 }
