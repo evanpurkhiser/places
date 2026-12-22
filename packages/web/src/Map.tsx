@@ -36,7 +36,7 @@ import {
   labelLayout,
   pinProperties,
   pinStylesById,
-  registerPinImages,
+  registerMapImages,
 } from './map-symbols.ts';
 import {placeEmoji} from './place-icon.ts';
 import type {Bounds} from './query.ts';
@@ -146,12 +146,12 @@ function getHoverTags(tags: Place['tags'] = []) {
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
-function PinImages() {
+function MapImages() {
   const {current: map} = useMap();
 
   useLayoutEffect(() => {
     if (map) {
-      return registerPinImages(map.getMap());
+      return registerMapImages(map.getMap());
     }
   }, [map]);
 
@@ -475,7 +475,7 @@ export function MapView({
         }
         onIdle={() => setError('')}
       >
-        <PinImages />
+        <MapImages />
         <MapActions
           canFit={resultsStatus === 'ready' && places.length > 0}
           onFit={fit}

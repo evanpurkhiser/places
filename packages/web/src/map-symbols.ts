@@ -29,7 +29,11 @@ const palette = {
   gray: '#808996',
 } satisfies Record<MapColorName, string>;
 
-const pinColors = new Map(Object.entries(palette));
+const mapColors = new Map(Object.entries(palette));
+
+export function mapColor(color: string) {
+  return mapColors.get(color) ?? color;
+}
 
 const pinImageSize = 48;
 
@@ -59,16 +63,16 @@ export function pinProperties(
   const {color = '', variant = 'normal'} = style;
 
   return {
-    icon: `place-pin:${scheme}:${variant}:${pinColors.get(color) ?? color}:${style.icon ?? emoji}`,
+    icon: `place-pin:${scheme}:${variant}:${mapColor(color)}:${style.icon ?? emoji}`,
     scale: scales[variant],
     opacity: style.opacity ?? 1,
   };
 }
 
-export function registerPinImages(
+export function registerMapImages(
   map: Pick<MapLibreMap, 'setMissingStyleImageResolver' | 'addImage' | 'getPixelRatio'>,
 ) {
-  // MapLibre waits for the resolver before completing the current symbol request.
+  // MapLibre waits for the resolver before completing the current image request.
   map.setMissingStyleImageResolver(id => {
     const pixelRatio = map.getPixelRatio();
     const image = pinImage(id, pixelRatio);
