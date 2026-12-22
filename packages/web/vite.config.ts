@@ -27,7 +27,19 @@ export default defineConfig(({mode}) => {
     ],
     build: {
       rollupOptions: {
-        output: {manualChunks: {maplibre: ['maplibre-gl']}},
+        output: {
+          manualChunks: {
+            maplibre: ['maplibre-gl'],
+            vendor: [
+              'react-dom/client',
+              'motion/react',
+              '@tanstack/react-db',
+              '@tanstack/electric-db-collection',
+              '@base-ui/react/combobox',
+              'zod',
+            ],
+          },
+        },
       },
     },
     server: {
