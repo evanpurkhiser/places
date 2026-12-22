@@ -331,6 +331,31 @@ kbd {
 .search-filter-popup .tag-picker-label {
   font-size: 12px;
 }
+.catalog-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 10px 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-progress progress {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px;
+  background: var(--border);
+  accent-color: var(--accent);
+}
+.catalog-progress progress::-webkit-progress-bar {
+  background: var(--border);
+}
+.catalog-progress progress::-webkit-progress-value {
+  background: var(--accent);
+}
 .results-heading {
   display: flex;
   align-items: center;
@@ -819,6 +844,19 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
     border: 0;
     background: transparent;
     pointer-events: none;
+  }
+  .workspace:has(.catalog-progress) {
+    --mobile-controls-top: calc(
+      var(--mobile-search-height) + 2 * var(--mobile-edge) + 34px
+    );
+  }
+  .catalog-progress {
+    height: 28px;
+    margin: 6px 0 0;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--surface-raised);
+    box-shadow: 0 2px 8px var(--shadow);
   }
   .panel-search {
     padding: 0 var(--mobile-edge) var(--mobile-edge);
