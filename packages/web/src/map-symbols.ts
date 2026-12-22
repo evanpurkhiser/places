@@ -82,8 +82,8 @@ export function registerMapImages(
     }
 
     const pixelRatio = map.getPixelRatio();
-    const gray = id.startsWith('gray:');
-    const image = pinImage(gray ? id.slice(5) : id, pixelRatio);
+    const gray = id.startsWith(grayPrefix);
+    const image = pinImage(gray ? id.slice(grayPrefix.length) : id, pixelRatio);
 
     if (image) {
       map.addImage(id, gray ? grayscale(image) : image, {pixelRatio});
@@ -108,6 +108,7 @@ function grayscale(image: ImageData) {
   return image;
 }
 
+export const grayPrefix = 'gray:';
 export const hatchPrefix = 'area-hatch:';
 
 function exclusionPattern(color: string) {
