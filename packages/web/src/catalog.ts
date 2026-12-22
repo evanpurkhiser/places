@@ -17,6 +17,7 @@ import {useQuery, useQueryClient, type QueryClient} from '@tanstack/react-query'
 import {decodeCatalogCoordinates} from './catalog-geography.ts';
 import {rpc} from './rpc.ts';
 
+const relatedTables = catalogSnapshot.omit({places: true});
 const catalogKey = ['place-catalog'] as const;
 
 // Bump a table's version when its persisted shape changes.
@@ -139,10 +140,14 @@ export function useCatalog() {
     users,
     placeSaves,
   ];
-  const liveRows = useMemo(
+  // The other tables hydrate independently and can change while places stay the same.
+  const placeRows = useMemo(
+    () => catalogSnapshot.shape.places.safeParse(places.data ?? emptyCatalog.places),
+    [places.data],
+  );
+  const relatedRows = useMemo(
     () =>
-      catalogSnapshot.safeParse({
-        places: places.data ?? emptyCatalog.places,
+      relatedTables.safeParse({
         tags: tags.data ?? emptyCatalog.tags,
         namespaces: namespaces.data ?? emptyCatalog.namespaces,
         place_tags: placeTags.data ?? emptyCatalog.place_tags,
@@ -152,7 +157,6 @@ export function useCatalog() {
         place_saves: placeSaves.data ?? emptyCatalog.place_saves,
       }),
     [
-      places.data,
       tags.data,
       namespaces.data,
       placeTags.data,
@@ -162,9 +166,16 @@ export function useCatalog() {
       placeSaves.data,
     ],
   );
+  const liveRows = useMemo(
+    () =>
+      placeRows.success && relatedRows.success
+        ? {places: placeRows.data, ...relatedRows.data}
+        : null,
+    [placeRows, relatedRows],
+  );
   const needsSnapshot =
     collection === null ||
-    !liveRows.success ||
+    !liveRows ||
     live.some(query => query.isLoadingError || query.isSyncError);
   const snapshot = useQuery({
     queryKey: catalogKey,
@@ -179,9 +190,7 @@ export function useCatalog() {
       return catalogSnapshot.parse(await response.json());
     },
   });
-  const rows =
-    (needsSnapshot ? snapshot.data : undefined) ??
-    (liveRows.success ? liveRows.data : emptyCatalog);
+  const rows = (needsSnapshot ? snapshot.data : undefined) ?? liveRows ?? emptyCatalog;
   const catalog = useMemo(() => readCatalog(rows), [rows]);
   const isReady =
     (places.isEnabled && places.isReady) || (needsSnapshot && snapshot.isSuccess);
