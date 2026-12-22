@@ -5,6 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {mkdtemp, mkdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {brotliCompressSync} from 'node:zlib';
 
 import {createApp} from './app.ts';
 import {configSchema} from './config.ts';
@@ -49,6 +50,28 @@ describe('web app', () => {
     expect(response.headers.get('Content-Type')).toContain('text/html');
     expect(response.headers.get('Cache-Control')).toBe('no-cache');
     await expect(response.text()).resolves.toBe('<h1>Places</h1>');
+  });
+
+  it('serves compressed WebAssembly to browsers that support Brotli', async () => {
+    const webRoot = await createWebRoot();
+    const app = createApp({} as Context, {webRoot});
+    const wasm = Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]);
+    const compressed = brotliCompressSync(wasm);
+    const file = path.join(webRoot, 'assets', 'db.wasm');
+    await writeFile(file, wasm);
+    await writeFile(`${file}.br`, compressed);
+
+    const response = await app.request('/assets/db.wasm', {
+      headers: {'Accept-Encoding': 'gzip, br'},
+    });
+
+    expect(response.headers.get('Content-Type')).toContain('application/wasm');
+    expect(response.headers.get('Content-Encoding')).toBe('br');
+    expect(response.headers.get('Vary')).toContain('Accept-Encoding');
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(compressed);
+
+    const plain = await app.request('/assets/db.wasm');
+    expect(Buffer.from(await plain.arrayBuffer())).toEqual(wasm);
   });
 
   it('caches built assets indefinitely', async () => {

@@ -1,4 +1,7 @@
 import {defineConfig, loadEnv} from 'vite';
+import {compression, defineAlgorithm} from 'vite-plugin-compression2';
+
+import {constants} from 'node:zlib';
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), 'PLACES_');
@@ -12,6 +15,21 @@ export default defineConfig(({mode}) => {
   };
 
   return {
+    plugins: [
+      compression({
+        include: /\.(js|css|wasm)$/,
+        algorithms: [
+          defineAlgorithm('brotliCompress', {
+            params: {[constants.BROTLI_PARAM_QUALITY]: 9},
+          }),
+        ],
+      }),
+    ],
+    build: {
+      rollupOptions: {
+        output: {manualChunks: {maplibre: ['maplibre-gl']}},
+      },
+    },
     server: {
       host: '127.0.0.1',
       port: 5187,

@@ -62,7 +62,7 @@ export function createApp(context: Context, options: AppOptions = {}) {
     c.header('Cache-Control', 'public, max-age=31536000, immutable');
     await next();
   });
-  app.use('/assets/*', serveStatic({root: webRoot}));
+  app.use('/assets/*', serveStatic({root: webRoot, precompressed: true}));
   app.get('/', async (c, next) => {
     c.header('Cache-Control', 'no-cache');
     await next();
