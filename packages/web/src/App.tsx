@@ -15,8 +15,6 @@ import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
 import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
 import {
-  catalogOrder,
-  orderVisiblePlaces,
   parseSearch,
   hasFitTargets,
   placesInBounds,
@@ -70,25 +68,55 @@ function getResultsStatus(
   return pending ? 'pending' : 'ready';
 }
 
-function usePlaceSearch(query: string, ordering: PlacesOrdering, enabled: boolean) {
+function usePlaceSearch(
+  query: string,
+  ordering: PlacesOrdering,
+  enabled: boolean,
+  places: ReturnType<typeof useCatalog>['places'],
+  bounds: Bounds | null,
+) {
   const {sort, referenceLocation} = ordering;
-  const localOrder = useMemo(() => catalogOrder(query, ordering), [query, ordering]);
 
   const searchOptions = rpc.places.searchMap.queryOptions({
     input: {
-      query: query.trim(),
+      query,
       sort,
       referenceLocation: referenceLocation
         ? `point(${referenceLocation.longitude.toFixed(8)}, ${referenceLocation.latitude.toFixed(8)})`
         : undefined,
     },
-    enabled: !localOrder && enabled,
-    placeholderData: localOrder ? undefined : keepPreviousData,
+    enabled,
+    placeholderData: keepPreviousData,
     retry: (count, error) =>
       !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
   });
 
-  return {localOrder, result: useQuery(searchOptions)};
+  const result = useQuery(searchOptions);
+  const orderedPlaces = useMemo(
+    () => result.data?.ids.flatMap(id => places.get(id) ?? []) ?? emptyPlaces,
+    [places, result.data],
+  );
+  const catalogPlaces = useMemo(() => [...places.values()], [places]);
+  const matches = query ? orderedPlaces : catalogPlaces;
+  const mapResult = query ? result.data : undefined;
+  const listPlaces = useMemo(
+    () => (bounds ? placesInBounds(orderedPlaces, bounds) : emptyPlaces),
+    [bounds, orderedPlaces],
+  );
+  const visiblePlaces = useMemo(
+    () => (query || !bounds ? listPlaces : placesInBounds(catalogPlaces, bounds)),
+    [bounds, catalogPlaces, listPlaces, query],
+  );
+
+  return {
+    result,
+    matches,
+    mapResult,
+    listPlaces,
+    visiblePlaces,
+    mapFetching: Boolean(query) && result.isFetching,
+    mapError: query ? result.error : null,
+  };
 }
 
 function PlacesApp({
@@ -116,29 +144,14 @@ function PlacesApp({
     selectedId ? 'middle' : 'peek',
   );
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
-  const {localOrder, result} = usePlaceSearch(
-    debouncedSearch,
-    ordering,
-    !parsedSearch.error && search === debouncedSearch,
-  );
-  const local = localOrder !== null;
-  const matches = useMemo(() => {
-    if (local) {
-      return [...catalog.places.values()];
-    }
-
-    return result.data?.ids.flatMap(id => catalog.places.get(id) ?? []) ?? emptyPlaces;
-  }, [catalog.places, local, result.data]);
-
-  const visiblePlaces = useMemo(() => {
-    if (!bounds) {
-      return emptyPlaces;
-    }
-
-    const visible = placesInBounds(matches, bounds);
-    return localOrder ? orderVisiblePlaces(visible, localOrder) : visible;
-  }, [bounds, matches, localOrder]);
-
+  const {result, matches, mapResult, listPlaces, visiblePlaces, mapFetching, mapError} =
+    usePlaceSearch(
+      debouncedSearch.trim(),
+      ordering,
+      !parsedSearch.error && search === debouncedSearch,
+      catalog.places,
+      bounds,
+    );
   const select = useCallback(
     (place: Place) => {
       setSelectedId(place.id);
@@ -149,13 +162,11 @@ function PlacesApp({
   );
   const pending =
     !parsedSearch.error &&
-    ((!catalog.isReady && !catalog.error) ||
-      result.isFetching ||
-      search !== debouncedSearch);
+    ((!catalog.isReady && !catalog.error) || mapFetching || search !== debouncedSearch);
 
   const resultsStatus = getResultsStatus(pending, [
     parsedSearch.error,
-    result.error,
+    mapError,
     catalog.error,
   ]);
 
@@ -314,8 +325,7 @@ function PlacesApp({
                 <SearchResultsHeading
                   count={visiblePlaces.length}
                   canZoom={
-                    resultsStatus === 'ready' &&
-                    hasFitTargets(matches.length, result.data)
+                    resultsStatus === 'ready' && hasFitTargets(matches.length, mapResult)
                   }
                   onZoom={zoomToFilter}
                   hasBounds={Boolean(bounds)}
@@ -334,10 +344,10 @@ function PlacesApp({
                 )}
                 <SearchResultList
                   listKey={`${debouncedSearch}:${ordering.sort}`}
-                  places={visiblePlaces}
+                  places={listPlaces}
                   hasSearch={Boolean(search)}
                   invalidSearch={Boolean(parsedSearch.error)}
-                  status={resultsStatus}
+                  pending={pending || result.isFetching}
                   result={result}
                   onReset={resetFilters}
                   onSelect={select}
@@ -355,7 +365,7 @@ function PlacesApp({
           <MapView
             places={matches}
             resultsStatus={resultsStatus}
-            mapResult={result.data}
+            mapResult={mapResult}
             selectedId={selectedId}
             selected={selected}
             target={mapTarget}
@@ -490,7 +500,7 @@ function SearchResultList({
   places,
   hasSearch,
   invalidSearch,
-  status,
+  pending,
   result,
   onReset,
   onSelect,
@@ -500,7 +510,7 @@ function SearchResultList({
   places: Place[];
   hasSearch: boolean;
   invalidSearch: boolean;
-  status: ReturnType<typeof getResultsStatus>;
+  pending: boolean;
   result: UseQueryResult<MapResult>;
   onReset: () => void;
   onSelect: (place: Place) => void;
@@ -518,11 +528,11 @@ function SearchResultList({
       <PlaceList
         key={listKey}
         places={places}
-        pending={status === 'pending'}
+        pending={pending}
         onSelect={onSelect}
         onLocate={onLocate}
       >
-        {status === 'ready' && !places.length && (
+        {result.isSuccess && !invalidSearch && !pending && !places.length && (
           <div className="empty">
             <Search size={26} />
             <h2>No places here yet</h2>
