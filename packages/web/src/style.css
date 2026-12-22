@@ -361,24 +361,29 @@ kbd {
 }
 .results-actions {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-self: stretch;
+  margin: -5px -10px -5px 0;
   min-width: 0;
 }
-.sort-control {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  white-space: nowrap;
+.results-actions .icon-button {
+  flex-shrink: 0;
+  height: auto;
 }
-.sort-control select {
-  max-width: 124px;
-  padding: 1px 2px;
-  border: 1px solid var(--border-control);
-  border-radius: 3px;
-  background: var(--surface);
+.sort-control {
+  field-sizing: content;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
   color: var(--text-secondary);
-  font-size: 11px;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .sort-control:hover {
+    background: var(--surface-hover);
+  }
 }
 .place-list {
   flex: 1;
