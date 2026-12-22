@@ -40,7 +40,7 @@ import {
   registerMapImages,
 } from './map-symbols.ts';
 import {placeEmoji} from './place-icon.ts';
-import type {Bounds} from './query.ts';
+import {hasFitTargets, resultBounds, type Bounds} from './query.ts';
 import {useCanHover} from './use-can-hover.ts';
 import {useColorScheme} from './use-color-scheme.ts';
 
@@ -424,20 +424,20 @@ export function MapView({
   }, [target]);
 
   const fit = useCallback(() => {
-    if (!map.current || !places.length) {
+    if (!map.current) {
       return;
     }
 
-    const bounds = new maplibregl.LngLatBounds();
-    const center = map.current.getCenter().lng;
+    const bounds = resultBounds(
+      places,
+      mapResult?.overlay?.geometry,
+      map.current.getCenter().lng,
+    );
 
-    for (const place of places) {
-      const {longitude, latitude} = place.coordinates;
-      bounds.extend([longitude + 360 * Math.round((center - longitude) / 360), latitude]);
+    if (!bounds.isEmpty()) {
+      map.current.fitBounds(bounds, {padding: 40, maxZoom: 15, duration: 700});
     }
-
-    map.current.fitBounds(bounds, {padding: 40, maxZoom: 15, duration: 700});
-  }, [places]);
+  }, [places, mapResult]);
 
   useEffect(() => {
     if (
@@ -517,7 +517,7 @@ export function MapView({
       >
         <MapImages />
         <MapActions
-          canFit={resultsStatus === 'ready' && places.length > 0}
+          canFit={resultsStatus === 'ready' && hasFitTargets(places.length, mapResult)}
           onFit={fit}
           canLocate={Boolean(userLocation)}
           onLocate={() => {

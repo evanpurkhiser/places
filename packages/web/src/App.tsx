@@ -16,6 +16,7 @@ import {PlaceList} from './PlaceList.tsx';
 import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
 import {
   parseSearch,
+  hasFitTargets,
   placesInBounds,
   withUserLocation,
   type Bounds,
@@ -295,7 +296,10 @@ function PlacesApp({
               <>
                 <SearchResultsHeading
                   count={visiblePlaces.length}
-                  canZoom={resultsStatus === 'ready' && matches.length > 0}
+                  canZoom={
+                    resultsStatus === 'ready' &&
+                    hasFitTargets(matches.length, result.data)
+                  }
                   onZoom={zoomToFilter}
                   hasBounds={Boolean(bounds)}
                   hasSearch={Boolean(search)}
