@@ -119,7 +119,7 @@ function useMapLocation(
           new maplibregl.LngLat(longitude, latitude),
           accuracy,
         );
-        map.current.fitBounds(bounds, {maxZoom: 15, duration: 700});
+        map.current.fitBounds(bounds, {maxZoom: 15, duration: 0});
       },
       receiveLocationError,
       locationOptions,
