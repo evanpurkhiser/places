@@ -35,6 +35,7 @@ import {readLastLocation, saveLastLocation} from './last-location.ts';
 import {areaFeatures} from './map-areas.ts';
 import {
   labelLayout,
+  hatchPrefix,
   pinProperties,
   pinStylesById,
   registerMapImages,
@@ -57,6 +58,7 @@ const mapThemes = {
 interface Props {
   mapResult?: MapResult;
   places: Place[];
+  filtering: boolean;
   resultsStatus: 'pending' | 'error' | 'ready';
   selectedId: string | null;
   selected: Place | null;
@@ -297,7 +299,8 @@ function useMapView(map: RefObject<MapRef | null>, selectedId: string | null) {
   };
 }
 
-function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
+function AreaLayers({mapResult, filtering}: Pick<Props, 'mapResult' | 'filtering'>) {
+  const opacity = filtering ? 0.5 : 1;
   const overlay = mapResult?.overlay;
   const areas = useMemo(() => areaFeatures(overlay), [overlay]);
   return (
@@ -307,8 +310,8 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
         type="fill"
         filter={['has', 'fill']}
         paint={{
-          'fill-color': ['get', 'fill'],
-          'fill-opacity': ['get', 'opacity'],
+          'fill-color': filtering ? '#888' : ['get', 'fill'],
+          'fill-opacity': ['*', opacity, ['get', 'opacity']],
           'fill-antialias': false,
         }}
       />
@@ -316,7 +319,10 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
         id="area-hatch"
         type="fill"
         filter={['!=', ['get', 'hatch'], null]}
-        paint={{'fill-pattern': ['get', 'hatch'], 'fill-opacity': 0.25}}
+        paint={{
+          'fill-pattern': filtering ? `${hatchPrefix}#888` : ['get', 'hatch'],
+          'fill-opacity': 0.25 * opacity,
+        }}
       />
       {[false, true].map(excluded => (
         <Layer
@@ -325,9 +331,9 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
           type="line"
           filter={['==', 'excluded', excluded]}
           paint={{
-            'line-color': ['get', 'outline'],
+            'line-color': filtering ? '#888' : ['get', 'outline'],
             'line-width': 2,
-            'line-opacity': 0.9,
+            'line-opacity': 0.9 * opacity,
             'line-dasharray': excluded ? [1.5, 1.5] : [3, 2],
           }}
         />
@@ -336,9 +342,91 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
   );
 }
 
+function PlaceLayers({
+  places,
+  mapResult,
+  selectedId,
+  filtering,
+}: Pick<Props, 'places' | 'mapResult' | 'selectedId' | 'filtering'>) {
+  const colorScheme = useColorScheme();
+  const theme = mapThemes[colorScheme];
+  const opacity = filtering ? 0.5 : 1;
+  const styles = useMemo(
+    () => pinStylesById(mapResult?.annotations ?? []),
+    [mapResult?.annotations],
+  );
+  const data = useMemo(
+    () => ({
+      type: 'FeatureCollection' as const,
+      features: places.map(place => ({
+        type: 'Feature' as const,
+        geometry: {
+          type: 'Point' as const,
+          coordinates: [place.coordinates.longitude, place.coordinates.latitude],
+        },
+        properties: {
+          id: place.id,
+          name: place.name,
+          ...pinProperties(colorScheme, placeEmoji(place.tags), styles.get(place.id)),
+          selected: place.id === selectedId,
+        },
+      })),
+    }),
+    [styles, colorScheme, places, selectedId],
+  );
+
+  return (
+    <>
+      {/* MapLibre waits for every glyph in a source tile before drawing its symbols. */}
+      <Source id="place-names" type="geojson" data={data}>
+        <Layer
+          id="place-labels"
+          type="symbol"
+          layout={labelLayout}
+          paint={{
+            'text-color': theme.label,
+            'text-opacity': ['*', opacity, ['get', 'opacity']],
+            'text-halo-color': theme.halo,
+            'text-halo-width': 1.5,
+          }}
+        />
+      </Source>
+      <Source id="places" type="geojson" data={data}>
+        <Layer
+          id="place-selection"
+          type="circle"
+          filter={['==', ['get', 'selected'], true]}
+          paint={{
+            'circle-radius': 15,
+            'circle-color': filtering ? '#888' : theme.selection,
+            'circle-opacity': 0.65 * opacity,
+          }}
+        />
+        {/* Icons are placed first so every pin reserves space before labels are placed. */}
+        <Layer
+          id="place-icons"
+          paint={{'icon-opacity': ['*', opacity, ['get', 'opacity']]}}
+          type="symbol"
+          layout={{
+            'icon-image': filtering
+              ? ['concat', 'gray:', ['get', 'icon']]
+              : ['get', 'icon'],
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': false,
+            // The sprite includes space around the pin for its shadow.
+            'icon-padding': 0,
+            'symbol-sort-key': ['case', ['get', 'selected'], 2, ['get', 'scale']],
+          }}
+        />
+      </Source>
+    </>
+  );
+}
+
 export function MapView({
   places,
   mapResult,
+  filtering,
   resultsStatus,
   selectedId,
   selected,
@@ -374,29 +462,6 @@ export function MapView({
   const hoverTags = getHoverTags(hoveredPlace?.tags);
   const colorScheme = useColorScheme();
   const theme = mapThemes[colorScheme];
-  const styles = useMemo(
-    () => pinStylesById(mapResult?.annotations ?? []),
-    [mapResult?.annotations],
-  );
-  const data = useMemo(
-    () => ({
-      type: 'FeatureCollection' as const,
-      features: places.map(place => ({
-        type: 'Feature' as const,
-        geometry: {
-          type: 'Point' as const,
-          coordinates: [place.coordinates.longitude, place.coordinates.latitude],
-        },
-        properties: {
-          id: place.id,
-          name: place.name,
-          ...pinProperties(colorScheme, placeEmoji(place.tags), styles.get(place.id)),
-          selected: place.id === selectedId,
-        },
-      })),
-    }),
-    [styles, colorScheme, places, selectedId],
-  );
   const [error, setError] = useState('');
   const {locationError, userLocation, setFocusOnNextLocation} = useMapLocation(
     map,
@@ -487,7 +552,7 @@ export function MapView({
   ]);
 
   return (
-    <div ref={container} className="map-container">
+    <div ref={container} className="map-container" data-filtering={filtering}>
       <Map
         ref={map}
         mapLib={maplibregl}
@@ -556,47 +621,13 @@ export function MapView({
             />
           </Marker>
         )}
-        <AreaLayers mapResult={mapResult} />
-        {/* MapLibre waits for every glyph in a source tile before drawing its symbols. */}
-        <Source id="place-names" type="geojson" data={data}>
-          <Layer
-            id="place-labels"
-            type="symbol"
-            layout={labelLayout}
-            paint={{
-              'text-color': theme.label,
-              'text-opacity': ['get', 'opacity'],
-              'text-halo-color': theme.halo,
-              'text-halo-width': 1.5,
-            }}
-          />
-        </Source>
-        <Source id="places" type="geojson" data={data}>
-          <Layer
-            id="place-selection"
-            type="circle"
-            filter={['==', ['get', 'selected'], true]}
-            paint={{
-              'circle-radius': 15,
-              'circle-color': theme.selection,
-              'circle-opacity': 0.65,
-            }}
-          />
-          {/* Icons are placed first so every pin reserves space before labels are placed. */}
-          <Layer
-            id="place-icons"
-            paint={{'icon-opacity': ['get', 'opacity']}}
-            type="symbol"
-            layout={{
-              'icon-image': ['get', 'icon'],
-              'icon-allow-overlap': true,
-              'icon-ignore-placement': false,
-              // The sprite includes space around the pin for its shadow.
-              'icon-padding': 0,
-              'symbol-sort-key': ['case', ['get', 'selected'], 2, ['get', 'scale']],
-            }}
-          />
-        </Source>
+        <AreaLayers mapResult={mapResult} filtering={filtering} />
+        <PlaceLayers
+          places={places}
+          mapResult={mapResult}
+          selectedId={selectedId}
+          filtering={filtering}
+        />
         {hoveredPlace && (
           <Popup
             longitude={hoveredPlace.coordinates.longitude}

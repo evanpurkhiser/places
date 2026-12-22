@@ -68,6 +68,14 @@ function getResultsStatus(
   return pending ? 'pending' : 'ready';
 }
 
+function isFiltering(
+  status: ReturnType<typeof getResultsStatus>,
+  search: string,
+  displayedQuery: string,
+) {
+  return status === 'pending' && search.trim() !== displayedQuery;
+}
+
 function usePlaceSearch(
   query: string,
   ordering: PlacesOrdering,
@@ -92,6 +100,12 @@ function usePlaceSearch(
   });
 
   const result = useQuery(searchOptions);
+  const [displayedQuery, setDisplayedQuery] = useState(query);
+
+  if (displayedQuery !== query && (!query || !result.isPlaceholderData)) {
+    setDisplayedQuery(query);
+  }
+
   const orderedPlaces = useMemo(
     () => result.data?.ids.flatMap(id => places.get(id) ?? []) ?? emptyPlaces,
     [places, result.data],
@@ -114,6 +128,7 @@ function usePlaceSearch(
     mapResult,
     listPlaces,
     visiblePlaces,
+    displayedQuery,
     mapFetching: Boolean(query) && result.isFetching,
     mapError: query ? result.error : null,
   };
@@ -144,14 +159,22 @@ function PlacesApp({
     selectedId ? 'middle' : 'peek',
   );
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
-  const {result, matches, mapResult, listPlaces, visiblePlaces, mapFetching, mapError} =
-    usePlaceSearch(
-      debouncedSearch.trim(),
-      ordering,
-      !parsedSearch.error && search === debouncedSearch,
-      catalog.places,
-      bounds,
-    );
+  const {
+    result,
+    matches,
+    mapResult,
+    listPlaces,
+    visiblePlaces,
+    displayedQuery,
+    mapFetching,
+    mapError,
+  } = usePlaceSearch(
+    debouncedSearch.trim(),
+    ordering,
+    !parsedSearch.error && search === debouncedSearch,
+    catalog.places,
+    bounds,
+  );
   const select = useCallback(
     (place: Place) => {
       setSelectedId(place.id);
@@ -364,6 +387,7 @@ function PlacesApp({
         <section className="map-pane" aria-label="Map of saved places">
           <MapView
             places={matches}
+            filtering={isFiltering(resultsStatus, search, displayedQuery)}
             resultsStatus={resultsStatus}
             mapResult={mapResult}
             selectedId={selectedId}
