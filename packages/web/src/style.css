@@ -567,13 +567,6 @@ html[data-shift-pressed] .tag-remove:not(:disabled) {
 .place-icon-tooltip {
   pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .place-icon-tooltip {
-    transition:
-      opacity 300ms,
-      filter 300ms;
-  }
-}
 .map-container[data-filtering='true'] .place-icon-tooltip {
   opacity: 0.5;
   filter: grayscale(1);

@@ -318,6 +318,7 @@ function AreaLayers({mapResult, filtering}: Pick<Props, 'mapResult' | 'filtering
         filter={['has', 'fill']}
         paint={{
           'fill-color': color ?? ['get', 'fill'],
+          'fill-color-transition': {duration: 0},
           'fill-opacity': ['*', opacity, ['get', 'opacity']],
           'fill-antialias': false,
         }}
@@ -328,7 +329,9 @@ function AreaLayers({mapResult, filtering}: Pick<Props, 'mapResult' | 'filtering
         filter={['!=', ['get', 'hatch'], null]}
         paint={{
           'fill-pattern': color ? `${hatchPrefix}${color}` : ['get', 'hatch'],
+          'fill-pattern-transition': {duration: 0},
           'fill-opacity': 0.25 * opacity,
+          'fill-opacity-transition': {duration: 0},
         }}
       />
       {[false, true].map(excluded => (
@@ -339,8 +342,10 @@ function AreaLayers({mapResult, filtering}: Pick<Props, 'mapResult' | 'filtering
           filter={['==', 'excluded', excluded]}
           paint={{
             'line-color': color ?? ['get', 'outline'],
+            'line-color-transition': {duration: 0},
             'line-width': 2,
             'line-opacity': 0.9 * opacity,
+            'line-opacity-transition': {duration: 0},
             'line-dasharray': excluded ? [1.5, 1.5] : [3, 2],
           }}
         />
@@ -594,7 +599,9 @@ export function MapView({
             paint={{
               'circle-radius': 15,
               'circle-color': color,
+              'circle-color-transition': {duration: 0},
               'circle-opacity': 0.65 * opacity,
+              'circle-opacity-transition': {duration: 0},
             }}
           />
           {/* Icons are placed first so every pin reserves space before labels are placed. */}
