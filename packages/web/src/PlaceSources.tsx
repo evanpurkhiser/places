@@ -4,6 +4,8 @@ import {Popover} from '@base-ui/react/popover';
 import {ArrowUpRight, Instagram} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
+import links from './PlaceLinks.module.css';
+import styles from './PlaceSources.module.css';
 import {useCanHover} from './use-can-hover.ts';
 
 function webUrl(value: string | null | undefined) {
@@ -28,7 +30,7 @@ function Thumbnail({url}: {url: string}) {
 
   return (
     <img
-      className="source-thumbnail"
+      className={styles.thumbnail}
       src={url}
       alt="Instagram preview"
       loading="lazy"
@@ -49,7 +51,7 @@ export function PlaceSources({place}: {place: Place}) {
   return (
     <Popover.Root>
       <Popover.Trigger
-        className="source-trigger"
+        className={links.action}
         openOnHover={canHover}
         delay={200}
         closeDelay={150}
@@ -59,13 +61,13 @@ export function PlaceSources({place}: {place: Place}) {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
-          className="source-positioner"
+          className={styles.positioner}
           side="right"
           align="start"
           sideOffset={6}
         >
-          <Popover.Popup className="source-card">
-            <Popover.Title className="source-card-title">Instagram</Popover.Title>
+          <Popover.Popup className={styles.card}>
+            <Popover.Title className={styles.cardTitle}>Instagram</Popover.Title>
             {sources.map(source => {
               const url =
                 webUrl(source.url) ??
@@ -75,9 +77,9 @@ export function PlaceSources({place}: {place: Place}) {
               const thumbnail = webUrl(source.data?.thumbnailUrl);
 
               return (
-                <article className="source-entry" key={source.id}>
+                <article className={styles.entry} key={source.id}>
                   {thumbnail && <Thumbnail key={thumbnail} url={thumbnail} />}
-                  <div className="source-text">
+                  <div className={styles.text}>
                     {source.data?.username && <strong>@{source.data.username}</strong>}
                     <p>{source.description || 'Saved from Instagram.'}</p>
                     {url && (

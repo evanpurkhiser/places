@@ -1,0 +1,70 @@
+.trigger {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 3px;
+
+  &[data-popup-open] {
+    color: var(--accent);
+    background: var(--control-hover);
+  }
+
+  @media (width <= 640px) {
+    width: 44px;
+    margin-right: -8px;
+    border-radius: 9px;
+  }
+}
+
+.positioner {
+  z-index: 20;
+}
+
+.popup {
+  display: flex;
+  flex-direction: column;
+  width: min(280px, var(--available-width));
+  max-height: var(--available-height);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  box-shadow: 0 4px 16px var(--shadow);
+}
+
+.row {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  text-align: start;
+  font-size: 13px;
+
+  svg {
+    color: var(--muted);
+  }
+
+  @media (width <= 640px) {
+    min-height: 44px;
+  }
+}
+
+.chevron {
+  margin-inline-start: auto;
+}
+
+.divider {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.back {
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}

@@ -4,6 +4,7 @@ import {ArrowLeft, ArrowUpRight, MapPin} from 'lucide-react';
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {Note} from './Note.tsx';
+import styles from './PlaceDetails.module.css';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
@@ -23,37 +24,37 @@ export function PlaceDetails({place, onClose}: {place: Place; onClose: () => voi
 
   return (
     <>
-      <div className="detail-top">
-        <Button className="text-button" onClick={onClose}>
+      <div className={styles.top}>
+        <Button className={styles.textButton} onClick={onClose}>
           <ArrowLeft size={16} />
           Places
         </Button>
       </div>
-      <div className="detail-heading">
-        <span className="large-category">
+      <div className={styles.heading}>
+        <span className={styles.largeCategory}>
           <PlaceIcon place={place} size={22} />
         </span>
         <h1>
           {place.name} <PlaceSources place={place} />
         </h1>
-        <p className="detail-address">
+        <p className={styles.address}>
           <MapPin size={14} aria-hidden="true" />
           {place.formattedAddress}
         </p>
         <PlaceOpeningStatus status={getOpeningStatus(place)} />
       </div>
-      <div className="detail-content">
+      <div className={styles.content}>
         <div>
           <PlaceTags key={place.id} place={place} />
         </div>
         {place.userNote && <Note>{place.userNote}</Note>}
-        <p className="detail-saved">
+        <p className={styles.saved}>
           Saved{' '}
           <time dateTime={savedAt}>{savedDateFormat.format(new Date(savedAt))}</time>
           {savedBy && ` by ${savedBy}`}
         </p>
         <a
-          className="external-link"
+          className={styles.externalLink}
           href={googleMapsUrl(place)}
           target="_blank"
           rel="noreferrer"

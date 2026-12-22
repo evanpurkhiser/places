@@ -3,6 +3,7 @@ import {useMutation, useQueryClient} from '@tanstack/react-query';
 import {refreshCatalogSnapshot, type Place} from './catalog.ts';
 import {rpc} from './rpc.ts';
 import {TagList} from './TagList.tsx';
+import styles from './Tags.module.css';
 
 export function PlaceTags({place}: {place: Place}) {
   const queryClient = useQueryClient();
@@ -25,7 +26,7 @@ export function PlaceTags({place}: {place: Place}) {
         disabled={addMutation.isPending || removeMutation.isPending}
       />
       {(addMutation.isError || removeMutation.isError) && (
-        <span className="tag-save-error" role="alert">
+        <span className={styles.tagSaveError} role="alert">
           Could not update tags. Try again.
         </span>
       )}

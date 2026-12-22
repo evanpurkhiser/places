@@ -3,6 +3,7 @@ import type {ReactNode} from 'react';
 import {Button} from '@base-ui/react/button';
 import {motion} from 'motion/react';
 
+import styles from './PlacesDrawer.module.css';
 import {
   drawerSnapPoints,
   usePlacesDrawerDrag,
@@ -34,15 +35,15 @@ export function PlacesDrawer({
   }
 
   return (
-    <div className="drawer-slot" ref={slot}>
+    <div className={styles.slot} ref={slot}>
       <motion.div
         {...drawerProps}
-        className="places-drawer"
+        className={styles.drawer}
         ref={drawer}
         data-snap={snapPoint}
       >
         <Button
-          className="drawer-handle"
+          className={styles.handle}
           ref={handle}
           aria-label={snapPoint === 'full' ? 'Collapse places' : 'Expand places'}
           aria-controls="places-content"
@@ -70,7 +71,7 @@ export function PlacesDrawer({
             event.preventDefault();
           }}
         />
-        <div className="panel-content" id="places-content">
+        <div className={styles.panelContent} id="places-content">
           {children}
         </div>
       </motion.div>

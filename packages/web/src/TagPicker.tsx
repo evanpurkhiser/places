@@ -5,6 +5,7 @@ import type {CatalogTag} from '@places/common/contract/catalog';
 import {Plus, Tag as TagIcon} from 'lucide-react';
 
 import {CatalogTagsContext} from './catalog.ts';
+import styles from './Tags.module.css';
 import {useCanHover} from './use-can-hover.ts';
 
 interface Props {
@@ -28,20 +29,21 @@ export function TagPicker({tags, excludedIds, inline, onSelect, disabled}: Props
   const options = (
     <>
       <Combobox.Input
-        className="tag-picker-search"
+        className={styles.search}
+        data-inline={inline || undefined}
         aria-label="Search tags"
         placeholder="Search tags…"
       />
-      <Combobox.Empty className="tag-picker-status">No matching tags.</Combobox.Empty>
-      <Combobox.List className="tag-picker-list">
+      <Combobox.Empty className={styles.status}>No matching tags.</Combobox.Empty>
+      <Combobox.List className={styles.list} data-inline={inline || undefined}>
         {(tag: CatalogTag) => (
-          <Combobox.Item key={tag.id} value={tag} className="tag-picker-item">
-            <span className="tag-picker-icon" aria-hidden="true">
+          <Combobox.Item key={tag.id} value={tag} className={styles.item}>
+            <span className={styles.icon} aria-hidden="true">
               {tag.icon?.emoji ?? <TagIcon size={16} />}
             </span>
-            <span className="tag-picker-label">{tag.name}</span>
+            <span className={styles.label}>{tag.name}</span>
             {tag.description && (
-              <span className="tag-picker-description">{tag.description}</span>
+              <span className={styles.description}>{tag.description}</span>
             )}
           </Combobox.Item>
         )}
@@ -84,7 +86,7 @@ export function TagPicker({tags, excludedIds, inline, onSelect, disabled}: Props
       ) : (
         <>
           <Combobox.Trigger
-            className="place-tag tag-picker-trigger"
+            className={`${styles.tag} ${styles.trigger}`}
             aria-label="Add tag"
             disabled={disabled}
           >
@@ -92,11 +94,11 @@ export function TagPicker({tags, excludedIds, inline, onSelect, disabled}: Props
           </Combobox.Trigger>
           <Combobox.Portal>
             <Combobox.Positioner
-              className="tag-picker-positioner"
+              className={styles.positioner}
               sideOffset={4}
               align="start"
             >
-              <Combobox.Popup className="tag-picker-popup">{options}</Combobox.Popup>
+              <Combobox.Popup className={styles.popup}>{options}</Combobox.Popup>
             </Combobox.Positioner>
           </Combobox.Portal>
         </>

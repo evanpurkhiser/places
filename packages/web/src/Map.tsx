@@ -39,6 +39,7 @@ import {
   pinStylesById,
   registerMapImages,
 } from './map-symbols.ts';
+import styles from './Map.module.css';
 import {placeEmoji} from './place-icon.ts';
 import {hasFitTargets, resultBounds, type Bounds} from './query.ts';
 import {useCanHover} from './use-can-hover.ts';
@@ -206,9 +207,9 @@ function MapActions({
   const {actions, credits} = useControl(
     () => {
       const actions = document.createElement('div');
-      actions.className = 'map-actions';
+      actions.className = styles.actions;
       const credits = document.createElement('div');
-      credits.className = 'map-credits';
+      credits.className = styles.credits;
       const attribution = new maplibregl.AttributionControl({compact: false});
 
       return {
@@ -242,7 +243,7 @@ function MapActions({
         onClick={onLocate}
       >
         <span
-          className="maplibregl-user-location-dot map-location-icon"
+          className={`maplibregl-user-location-dot ${styles.locationIcon}`}
           aria-hidden="true"
         />
       </Button>
@@ -254,7 +255,7 @@ function MapActions({
       >
         <Maximize size={18} />
       </Button>
-      <details className="map-attribution">
+      <details className={styles.attribution}>
         <summary aria-label="Map attribution" title="Map attribution">
           <Info size={18} />
         </summary>
@@ -376,7 +377,7 @@ export function MapView({
   const hoverTags = getHoverTags(hoveredPlace?.tags);
   const colorScheme = useColorScheme();
   const theme = mapThemes[colorScheme];
-  const styles = useMemo(
+  const pinStyles = useMemo(
     () => pinStylesById(mapResult?.annotations ?? []),
     [mapResult?.annotations],
   );
@@ -392,12 +393,12 @@ export function MapView({
         properties: {
           id: place.id,
           name: place.name,
-          ...pinProperties(colorScheme, placeEmoji(place.tags), styles.get(place.id)),
+          ...pinProperties(colorScheme, placeEmoji(place.tags), pinStyles.get(place.id)),
           selected: place.id === selectedId,
         },
       })),
     }),
-    [styles, colorScheme, places, selectedId],
+    [pinStyles, colorScheme, places, selectedId],
   );
   const [error, setError] = useState('');
   const {locationError, userLocation, setFocusOnNextLocation} = useMapLocation(
@@ -492,7 +493,7 @@ export function MapView({
   ]);
 
   return (
-    <div ref={container} className="map-container">
+    <div ref={container} className={styles.container}>
       <Map
         ref={map}
         mapLib={maplibregl}
@@ -611,12 +612,12 @@ export function MapView({
             closeButton={false}
             closeOnClick={false}
             focusAfterOpen={false}
-            className="place-icon-tooltip"
+            className={styles.tooltip}
           >
             <div role="tooltip">
-              <div className="place-tooltip-name">{hoveredPlace.name}</div>
+              <div className={styles.name}>{hoveredPlace.name}</div>
               {hoverTags.length > 0 && (
-                <div className="place-tooltip-icons">
+                <div className={styles.icons}>
                   {hoverTags.map(tag => (
                     <span key={tag.id} role="img" aria-label={tag.name}>
                       {tag.icon?.emoji}
@@ -629,7 +630,7 @@ export function MapView({
         )}
       </Map>
       {(error || locationError) && (
-        <div className="map-error" role="alert">
+        <div className={styles.error} role="alert">
           {error || locationError}
         </div>
       )}
