@@ -1,10 +1,11 @@
+import type {AreaOverlay} from '@places/common/contract/area';
 import type {CatalogTag} from '@places/common/contract/catalog';
-import type {PlaceSort} from '@places/common/contract/place';
+import type {MapResult, PlaceSort} from '@places/common/contract/place';
 import {QueryPreparer} from '@places/common/filter-engine';
 import {placeFilterEngineDefinition} from '@places/common/filter-engine/places';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {SearchError} from '@places/common/search';
-import {LngLat} from 'maplibre-gl';
+import {LngLat, LngLatBounds} from 'maplibre-gl';
 
 const preparer = new QueryPreparer(placeFilterEngineDefinition);
 
@@ -20,6 +21,58 @@ export function parseSearch(search: string) {
 
     throw error;
   }
+}
+
+/**
+ * Returns true when matching pins or a filter overlay give the map an area to fit.
+ */
+export function hasFitTargets(count: number, result?: MapResult) {
+  return count > 0 || Boolean(result?.overlay);
+}
+
+/**
+ * Bounds all matching pins and filter polygons in the world copies nearest
+ * the map center longitude. Returns empty bounds when neither is present.
+ */
+export function resultBounds(
+  places: Array<{coordinates: Point}>,
+  geometry: AreaOverlay['geometry'] | undefined,
+  center: number,
+) {
+  const bounds = new LngLatBounds();
+  const offset = (longitude: number) => 360 * Math.round((center - longitude) / 360);
+
+  for (const {
+    coordinates: {longitude, latitude},
+  } of places) {
+    bounds.extend([longitude + offset(longitude), latitude]);
+  }
+
+  if (!geometry) {
+    return bounds;
+  }
+
+  const polygons =
+    geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+
+  for (const [exterior] of polygons) {
+    if (!exterior?.length) {
+      continue;
+    }
+
+    // Keep each polygon together in the world copy nearest the camera.
+    const polygon = new LngLatBounds();
+
+    for (const point of exterior) {
+      polygon.extend(point);
+    }
+
+    const shift = offset(polygon.getCenter().lng);
+    bounds.extend([polygon.getWest() + shift, polygon.getSouth()]);
+    bounds.extend([polygon.getEast() + shift, polygon.getNorth()]);
+  }
+
+  return bounds;
 }
 
 export interface Bounds {

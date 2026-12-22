@@ -6,6 +6,7 @@ import {
   normalizeBounds,
   parseSearch,
   placesInBounds,
+  resultBounds,
   sortSearchTags,
   withUserLocation,
 } from './query.ts';
@@ -224,5 +225,53 @@ describe('user location ordering', () => {
       sort: 'recently-saved',
       referenceLocation: location,
     });
+  });
+});
+
+describe('result bounds', () => {
+  const ring: Array<[number, number]> = [
+    [0, 0],
+    [2, 0],
+    [2, 3],
+    [0, 0],
+  ];
+
+  it('includes the filter boundary and pins outside it', () => {
+    const bounds = resultBounds(
+      [{coordinates: {longitude: -1, latitude: 1}}],
+      {type: 'Polygon', coordinates: [ring]},
+      0,
+    );
+
+    expect(bounds.toArray()).toEqual([
+      [-1, 0],
+      [2, 3],
+    ]);
+  });
+
+  it('fits every polygon without pins in the nearest world copy', () => {
+    const bounds = resultBounds(
+      [],
+      {
+        type: 'MultiPolygon',
+        coordinates: [
+          [ring],
+          [
+            [
+              [4, 1],
+              [5, 1],
+              [5, 2],
+              [4, 1],
+            ],
+          ],
+        ],
+      },
+      360,
+    );
+
+    expect(bounds.toArray()).toEqual([
+      [360, 0],
+      [365, 3],
+    ]);
   });
 });
