@@ -1,5 +1,5 @@
 import {Button} from '@base-ui/react/button';
-import {ArrowLeft, ArrowUpRight, MapPin} from 'lucide-react';
+import {ArrowLeft, ArrowUpRight} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
@@ -35,19 +35,15 @@ export function PlaceDetails({place, onClose}: {place: Place; onClose: () => voi
         <span className={styles.largeCategory}>
           <PlaceIcon place={place} size={22} />
         </span>
-        <h1>
-          {place.name} <PlaceSources place={place} />
-        </h1>
-        <p className={styles.address}>
-          <MapPin size={14} aria-hidden="true" />
-          {place.formattedAddress}
-        </p>
+        <h1>{place.name}</h1>
+        <PlaceSources place={place} />
         <PlaceOpeningStatus status={getOpeningStatus(place)} />
       </div>
       <div className={styles.content}>
         <div>
           <PlaceTags key={place.id} place={place} />
         </div>
+        <p className={styles.address}>{place.formattedAddress}</p>
         {place.userNote && <Note>{place.userNote}</Note>}
         <div className={styles.saved}>
           <p>
