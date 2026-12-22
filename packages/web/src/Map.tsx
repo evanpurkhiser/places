@@ -74,6 +74,7 @@ interface Props {
   places: Place[];
   resultsStatus: 'pending' | 'error' | 'ready';
   selectedId: string | null;
+  selected: Place | null;
   target: {place: Place; request: number} | null;
   onSelect: (place: Place) => void;
   onBoundsChange: (bounds: Bounds) => void;
@@ -354,6 +355,7 @@ export function MapView({
   mapResult,
   resultsStatus,
   selectedId,
+  selected,
   target,
   getMapInsetLeft,
   onSelect,
@@ -416,19 +418,39 @@ export function MapView({
     onUserLocationChange,
   );
 
+  const focusPlace = useCallback(
+    ({coordinates: {longitude, latitude}}: Place) => {
+      map.current?.flyTo({
+        offset: [getMapInsetLeft() / 2, 0],
+        center: [longitude, latitude],
+        zoom: Math.max(map.current.getZoom(), 15),
+        duration: 850,
+      });
+    },
+    [getMapInsetLeft],
+  );
+
+  const pendingPlaceId = useRef(hasView || bounds || fitResults ? null : selectedId);
+
   useEffect(() => {
-    if (!map.current || !target) {
+    if (pendingPlaceId.current !== selectedId) {
+      pendingPlaceId.current = null;
       return;
     }
 
-    const {longitude, latitude} = target.place.coordinates;
-    map.current.flyTo({
-      offset: [getMapInsetLeft() / 2, 0],
-      center: [longitude, latitude],
-      zoom: Math.max(map.current.getZoom(), 15),
-      duration: 850,
-    });
-  }, [getMapInsetLeft, target]);
+    if (!loaded || !pendingPlaceId.current || !selected) {
+      return;
+    }
+
+    pendingPlaceId.current = null;
+    focusPlace(selected);
+  }, [focusPlace, loaded, selected, selectedId]);
+
+  useEffect(() => {
+    if (target) {
+      focusPlace(target.place);
+    }
+  }, [focusPlace, target]);
 
   const fit = useCallback(() => {
     if (!map.current) {
