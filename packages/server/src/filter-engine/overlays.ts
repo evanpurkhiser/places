@@ -7,6 +7,7 @@ import type {Database} from '../db/index.ts';
 import type {MapPlan} from './styles.ts';
 
 interface Area {
+  color?: string;
   shape: SQL;
   excluded: boolean;
 }
@@ -31,25 +32,37 @@ function combineAreas(operator: 'and' | 'or', left: Area, right: Area): Area {
   return {...left, shape};
 }
 
-function collectArea(node: Expression, plan: MapPlan): Area | undefined {
+function collectArea(
+  node: Expression,
+  plan: MapPlan,
+  parent: boolean | string = true,
+): Area | undefined {
   if (node.type === 'and' || node.type === 'or') {
     const children = node.children
-      .map(child => collectArea(child, plan))
+      .map(child => collectArea(child, plan, parent))
       .filter(area => area !== undefined);
     return children.length
       ? children.reduce((left, right) => combineAreas(node.type, left, right))
       : undefined;
   }
 
-  if (node.type === 'not' || node.type === 'group') {
-    const area = collectArea(node.expression, plan);
+  const overlay = plan.styles.get(node)?.overlay ?? parent;
+
+  if (node.type !== 'filter') {
+    const area = collectArea(node.expression, plan, overlay);
     return area && node.type === 'not' ? {...area, excluded: !area.excluded} : area;
   }
 
   const predicate = plan.getPredicate(node);
-  return predicate.type === 'geographic'
-    ? {shape: predicate.geometry, excluded: false}
-    : undefined;
+  if (predicate.type !== 'geographic' || overlay === false) {
+    return;
+  }
+
+  return {
+    shape: predicate.geometry,
+    excluded: false,
+    color: overlay === true ? undefined : overlay,
+  };
 }
 
 export async function loadOverlay(db: Database, query: Query, plan: MapPlan) {
@@ -65,5 +78,7 @@ export async function loadOverlay(db: Database, query: Query, plan: MapPlan) {
   `);
   const geometry = areaGeometry.nullable().parse(rows[0].geometry);
 
-  return geometry?.coordinates.length ? {geometry, excluded: area.excluded} : null;
+  return geometry?.coordinates.length
+    ? {geometry, excluded: area.excluded, color: area.color}
+    : null;
 }

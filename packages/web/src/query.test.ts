@@ -47,6 +47,18 @@ describe('live search parsing', () => {
     expect(parseSearch(input).error?.diagnostics[0]?.code).toBe('invalid_value');
   });
 
+  it('accepts area attributes on location filters and their enclosing groups', () => {
+    const query =
+      '(tag[cafe] location[radius(@ref,1km)]{overlay:#3979de}){overlay:green}';
+    expect(parseSearch(query).error).toBeNull();
+    expect(parseSearch('tag[cafe]{overlay:red}').error?.diagnostics[0]?.code).toBe(
+      'invalid_value',
+    );
+    expect(
+      parseSearch('location[radius(@ref,1km)]{overlay:no}').error?.diagnostics[0]?.code,
+    ).toBe('invalid_value');
+  });
+
   it('identifies a duplicate attribute inside a group', () => {
     const input = '(name[a]{color:red, color:gold} OR tag[cafe]){color:blue}';
     expect(parseSearch(input).error?.diagnostics[0]).toMatchObject({

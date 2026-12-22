@@ -25,11 +25,16 @@ it('serves serializable documentation for the registered query capabilities', as
   const documentation = await client.query.describe();
 
   expect(documentation).toEqual(placeFilterEngine.describe());
-  expect(documentation.attributes.map(attribute => attribute.name)).toEqual([
-    'color',
-    'icon',
-    'variant',
-    'opacity',
+  expect(documentation.attributes).toMatchObject([
+    {name: 'color', appliesTo: 'pin'},
+    {name: 'icon', appliesTo: 'pin'},
+    {name: 'variant', appliesTo: 'pin'},
+    {name: 'opacity', appliesTo: 'pin'},
+    {
+      name: 'overlay',
+      appliesTo: 'area',
+      namedValues: expect.arrayContaining(['true', 'false', 'teal']),
+    },
   ]);
 
   for (const {examples} of documentation.attributes) {

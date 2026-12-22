@@ -1,4 +1,10 @@
-import type {Argument, Attribute, Operator, StringValue} from '../search/types.ts';
+import type {
+  Argument,
+  Attribute,
+  Expression,
+  Operator,
+  StringValue,
+} from '../search/types.ts';
 
 /**
  * Reports an expected semantic failure while decoding, resolving, or compiling a
@@ -262,6 +268,7 @@ export interface AttributeDefinition<T> {
   examples?: readonly QueryExample[];
   description: string;
   decode(attribute: Attribute): T;
+  supports?(expression: Expression): boolean;
 }
 
 type FilterDefinitions = Readonly<Record<string, FilterDefinition>>;

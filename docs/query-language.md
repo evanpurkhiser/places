@@ -148,3 +148,24 @@ that don’t match `open[9am]`.
 
 Use six-digit hex colors such as `#ff9900` or red, orange, gold, yellow, green,
 teal, blue, purple, pink, black, white or gray.
+
+### Search areas
+
+The map draws a dashed teal boundary around location filters.
+`OR` joins areas, `AND` keeps their intersection,
+and `!` marks excluded areas with shorter red dashes.
+Diagonal lines mark standalone exclusions and those outside the search area.
+Exclusions that cut into the search area leave a clear cutout.
+
+```text
+location[radius(@ref, 1mi)] !location[radius(@ref, 500m)]
+location[radius(point(121.54,25.041), 1km)]{overlay:blue} OR location[radius(point(121.551,25.041), 1km)]{overlay:orange}
+(location[radius(@ref, 1mi)] tag[type.cafe]){overlay:purple, color:gold}
+```
+
+Set `overlay` on a location filter or an enclosing group.
+A named color or six-digit hex value sets the boundary, fill and hatching.
+Use `{overlay:true}` to restore the default color inside a group.
+Overlapping fills blend inside the combined boundary.
+Only visible location filters contribute to the drawing.
+Use `{overlay:false}` to hide a shape while still filtering places.

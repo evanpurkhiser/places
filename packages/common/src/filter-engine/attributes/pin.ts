@@ -1,13 +1,14 @@
 import {z} from 'zod';
 
-import {mapColors, pinStyle, pinVariants} from '../../contract/pin.ts';
+import {mapColor, mapColors} from '../../contract/map-color.ts';
+import {pinStyle, pinVariants} from '../../contract/pin.ts';
 import {unsignedDecimal} from '../values/helpers/decimal.ts';
 
 import {defineAttribute} from './attribute.ts';
 
 const color = defineAttribute({
   appliesTo: 'pin',
-  schema: pinStyle.shape.color.unwrap(),
+  schema: mapColor,
   namedValues: mapColors.options,
   description: 'Set the pin ring and tinted background using a named color or #RRGGBB.',
   examples: [

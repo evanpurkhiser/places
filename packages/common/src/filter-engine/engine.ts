@@ -382,7 +382,10 @@ export class QueryPreparer<Definition extends FilterEngineDefinition> {
     };
   }
 
-  #prepareAttributes(attributes: Attribute[]): Attributes<Definition> {
+  #prepareAttributes(
+    attributes: Attribute[],
+    expression: Expression,
+  ): Attributes<Definition> {
     const decoded: Attributes<Definition> = {};
 
     for (const attribute of attributes) {
@@ -392,11 +395,17 @@ export class QueryPreparer<Definition extends FilterEngineDefinition> {
         fail('invalid_value', `Unknown attribute: ${name}`, attribute);
       }
 
+      const definition = this.#attributes[name];
+
+      if (definition.supports?.(expression) === false) {
+        fail('invalid_value', `Attribute ${name} is unsupported here`, attribute);
+      }
+
       if (Object.hasOwn(decoded, name)) {
         fail('invalid_value', `Duplicate attribute: ${name}`, attribute);
       }
 
-      const value = withSource(attribute, () => this.#attributes[name].decode(attribute));
+      const value = withSource(attribute, () => definition.decode(attribute));
       Object.assign(decoded, {[name]: value});
     }
 
@@ -418,7 +427,10 @@ export class QueryPreparer<Definition extends FilterEngineDefinition> {
     }
 
     if (expression.attributes) {
-      attributes.set(expression, this.#prepareAttributes(expression.attributes));
+      attributes.set(
+        expression,
+        this.#prepareAttributes(expression.attributes, expression),
+      );
     }
 
     if (expression.type === 'not' || expression.type === 'group') {

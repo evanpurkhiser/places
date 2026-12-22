@@ -1,11 +1,26 @@
-import type {PinAnnotation, PinStyle} from '@places/common/contract/pin';
+import {pinStyle, type PinAnnotation, type PinStyle} from '@places/common/contract/pin';
 import type {Expression, Query} from '@places/common/search';
 import {sql, type SQL} from 'drizzle-orm';
 
 import type {PlacePredicate} from './predicate.ts';
 
+function selectStyle<T extends object, K extends keyof T>(
+  attributes: T,
+  shape: Record<K, unknown>,
+) {
+  const selected: Partial<Pick<T, K>> = {};
+
+  for (const key in shape) {
+    if (Object.hasOwn(attributes, key)) {
+      selected[key] = attributes[key];
+    }
+  }
+
+  return selected;
+}
+
 export interface MapPlan {
-  styles: ReadonlyMap<Expression, PinStyle>;
+  styles: ReadonlyMap<Expression, PinStyle & {overlay?: boolean | string}>;
   getPredicate(expression: Expression): PlacePredicate;
 }
 
@@ -35,8 +50,12 @@ export function compilePins(node: Query, plan: MapPlan): SQL<PinStyle> | undefin
     return;
   }
 
-  const defaults = plan.styles.get(node);
-  const parts: SQL[] = defaults ? [sql`${JSON.stringify(defaults)}::jsonb`] : [];
+  const attributes = plan.styles.get(node);
+  const defaults = attributes && selectStyle(attributes, pinStyle.shape);
+  const parts: SQL[] =
+    defaults && Object.keys(defaults).length
+      ? [sql`${JSON.stringify(defaults)}::jsonb`]
+      : [];
 
   if (node.type === 'group') {
     const child = compilePins(node.expression, plan);
