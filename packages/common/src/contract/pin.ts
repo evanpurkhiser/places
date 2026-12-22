@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {placeId} from './identifiers.ts';
 import {mapColor} from './map-color.ts';
 
-export const pinVariants = z.enum(['normal', 'large']);
+export const pinVariants = z.enum(['normal', 'large', 'focused']);
 
 export const pinStyle = z.object({
   color: mapColor.optional(),
