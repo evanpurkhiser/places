@@ -148,6 +148,18 @@
   padding-block: 5px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
 .resultsActions {
   display: flex;
   align-self: stretch;
