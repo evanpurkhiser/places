@@ -9,6 +9,7 @@ import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-q
 import {ChevronDown, MapPin, Maximize, RotateCcw, Search} from 'lucide-react';
 import {useQueryState} from 'nuqs';
 
+import styles from './App.module.css';
 import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
 import {MapView} from './Map.tsx';
 import {PlaceDetails} from './PlaceDetails.tsx';
@@ -276,10 +277,10 @@ function PlacesApp({
   }, []);
 
   return (
-    <main className="workspace">
+    <main className={styles.workspace}>
       <aside
         ref={panel}
-        className="places-panel"
+        className={styles.placesPanel}
         data-sidebar-collapsed={collapsed || undefined}
         aria-label="Places"
       >
@@ -318,7 +319,7 @@ function PlacesApp({
                 onSortChange={updateSort}
               />
               {catalog.error && (
-                <div className="query-error" role="alert">
+                <div className={styles.queryError} role="alert">
                   <p>{catalog.error.message}</p>
                   <Button onClick={() => void catalog.retry()}>Try again</Button>
                 </div>
@@ -338,7 +339,7 @@ function PlacesApp({
           )}
         </PlacesDrawer>
       </aside>
-      <section className="map-pane" aria-label="Map of saved places">
+      <section className={styles.mapPane} aria-label="Map of saved places">
         <MapView
           getMapInsetLeft={getMapInsetLeft}
           places={matches}
@@ -368,8 +369,8 @@ function PlaceSearch({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="panel-search">
-      <div className="search-wrap">
+    <div className={styles.panelSearch}>
+      <div className={styles.searchWrap}>
         <Search size={18} />
         <textarea
           id="search"
@@ -390,7 +391,7 @@ function PlaceSearch({
         {filterMenu}
       </div>
       {error && (
-        <div id="search-error" className="query-error" role="status">
+        <div id="search-error" className={styles.queryError} role="status">
           <p>{error}</p>
         </div>
       )}
@@ -422,8 +423,8 @@ function SearchResultsHeading({
   onSortChange: (sort: PlaceSort) => void;
 }) {
   return (
-    <div className="results-heading" role="status">
-      <span className="result-count">
+    <div className={styles.resultsHeading} role="status">
+      <span className={styles.resultCount}>
         {invalidSearch ? (
           'Search is incomplete or invalid'
         ) : pending ? (
@@ -437,9 +438,9 @@ function SearchResultsHeading({
           'Waiting for map…'
         )}
       </span>
-      <span className="results-actions">
+      <span className={styles.resultsActions}>
         <Button
-          className="icon-button"
+          className={styles.iconButton}
           title="Zoom to filter"
           aria-label="Zoom to filter"
           disabled={!canZoom}
@@ -449,7 +450,7 @@ function SearchResultsHeading({
         </Button>
         {hasSearch && (
           <Button
-            className="icon-button"
+            className={styles.iconButton}
             title="Reset search"
             aria-label="Reset search"
             onClick={onReset}
@@ -457,7 +458,7 @@ function SearchResultsHeading({
             <RotateCcw size={14} />
           </Button>
         )}
-        <span className="sort-control">
+        <span className={styles.sortControl}>
           <select
             aria-label="Sort places"
             value={sort}
@@ -504,7 +505,7 @@ function SearchResultList({
   return (
     <>
       {result.isError && !invalidSearch && (
-        <div className="query-error" role="alert">
+        <div className={styles.queryError} role="alert">
           <p>Could not load places.</p>
           <p>{result.error.message}</p>
           <Button onClick={() => void result.refetch()}>Try again</Button>
@@ -518,7 +519,7 @@ function SearchResultList({
         onLocate={onLocate}
       >
         {result.isSuccess && !invalidSearch && !pending && !places.length && (
-          <div className="empty">
+          <div className={styles.empty}>
             <Search size={26} />
             <h2>No places here yet</h2>
             <p>

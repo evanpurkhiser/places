@@ -4,6 +4,7 @@ import {Tooltip} from '@base-ui/react/tooltip';
 import type {Place} from './catalog.ts';
 import {Note} from './Note.tsx';
 import {useSearch} from './SearchContext.tsx';
+import styles from './Tags.module.css';
 
 export function TagChip({
   tag,
@@ -19,7 +20,7 @@ export function TagChip({
   const note = tag.note?.trim();
   const button = (
     <Button
-      className="place-tag"
+      className={styles.tag}
       title={note ? undefined : (tag.description ?? undefined)}
       aria-label={`Filter by ${tag.name}`}
       disabled={removing}
@@ -31,13 +32,13 @@ export function TagChip({
   );
 
   return (
-    <span className="place-tag-wrap">
+    <span className={styles.tagWrap}>
       {note ? (
         <Tooltip.Root>
           <Tooltip.Trigger render={button} />
           <Tooltip.Portal>
-            <Tooltip.Positioner className="tag-note-positioner" sideOffset={5}>
-              <Tooltip.Popup className="tag-note">
+            <Tooltip.Positioner className={styles.tagNotePositioner} sideOffset={5}>
+              <Tooltip.Popup className={styles.tagNote}>
                 <Note>{note}</Note>
               </Tooltip.Popup>
             </Tooltip.Positioner>
@@ -48,7 +49,7 @@ export function TagChip({
       )}
       {onRemove && (
         <Button
-          className="tag-remove"
+          className={styles.tagRemove}
           aria-label={`Remove ${tag.name}`}
           title={`Remove ${tag.name}`}
           disabled={removing}

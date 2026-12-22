@@ -7,6 +7,7 @@ import {ChevronLeft, ChevronRight, Clock, ListFilter, Tag, X} from 'lucide-react
 import {CatalogTagsContext, type Place} from './catalog.ts';
 import {appendFilter, appendTagFilter, countPlaceTags, sortSearchTags} from './query.ts';
 import {useSearch} from './SearchContext.tsx';
+import styles from './SearchFilterMenu.module.css';
 import {TagPicker} from './TagPicker.tsx';
 
 const openingTimes = [
@@ -53,18 +54,14 @@ export function SearchFilterMenu({
         setOpen(value);
       }}
     >
-      <Popover.Trigger className="search-filter-trigger" aria-label="Search filters">
+      <Popover.Trigger className={styles.trigger} aria-label="Search filters">
         <ListFilter size={18} />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner
-          className="search-filter-positioner"
-          align="end"
-          sideOffset={6}
-        >
+        <Popover.Positioner className={styles.positioner} align="end" sideOffset={6}>
           <Popover.Popup
             ref={popup}
-            className="search-filter-popup"
+            className={styles.popup}
             aria-label={
               page === 'filters' ? 'Search filters' : page === 'tag' ? 'Tag' : 'Open'
             }
@@ -72,27 +69,27 @@ export function SearchFilterMenu({
             {page === 'filters' ? (
               <>
                 <Popover.Close
-                  className="search-filter-row"
+                  className={styles.row}
                   disabled={!search}
                   onClick={onClear}
                 >
                   <X size={16} /> Clear filters
                 </Popover.Close>
-                <hr className="search-filter-divider" />
-                <Button className="search-filter-row" onClick={() => setPage('tag')}>
+                <hr className={styles.divider} />
+                <Button className={styles.row} onClick={() => setPage('tag')}>
                   <Tag size={16} /> Tag{' '}
-                  <ChevronRight size={16} className="search-filter-chevron" />
+                  <ChevronRight size={16} className={styles.chevron} />
                 </Button>
-                <Button className="search-filter-row" onClick={() => setPage('open')}>
+                <Button className={styles.row} onClick={() => setPage('open')}>
                   <Clock size={16} /> Open{' '}
-                  <ChevronRight size={16} className="search-filter-chevron" />
+                  <ChevronRight size={16} className={styles.chevron} />
                 </Button>
               </>
             ) : (
               <>
                 <Button
                   ref={focusBack}
-                  className="search-filter-row search-filter-back"
+                  className={`${styles.row} ${styles.back}`}
                   aria-label="Back to search filters"
                   onClick={() => {
                     popup.current?.focus();
@@ -115,7 +112,7 @@ export function SearchFilterMenu({
                   openingTimes.map(({label, filter}) => (
                     <Popover.Close
                       key={filter}
-                      className="search-filter-row"
+                      className={styles.row}
                       onClick={() => setSearch(current => appendFilter(current, filter))}
                     >
                       {label}

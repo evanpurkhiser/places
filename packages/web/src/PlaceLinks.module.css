@@ -1,0 +1,23 @@
+.group {
+  display: flex;
+  gap: 2px;
+}
+
+.action {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 3px;
+  border-radius: 3px;
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+@media (hover: hover) {
+  a.action:hover {
+    background: var(--control-hover);
+  }
+}

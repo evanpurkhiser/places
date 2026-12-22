@@ -3,6 +3,7 @@ import type {CatalogTag} from '@places/common/contract/catalog';
 import type {Place} from './catalog.ts';
 import {TagChip} from './TagChip.tsx';
 import {TagPicker} from './TagPicker.tsx';
+import styles from './Tags.module.css';
 
 interface Props {
   tags: Place['tags'];
@@ -13,7 +14,7 @@ interface Props {
 
 export function TagList({tags, onAdd, onRemove, disabled}: Props) {
   return (
-    <span className="place-tags">
+    <span className={styles.tags}>
       {tags
         .toSorted((a, b) => a.name.localeCompare(b.name))
         .map(tag => (

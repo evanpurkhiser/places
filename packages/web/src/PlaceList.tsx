@@ -7,6 +7,8 @@ import {MapPin} from 'lucide-react';
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
+import links from './PlaceLinks.module.css';
+import styles from './PlaceList.module.css';
 import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
@@ -40,7 +42,7 @@ export function PlaceList({
 
   return (
     <div
-      className="place-list"
+      className={styles.list}
       ref={scrollElement}
       aria-busy={pending}
       onScroll={cancelHold}
@@ -48,14 +50,15 @@ export function PlaceList({
       <div
         role="list"
         aria-label="Saved places"
-        style={{height: virtualizer.getTotalSize(), position: 'relative', width: '100%'}}
+        className={styles.items}
+        style={{height: virtualizer.getTotalSize()}}
       >
         {virtualizer.getVirtualItems().map(item => {
           const place = places[item.index]!;
 
           return (
             <div
-              className="place-row"
+              className={styles.row}
               key={item.key}
               data-index={item.index}
               ref={virtualizer.measureElement}
@@ -63,26 +66,23 @@ export function PlaceList({
               aria-posinset={item.index + 1}
               aria-setsize={places.length}
               style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
                 transform: `translateY(${item.start}px)`,
               }}
             >
-              <span className="place-category">
+              <span className={styles.category}>
                 <PlaceIcon place={place} size={18} />
               </span>
-              <span className="place-text">
-                <Button className="place-open" {...getRowButtonProps(place)}>
+              <span className={styles.text}>
+                <Button className={styles.open} {...getRowButtonProps(place)}>
                   <strong>{place.name}</strong>
                 </Button>
                 <PlaceOpeningStatus status={getOpeningStatus(place)} />
                 <PlaceTags place={place} />
               </span>
-              <div className="place-links">
+              <div className={links.group}>
                 <PlaceSources place={place} />
                 <a
-                  className="place-google-maps"
+                  className={links.action}
                   href={googleMapsUrl(place)}
                   target="_blank"
                   rel="noreferrer"

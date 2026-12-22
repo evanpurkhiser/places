@@ -1,0 +1,18 @@
+.status {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+
+  &[data-status='open'] .label {
+    color: var(--hours-open);
+  }
+
+  &[data-status='closed'] .label {
+    color: var(--danger-text);
+  }
+}
+
+.label {
+  font-weight: 600;
+  color: var(--hours-soon);
+}

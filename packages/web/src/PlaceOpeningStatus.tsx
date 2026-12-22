@@ -1,4 +1,5 @@
 import type {formatOpeningStatus} from './opening-status.ts';
+import styles from './PlaceOpeningStatus.module.css';
 
 export function PlaceOpeningStatus({
   status,
@@ -10,8 +11,8 @@ export function PlaceOpeningStatus({
   }
 
   return (
-    <span className="place-status" data-status={status.kind}>
-      <span className="place-status-label">{status.label}</span>
+    <span className={styles.status} data-status={status.kind}>
+      <span className={styles.label}>{status.label}</span>
       {status.detail && ` · ${status.detail}`}
     </span>
   );
