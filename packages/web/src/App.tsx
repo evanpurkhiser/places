@@ -6,7 +6,7 @@ import type {PlaceSort, MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
-import {Compass, Maximize, PanelLeft, Search} from 'lucide-react';
+import {Compass, Maximize, PanelLeft, RotateCcw, Search} from 'lucide-react';
 import {useQueryState} from 'nuqs';
 
 import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
@@ -444,25 +444,32 @@ function SearchResultsHeading({
         </Button>
       </span>
       <span className="results-actions">
-        {hasSearch && <Button onClick={onReset}>Reset</Button>}
-        <label className="sort-control">
-          Sort
-          <select
-            aria-label="Sort places"
-            value={sort}
-            onChange={event => onSortChange(event.target.value as PlaceSort)}
+        {hasSearch && (
+          <Button
+            className="icon-button"
+            title="Reset search"
+            aria-label="Reset search"
+            onClick={onReset}
           >
-            <option value="name">Name</option>
-            <option value="recently-saved">Recently saved</option>
-            <option value="recently-recommended">Recently recommended</option>
-            {referenceLocation && (
-              <>
-                <option value="distance">Nearest</option>
-                <option value="distance-desc">Farthest</option>
-              </>
-            )}
-          </select>
-        </label>
+            <RotateCcw size={14} />
+          </Button>
+        )}
+        <select
+          className="sort-control"
+          aria-label="Sort places"
+          value={sort}
+          onChange={event => onSortChange(event.target.value as PlaceSort)}
+        >
+          <option value="name">Name</option>
+          <option value="recently-saved">Recently saved</option>
+          <option value="recently-recommended">Recently recommended</option>
+          {referenceLocation && (
+            <>
+              <option value="distance">Nearest</option>
+              <option value="distance-desc">Farthest</option>
+            </>
+          )}
+        </select>
       </span>
     </div>
   );
