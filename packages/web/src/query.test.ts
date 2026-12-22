@@ -1,7 +1,9 @@
-import {describe, expect, it} from 'vitest';
+import {assert, describe, expect, it} from 'vitest';
 
 import {
   appendTagFilter,
+  catalogOrder,
+  orderVisiblePlaces,
   countPlaceTags,
   normalizeBounds,
   parseSearch,
@@ -185,6 +187,31 @@ describe('search tag ordering', () => {
     const ranked = sortSearchTags(tags, countPlaceTags(visible), countPlaceTags(places));
 
     expect(ranked.map(tag => tag.name)).toEqual(expected);
+  });
+});
+
+describe('catalog ordering', () => {
+  const referenceLocation = {longitude: 179, latitude: 0};
+  const places = [
+    {id: 'b', name: 'Cafe', coordinates: {longitude: -179, latitude: 0}},
+    {id: 'c', name: 'Bar', coordinates: {longitude: 170, latitude: 0}},
+    {id: 'a', name: 'Cafe', coordinates: {longitude: -179, latitude: 0}},
+  ];
+
+  it.each([
+    ['name', ['c', 'a', 'b']],
+    ['distance', ['a', 'b', 'c']],
+    ['distance-desc', ['c', 'a', 'b']],
+  ] as const)('orders unfiltered places by %s with stable ties', (sort, expected) => {
+    const order = catalogOrder('  ', {sort, referenceLocation});
+    assert(order);
+    expect(orderVisiblePlaces(places, order).map(place => place.id)).toEqual(expected);
+  });
+
+  it('leaves filters and recency ordering to the server', () => {
+    expect(catalogOrder('name[coffee]', {sort: 'name'})).toBeNull();
+    expect(catalogOrder('', {sort: 'recently-saved'})).toBeNull();
+    expect(catalogOrder('', {sort: 'recently-recommended'})).toBeNull();
   });
 });
 

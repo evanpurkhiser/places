@@ -87,6 +87,46 @@ export interface PlacesOrdering {
   referenceLocation?: Point;
 }
 
+export function catalogOrder(query: string, {sort, referenceLocation}: PlacesOrdering) {
+  if (query.trim()) {
+    return null;
+  }
+
+  if (sort === 'name') {
+    return {sort} as const;
+  }
+
+  if ((sort === 'distance' || sort === 'distance-desc') && referenceLocation) {
+    return {sort, referenceLocation} as const;
+  }
+
+  return null;
+}
+
+export function orderVisiblePlaces<
+  T extends {id: string; name: string; coordinates: Point},
+>(places: T[], order: NonNullable<ReturnType<typeof catalogOrder>>) {
+  const byName = (a: T, b: T) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+
+  if (order.sort === 'name') {
+    return places.toSorted(byName);
+  }
+
+  const {longitude, latitude} = order.referenceLocation;
+  const origin = new LngLat(longitude, latitude);
+  const direction = order.sort === 'distance' ? 1 : -1;
+
+  return places
+    .map(place => ({
+      place,
+      distance: origin.distanceTo(
+        new LngLat(place.coordinates.longitude, place.coordinates.latitude),
+      ),
+    }))
+    .sort((a, b) => direction * (a.distance - b.distance) || byName(a.place, b.place))
+    .map(({place}) => place);
+}
+
 export function withUserLocation(
   current: PlacesOrdering,
   location: Point,

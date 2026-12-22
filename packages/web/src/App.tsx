@@ -15,6 +15,8 @@ import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
 import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
 import {
+  catalogOrder,
+  orderVisiblePlaces,
   parseSearch,
   hasFitTargets,
   placesInBounds,
@@ -68,6 +70,27 @@ function getResultsStatus(
   return pending ? 'pending' : 'ready';
 }
 
+function usePlaceSearch(query: string, ordering: PlacesOrdering, enabled: boolean) {
+  const {sort, referenceLocation} = ordering;
+  const localOrder = useMemo(() => catalogOrder(query, ordering), [query, ordering]);
+
+  const searchOptions = rpc.places.searchMap.queryOptions({
+    input: {
+      query: query.trim(),
+      sort,
+      referenceLocation: referenceLocation
+        ? `point(${referenceLocation.longitude.toFixed(8)}, ${referenceLocation.latitude.toFixed(8)})`
+        : undefined,
+    },
+    enabled: !localOrder && enabled,
+    placeholderData: localOrder ? undefined : keepPreviousData,
+    retry: (count, error) =>
+      !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
+  });
+
+  return {localOrder, result: useQuery(searchOptions)};
+}
+
 function PlacesApp({
   catalog,
   selectedId,
@@ -93,35 +116,29 @@ function PlacesApp({
     selectedId ? 'middle' : 'peek',
   );
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
-  const {sort, referenceLocation} = ordering;
-  const searchOptions = rpc.places.searchMap.queryOptions({
-    input: {
-      query: debouncedSearch.trim(),
-      sort,
-      referenceLocation: referenceLocation
-        ? `point(${referenceLocation.longitude.toFixed(8)}, ${referenceLocation.latitude.toFixed(8)})`
-        : undefined,
-    },
-    enabled: !parsedSearch.error && search === debouncedSearch,
-    placeholderData: keepPreviousData,
-    retry: (count, error) =>
-      !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
-  });
-
-  const result = useQuery(searchOptions);
+  const {localOrder, result} = usePlaceSearch(
+    debouncedSearch,
+    ordering,
+    !parsedSearch.error && search === debouncedSearch,
+  );
+  const local = localOrder !== null;
   const matches = useMemo(() => {
-    if (result.data) {
-      return result.data.ids.flatMap(id => catalog.places.get(id) ?? []);
+    if (local) {
+      return [...catalog.places.values()];
     }
 
-    return debouncedSearch.trim() || sort !== 'name'
-      ? emptyPlaces
-      : [...catalog.places.values()].toSorted((a, b) => a.name.localeCompare(b.name));
-  }, [catalog.places, debouncedSearch, result.data, sort]);
-  const visiblePlaces = useMemo(
-    () => (bounds ? placesInBounds(matches, bounds) : emptyPlaces),
-    [bounds, matches],
-  );
+    return result.data?.ids.flatMap(id => catalog.places.get(id) ?? []) ?? emptyPlaces;
+  }, [catalog.places, local, result.data]);
+
+  const visiblePlaces = useMemo(() => {
+    if (!bounds) {
+      return emptyPlaces;
+    }
+
+    const visible = placesInBounds(matches, bounds);
+    return localOrder ? orderVisiblePlaces(visible, localOrder) : visible;
+  }, [bounds, matches, localOrder]);
+
   const select = useCallback(
     (place: Place) => {
       setSelectedId(place.id);
@@ -316,11 +333,11 @@ function PlacesApp({
                   </div>
                 )}
                 <SearchResultList
-                  listKey={`${debouncedSearch}:${sort}`}
+                  listKey={`${debouncedSearch}:${ordering.sort}`}
                   places={visiblePlaces}
                   hasSearch={Boolean(search)}
                   invalidSearch={Boolean(parsedSearch.error)}
-                  pending={pending}
+                  status={resultsStatus}
                   result={result}
                   onReset={resetFilters}
                   onSelect={select}
@@ -473,7 +490,7 @@ function SearchResultList({
   places,
   hasSearch,
   invalidSearch,
-  pending,
+  status,
   result,
   onReset,
   onSelect,
@@ -483,7 +500,7 @@ function SearchResultList({
   places: Place[];
   hasSearch: boolean;
   invalidSearch: boolean;
-  pending: boolean;
+  status: ReturnType<typeof getResultsStatus>;
   result: UseQueryResult<MapResult>;
   onReset: () => void;
   onSelect: (place: Place) => void;
@@ -501,11 +518,11 @@ function SearchResultList({
       <PlaceList
         key={listKey}
         places={places}
-        pending={pending}
+        pending={status === 'pending'}
         onSelect={onSelect}
         onLocate={onLocate}
       >
-        {result.isSuccess && !invalidSearch && !pending && !places.length && (
+        {status === 'ready' && !places.length && (
           <div className="empty">
             <Search size={26} />
             <h2>No places here yet</h2>
