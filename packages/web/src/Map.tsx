@@ -557,7 +557,8 @@ export function MapView({
           </Marker>
         )}
         <AreaLayers mapResult={mapResult} />
-        <Source id="places" type="geojson" data={data}>
+        {/* MapLibre waits for every glyph in a source tile before drawing its symbols. */}
+        <Source id="place-names" type="geojson" data={data}>
           <Layer
             id="place-labels"
             type="symbol"
@@ -569,6 +570,8 @@ export function MapView({
               'text-halo-width': 1.5,
             }}
           />
+        </Source>
+        <Source id="places" type="geojson" data={data}>
           <Layer
             id="place-selection"
             type="circle"
