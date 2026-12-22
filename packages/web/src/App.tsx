@@ -68,6 +68,57 @@ function getResultsStatus(
   return pending ? 'pending' : 'ready';
 }
 
+function usePlaceSearch(
+  query: string,
+  ordering: PlacesOrdering,
+  enabled: boolean,
+  places: ReturnType<typeof useCatalog>['places'],
+  bounds: Bounds | null,
+) {
+  const {sort, referenceLocation} = ordering;
+
+  const searchOptions = rpc.places.searchMap.queryOptions({
+    input: {
+      query,
+      sort,
+      referenceLocation: referenceLocation
+        ? `point(${referenceLocation.longitude.toFixed(8)}, ${referenceLocation.latitude.toFixed(8)})`
+        : undefined,
+    },
+    enabled,
+    placeholderData: keepPreviousData,
+    retry: (count, error) =>
+      !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
+  });
+
+  const result = useQuery(searchOptions);
+  const orderedPlaces = useMemo(
+    () => result.data?.ids.flatMap(id => places.get(id) ?? []) ?? emptyPlaces,
+    [places, result.data],
+  );
+  const catalogPlaces = useMemo(() => [...places.values()], [places]);
+  const matches = query ? orderedPlaces : catalogPlaces;
+  const mapResult = query ? result.data : undefined;
+  const listPlaces = useMemo(
+    () => (bounds ? placesInBounds(orderedPlaces, bounds) : emptyPlaces),
+    [bounds, orderedPlaces],
+  );
+  const visiblePlaces = useMemo(
+    () => (query || !bounds ? listPlaces : placesInBounds(catalogPlaces, bounds)),
+    [bounds, catalogPlaces, listPlaces, query],
+  );
+
+  return {
+    result,
+    matches,
+    mapResult,
+    listPlaces,
+    visiblePlaces,
+    mapFetching: Boolean(query) && result.isFetching,
+    mapError: query ? result.error : null,
+  };
+}
+
 function PlacesApp({
   catalog,
   selectedId,
@@ -93,35 +144,14 @@ function PlacesApp({
     selectedId ? 'middle' : 'peek',
   );
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
-  const {sort, referenceLocation} = ordering;
-  const searchOptions = rpc.places.searchMap.queryOptions({
-    input: {
-      query: debouncedSearch.trim(),
-      sort,
-      referenceLocation: referenceLocation
-        ? `point(${referenceLocation.longitude.toFixed(8)}, ${referenceLocation.latitude.toFixed(8)})`
-        : undefined,
-    },
-    enabled: !parsedSearch.error && search === debouncedSearch,
-    placeholderData: keepPreviousData,
-    retry: (count, error) =>
-      !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
-  });
-
-  const result = useQuery(searchOptions);
-  const matches = useMemo(() => {
-    if (result.data) {
-      return result.data.ids.flatMap(id => catalog.places.get(id) ?? []);
-    }
-
-    return debouncedSearch.trim() || sort !== 'name'
-      ? emptyPlaces
-      : [...catalog.places.values()].toSorted((a, b) => a.name.localeCompare(b.name));
-  }, [catalog.places, debouncedSearch, result.data, sort]);
-  const visiblePlaces = useMemo(
-    () => (bounds ? placesInBounds(matches, bounds) : emptyPlaces),
-    [bounds, matches],
-  );
+  const {result, matches, mapResult, listPlaces, visiblePlaces, mapFetching, mapError} =
+    usePlaceSearch(
+      debouncedSearch.trim(),
+      ordering,
+      !parsedSearch.error && search === debouncedSearch,
+      catalog.places,
+      bounds,
+    );
   const select = useCallback(
     (place: Place) => {
       setSelectedId(place.id);
@@ -132,13 +162,11 @@ function PlacesApp({
   );
   const pending =
     !parsedSearch.error &&
-    ((!catalog.isReady && !catalog.error) ||
-      result.isFetching ||
-      search !== debouncedSearch);
+    ((!catalog.isReady && !catalog.error) || mapFetching || search !== debouncedSearch);
 
   const resultsStatus = getResultsStatus(pending, [
     parsedSearch.error,
-    result.error,
+    mapError,
     catalog.error,
   ]);
 
@@ -297,8 +325,7 @@ function PlacesApp({
                 <SearchResultsHeading
                   count={visiblePlaces.length}
                   canZoom={
-                    resultsStatus === 'ready' &&
-                    hasFitTargets(matches.length, result.data)
+                    resultsStatus === 'ready' && hasFitTargets(matches.length, mapResult)
                   }
                   onZoom={zoomToFilter}
                   hasBounds={Boolean(bounds)}
@@ -316,11 +343,11 @@ function PlacesApp({
                   </div>
                 )}
                 <SearchResultList
-                  listKey={`${debouncedSearch}:${sort}`}
-                  places={visiblePlaces}
+                  listKey={`${debouncedSearch}:${ordering.sort}`}
+                  places={listPlaces}
                   hasSearch={Boolean(search)}
                   invalidSearch={Boolean(parsedSearch.error)}
-                  pending={pending}
+                  pending={pending || result.isFetching}
                   result={result}
                   onReset={resetFilters}
                   onSelect={select}
@@ -338,7 +365,7 @@ function PlacesApp({
           <MapView
             places={matches}
             resultsStatus={resultsStatus}
-            mapResult={result.data}
+            mapResult={mapResult}
             selectedId={selectedId}
             selected={selected}
             target={mapTarget}
