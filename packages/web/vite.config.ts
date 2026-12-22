@@ -1,8 +1,7 @@
 import {defineConfig, loadEnv} from 'vite';
+import {compression, defineAlgorithm} from 'vite-plugin-compression2';
 
-import {readFileSync, writeFileSync} from 'node:fs';
-import path from 'node:path';
-import {brotliCompressSync, constants} from 'node:zlib';
+import {constants} from 'node:zlib';
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), 'PLACES_');
@@ -17,28 +16,14 @@ export default defineConfig(({mode}) => {
 
   return {
     plugins: [
-      {
-        name: 'precompress-assets',
-        apply: 'build',
-        // Vite rewrites preload dependencies during generateBundle.
-        writeBundle({dir}, bundle) {
-          if (!dir) {
-            return;
-          }
-
-          for (const name of Object.keys(bundle)) {
-            if (!/\.(js|css|wasm)$/.test(name)) {
-              continue;
-            }
-
-            const file = path.join(dir, name);
-            const compressed = brotliCompressSync(readFileSync(file), {
-              params: {[constants.BROTLI_PARAM_QUALITY]: 9},
-            });
-            writeFileSync(`${file}.br`, compressed);
-          }
-        },
-      },
+      compression({
+        include: /\.(js|css|wasm)$/,
+        algorithms: [
+          defineAlgorithm('brotliCompress', {
+            params: {[constants.BROTLI_PARAM_QUALITY]: 9},
+          }),
+        ],
+      }),
     ],
     build: {
       rollupOptions: {
