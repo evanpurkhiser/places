@@ -6,6 +6,22 @@ import {createRoot} from 'react-dom/client';
 
 import {App} from './App.tsx';
 
+// Trackpad pinches arrive as Ctrl+wheel events or Safari gesture events.
+window.addEventListener(
+  'wheel',
+  event => {
+    if (event.ctrlKey) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },
+  {capture: true, passive: false},
+);
+
+for (const type of ['gesturestart', 'gesturechange']) {
+  window.addEventListener(type, event => event.preventDefault(), {passive: false});
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {queries: {staleTime: 30_000, retry: 1}},
 });
