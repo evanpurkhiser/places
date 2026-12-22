@@ -147,6 +147,38 @@ function getHoverTags(tags: Place['tags'] = []) {
     .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
+function MapBounds({onBoundsChange}: Pick<Props, 'onBoundsChange'>) {
+  const {current: map} = useMap();
+
+  useLayoutEffect(() => {
+    if (!map) {
+      return;
+    }
+
+    const reportBounds = () => {
+      const bounds = map.getBounds();
+
+      onBoundsChange({
+        west: bounds.getWest(),
+        north: bounds.getNorth(),
+        east: bounds.getEast(),
+        south: bounds.getSouth(),
+      });
+    };
+
+    reportBounds();
+    const move = map.on('moveend', reportBounds);
+    const resize = map.on('resize', reportBounds);
+
+    return () => {
+      move.unsubscribe();
+      resize.unsubscribe();
+    };
+  }, [map, onBoundsChange]);
+
+  return null;
+}
+
 function MapImages() {
   const {current: map} = useMap();
 
@@ -372,19 +404,6 @@ export function MapView({
     onUserLocationChange,
   );
 
-  const reportBounds = useCallback(() => {
-    const bounds = map.current?.getBounds();
-
-    if (bounds) {
-      onBoundsChange({
-        west: bounds.getWest(),
-        north: bounds.getNorth(),
-        east: bounds.getEast(),
-        south: bounds.getSouth(),
-      });
-    }
-  }, [onBoundsChange]);
-
   const selectedLatitude = selected?.coordinates.latitude;
   const selectedLongitude = selected?.coordinates.longitude;
 
@@ -503,18 +522,14 @@ export function MapView({
         onLoad={() => {
           setFocusOnNextLocation(!fitResults && !bounds && !hasView && !selectedId);
           setLoaded(true);
-          reportBounds();
         }}
-        onMoveEnd={({target}) => {
-          reportBounds();
-          saveView(target);
-        }}
-        onResize={reportBounds}
+        onMoveEnd={({target}) => saveView(target)}
         onError={() =>
           setError('The map could not load. Check your connection and WebGL support.')
         }
         onIdle={() => setError('')}
       >
+        <MapBounds onBoundsChange={onBoundsChange} />
         <MapImages />
         <MapActions
           canFit={resultsStatus === 'ready' && hasFitTargets(places.length, mapResult)}
