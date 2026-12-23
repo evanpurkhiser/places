@@ -1,4 +1,5 @@
 import {serve} from '@hono/node-server';
+import {WebSocketServer} from 'ws';
 
 import {createApp} from './app.ts';
 import {loadConfig} from './config.ts';
@@ -15,6 +16,7 @@ const server = serve(
   {
     fetch: createApp({db, config, jobs, google}).fetch,
     hostname: config.server.host,
+    websocket: {server: new WebSocketServer({noServer: true, maxPayload: 64000})},
     port: config.server.port,
   },
   info => {
