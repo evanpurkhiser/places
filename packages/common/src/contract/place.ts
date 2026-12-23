@@ -275,7 +275,9 @@ const txid = z.int().positive().describe('PostgreSQL transaction ID for Electric
 
 const untagPlaceResult = placeTag.pick({placeId: true, tagId: true}).extend({
   removed: z.boolean().describe('Whether an existing assignment was removed.'),
-  txid: txid.nullable(),
+  txid: txid
+    .nullable()
+    .describe('PostgreSQL transaction ID, or null if the tag was already absent.'),
 });
 
 const syncPlacesResult = z.object({
