@@ -1,35 +1,28 @@
-import {useMutation, useQueryClient} from '@tanstack/react-query';
+import {memo} from 'react';
 
-import {refreshCatalogSnapshot, type Place} from './catalog.ts';
-import {rpc} from './rpc.ts';
+import {useCatalogMutation, type Place} from './catalog.ts';
+import {editTag} from './tag-edits.ts';
 import {TagList} from './TagList.tsx';
 import styles from './Tags.module.css';
 
-export function PlaceTags({place}: {place: Place}) {
-  const queryClient = useQueryClient();
-  const onSuccess = () => refreshCatalogSnapshot(queryClient);
-  const addMutation = useMutation(rpc.places.tag.mutationOptions({onSuccess}));
-  const removeMutation = useMutation(rpc.places.untag.mutationOptions({onSuccess}));
+export const PlaceTags = memo(function PlaceTags({place}: {place: Place}) {
+  const mutation = useCatalogMutation(place.id, editTag);
 
   return (
     <>
       <TagList
         tags={place.tags}
-        onAdd={tag => {
-          removeMutation.reset();
-          addMutation.mutate({placeId: place.id, tag: tag.name});
-        }}
-        onRemove={tag => {
-          addMutation.reset();
-          removeMutation.mutate({placeId: place.id, tag: tag.id});
-        }}
-        disabled={addMutation.isPending || removeMutation.isPending}
+        onAdd={tag => mutation.mutate({placeId: place.id, tagId: tag.id, assigned: true})}
+        onRemove={tag =>
+          mutation.mutate({placeId: place.id, tagId: tag.id, assigned: false})
+        }
+        disabled={mutation.isPending}
       />
-      {(addMutation.isError || removeMutation.isError) && (
+      {mutation.isError && (
         <span className={styles.tagSaveError} role="alert">
           Could not update tags. Try again.
         </span>
       )}
     </>
   );
-}
+});

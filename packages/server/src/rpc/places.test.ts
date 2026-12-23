@@ -1,6 +1,7 @@
 import {createORPCClient} from '@orpc/client';
 import {RPCLink} from '@orpc/client/fetch';
 import type {Client} from '@places/common/contract';
+import {placeTag} from '@places/common/contract/place';
 import {migrate} from 'drizzle-orm/node-postgres/migrator';
 import {PgBoss} from 'pg-boss';
 import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
@@ -373,8 +374,8 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
       const filtered = await client.places.list({query: 'tag[cafe]'});
       expect(filtered).toHaveLength(1);
       expect(filtered[0]?.tags).toEqual([
-        {...cafeAssignment, tag: cafe},
-        {...favoriteAssignment, tag: favorite},
+        {...placeTag.parse(cafeAssignment), tag: cafe},
+        {...placeTag.parse(favoriteAssignment), tag: favorite},
       ]);
       expect(await client.places.list({query: 'name[missing]'})).toEqual([]);
 
@@ -601,6 +602,7 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
       const first = await client.places.tag({...input, tag: ' Nice-Bathroom '});
 
       expect(first).toMatchObject({placeId, tagId: tag.id, note: null});
+      expect(first.txid).toBeGreaterThan(0);
 
       for (const [notes, expected] of [
         ['  Code 1234\nDownstairs  ', '  Code 1234\nDownstairs  '],
@@ -610,6 +612,7 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
       ]) {
         expect(await client.places.tag({...input, notes: notes ?? undefined})).toEqual({
           ...first,
+          txid: expect.any(Number),
           note: expected,
         });
         expect(await db.select().from(placeTags)).toHaveLength(1);
@@ -620,11 +623,13 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
         placeId,
         tagId: tag.id,
         removed: true,
+        txid: expect.any(Number),
       });
       expect(await client.places.untag(input)).toEqual({
         placeId,
         tagId: tag.id,
         removed: false,
+        txid: null,
       });
       expect(await db.select().from(placeTags)).toEqual([]);
       expect(await client.tags.get({id: tag.id})).toMatchObject({id: tag.id});
