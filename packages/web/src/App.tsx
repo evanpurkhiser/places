@@ -358,7 +358,6 @@ function PlaceSearch({
   return (
     <div className={styles.panelSearch}>
       <div className={styles.searchWrap}>
-        <Search size={18} />
         <textarea
           id="search"
           rows={1}
