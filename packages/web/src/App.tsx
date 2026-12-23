@@ -34,6 +34,7 @@ import {
 import {rpc} from './rpc.ts';
 import {SearchProvider, useSearch} from './SearchContext.tsx';
 import {SearchFilterMenu} from './SearchFilterMenu.tsx';
+import {VoiceSearch} from './VoiceSearch.tsx';
 
 const emptyPlaces: Place[] = [];
 
@@ -267,7 +268,14 @@ function PlacesApp({
       >
         <PlaceSearch
           search={search}
+          referencePoint={ordering.referenceLocation}
           error={parsedSearch.error?.message}
+          onVoice={value => {
+            clearSelection();
+            setSearch(value);
+            setDebouncedSearch(value);
+            applySearch(value);
+          }}
           filterMenu={
             <SearchFilterMenu
               visiblePlaces={visiblePlaces}
@@ -346,15 +354,21 @@ function PlacesApp({
 
 function PlaceSearch({
   search,
+  referencePoint,
   error,
+  onVoice,
   filterMenu,
   onChange,
 }: {
   search: string;
+  referencePoint?: Point;
   error: string | undefined;
+  onVoice: (query: string) => void;
   filterMenu: ReactNode;
   onChange: (value: string) => void;
 }) {
+  const [voiceError, setVoiceError] = useState('');
+
   return (
     <div className={styles.panelSearch}>
       <div className={styles.searchWrap}>
@@ -372,10 +386,24 @@ function PlaceSearch({
               event.preventDefault();
             }
           }}
-          onChange={event => onChange(event.currentTarget.value.replaceAll('\n', ' '))}
+          onChange={event => {
+            setVoiceError('');
+            onChange(event.currentTarget.value.replaceAll('\n', ' '));
+          }}
+        />
+        <VoiceSearch
+          referencePoint={referencePoint}
+          currentQuery={search}
+          onQuery={onVoice}
+          onError={setVoiceError}
         />
         {filterMenu}
       </div>
+      {voiceError && (
+        <div className={styles.queryError} role="alert">
+          {voiceError}
+        </div>
+      )}
       {error && (
         <div id="search-error" className={styles.queryError} role="status">
           <p>{error}</p>
