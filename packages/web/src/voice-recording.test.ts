@@ -7,7 +7,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setup() {
+function setup(state: AudioContextState = 'running') {
   vi.useFakeTimers();
   vi.stubGlobal('window', globalThis);
   const stop = vi.fn();
@@ -19,6 +19,7 @@ function setup() {
   vi.stubGlobal(
     'AudioContext',
     class {
+      state = state;
       audioWorklet = {addModule: vi.fn(() => Promise.resolve())};
       resume = vi.fn(() => Promise.resolve());
       close = close;
@@ -44,11 +45,23 @@ function setup() {
     return connection;
   });
   vi.stubGlobal('WebSocket', socket);
+  const onState = vi.fn();
   const session = createRecording({
-    onState: vi.fn(),
+    onState,
     submission: () => ({currentQuery: ''}),
   });
-  return {session, connect, close, stop, socket, stream, getUserMedia, port, connection};
+  return {
+    session,
+    onState,
+    connect,
+    close,
+    stop,
+    socket,
+    stream,
+    getUserMedia,
+    port,
+    connection,
+  };
 }
 
 it('allows cancellation before the microphone is ready', async () => {
@@ -125,3 +138,18 @@ it('keeps recording through initial silence and long pauses until stop', async (
   connection.onmessage({data: '{"query":"tag[type.cafe]"}'});
   await expect(result).resolves.toBe('tag[type.cafe]');
 });
+
+it.each([
+  ['running', 'loading'],
+  ['suspended', 'activating'],
+] as const)(
+  'reports the startup step for a %s audio context',
+  async (state, expected) => {
+    const {session, onState} = setup(state);
+    const result = session.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onState).toHaveBeenLastCalledWith(expected);
+    session.cancel();
+    await expect(result).rejects.toMatchObject({name: 'AbortError'});
+  },
+);

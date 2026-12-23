@@ -8,10 +8,11 @@ import {
 } from '@places/common/contract/voice';
 
 import {requestMicrophone} from './microphone.ts';
-import workletUrl from './voice-worklet.js?url&no-inline';
+import workletSource from './voice-worklet.js?raw';
 
 export type RecordingState =
   | 'starting'
+  | 'loading'
   | 'activating'
   | 'recording'
   | 'full'
@@ -58,6 +59,7 @@ export function createRecording({onState, submission}: RecordingOptions) {
     onState(state);
     const errors = {
       starting: 'Microphone timed out. Check site permissions and try again.',
+      loading: 'Audio setup timed out. Try again.',
       activating: 'Audio did not start. Tap the microphone to try again.',
       full: 'Recording expired. Try again.',
       processing: 'Voice search timed out. Try again.',
@@ -90,9 +92,18 @@ export function createRecording({onState, submission}: RecordingOptions) {
       return;
     }
 
-    update('activating');
+    update('loading');
+    // Bundle the processor so microphone startup never waits on an HTTP request.
+    const workletUrl = URL.createObjectURL(
+      new Blob([workletSource], {type: 'text/javascript'}),
+    );
+    signal.addEventListener('abort', () => URL.revokeObjectURL(workletUrl), {once: true});
     await context.audioWorklet.addModule(workletUrl);
     signal.throwIfAborted();
+
+    if (context.state === 'suspended') {
+      update('activating');
+    }
 
     const node = new AudioWorkletNode(context, 'voice', {numberOfOutputs: 0});
     context.createMediaStreamSource(input.stream).connect(node);
