@@ -1,4 +1,5 @@
-.trigger {
+.trigger,
+.cancel {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
@@ -13,6 +14,12 @@
   @media (width <= 640px) {
     width: 44px;
     border-radius: 9px;
+  }
+}
+
+.cancel {
+  @media (width <= 640px) {
+    margin-right: -8px;
   }
 }
 

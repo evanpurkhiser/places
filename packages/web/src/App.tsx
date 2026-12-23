@@ -396,8 +396,8 @@ function PlaceSearch({
           currentQuery={search}
           onQuery={onVoice}
           onError={setVoiceError}
+          filterMenu={filterMenu}
         />
-        {filterMenu}
       </div>
       {voiceError && (
         <div className={styles.queryError} role="alert">

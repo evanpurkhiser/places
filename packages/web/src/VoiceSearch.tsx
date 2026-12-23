@@ -1,7 +1,7 @@
-import {useLayoutEffect, useRef, useState} from 'react';
+import {useLayoutEffect, useRef, useState, type ReactNode} from 'react';
 
 import {voiceQueryLimit, type VoiceSubmission} from '@places/common/contract/voice';
-import {LoaderCircle, Mic, Square} from 'lucide-react';
+import {LoaderCircle, Mic, Square, X} from 'lucide-react';
 
 import {createRecording, type RecordingState} from './voice-recording.ts';
 import styles from './VoiceSearch.module.css';
@@ -25,7 +25,7 @@ export function voiceClickAction(state: State, pointerStart: State | null) {
     case 'starting':
     case 'loading':
     case 'processing':
-      return 'cancel';
+      return 'ignore';
   }
 }
 
@@ -34,9 +34,11 @@ export function VoiceSearch({
   referencePoint,
   onQuery,
   onError,
+  filterMenu,
 }: VoiceSubmission & {
   onQuery: (query: string) => void;
   onError: (error: string) => void;
+  filterMenu: ReactNode;
 }) {
   const [state, setState] = useState<State>('idle');
   const recording = useRef<ReturnType<typeof createRecording> | null>(null);
@@ -103,49 +105,63 @@ export function VoiceSearch({
   }[state];
 
   return (
-    <button
-      type="button"
-      className={styles.trigger}
-      title={state === 'idle' ? 'Tap to record, then tap stop to search' : undefined}
-      aria-label={label}
-      aria-busy={state === 'starting' || state === 'processing'}
-      onPointerDown={() => {
-        pointerStart.current = state;
-      }}
-      onPointerCancel={() => {
-        pointerStart.current = null;
-      }}
-      onClick={() => {
-        const action = voiceClickAction(state, pointerStart.current);
-        pointerStart.current = null;
+    <>
+      <button
+        type="button"
+        className={styles.trigger}
+        title={state === 'idle' ? 'Tap to record, then tap stop to search' : undefined}
+        aria-label={label}
+        aria-busy={state === 'starting' || state === 'loading' || state === 'processing'}
+        onPointerDown={() => {
+          pointerStart.current = state;
+        }}
+        onPointerCancel={() => {
+          pointerStart.current = null;
+        }}
+        onClick={() => {
+          const action = voiceClickAction(state, pointerStart.current);
+          pointerStart.current = null;
 
-        if (action === 'resume') {
-          recording.current?.resume();
-        } else if (action === 'start') {
-          void start();
-        } else if (action === 'stop') {
-          recording.current?.stop();
-        } else if (action === 'cancel') {
-          recording.current?.cancel();
-        }
-      }}
-    >
-      <span className={styles.icon}>
-        {state === 'idle' ? (
-          <Mic size={18} />
-        ) : state === 'recording' || state === 'full' ? (
-          <Square size={17} fill="red" stroke="red" />
-        ) : (
-          <LoaderCircle size={18} className={styles.spinner} />
-        )}
-        {state !== 'idle' && (
-          <span className={styles.status} role="status">
-            {state === 'recording' ? 'Listening' : label}
-            {(state === 'starting' || state === 'loading' || state === 'processing') &&
-              ' · Tap to cancel'}
-          </span>
-        )}
-      </span>
-    </button>
+          if (action === 'resume') {
+            recording.current?.resume();
+          } else if (action === 'start') {
+            void start();
+          } else if (action === 'stop') {
+            recording.current?.stop();
+          }
+        }}
+      >
+        <span className={styles.icon}>
+          {state === 'idle' ? (
+            <Mic size={18} />
+          ) : state === 'recording' || state === 'full' ? (
+            <Square size={17} fill="red" stroke="red" />
+          ) : (
+            <LoaderCircle size={18} className={styles.spinner} />
+          )}
+          {(state === 'activating' || state === 'full') && (
+            <span className={styles.status} role="status">
+              {label}
+            </span>
+          )}
+        </span>
+      </button>
+      {state === 'idle' ? (
+        filterMenu
+      ) : (
+        <button
+          type="button"
+          className={styles.cancel}
+          aria-label="Cancel voice search"
+          title="Cancel voice search"
+          onClick={() => {
+            recording.current?.cancel();
+            recording.current = null;
+          }}
+        >
+          <X size={18} />
+        </button>
+      )}
+    </>
   );
 }
