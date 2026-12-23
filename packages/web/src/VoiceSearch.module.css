@@ -55,6 +55,11 @@
   border-radius: 8px;
   box-shadow: 0 2px 8px var(--shadow);
   z-index: 2;
+
+  &:empty {
+    padding: 0;
+    box-shadow: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

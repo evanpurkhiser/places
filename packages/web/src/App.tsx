@@ -34,7 +34,8 @@ import {
 import {rpc} from './rpc.ts';
 import {SearchProvider, useSearch} from './SearchContext.tsx';
 import {SearchFilterMenu} from './SearchFilterMenu.tsx';
-import {VoiceSearch} from './VoiceSearch.tsx';
+import {useVoiceSearch} from './use-voice-search.ts';
+import {CancelVoiceButton, VoiceButton, VoiceStatus} from './VoiceSearch.tsx';
 
 const emptyPlaces: Place[] = [];
 
@@ -368,6 +369,12 @@ function PlaceSearch({
   onChange: (value: string) => void;
 }) {
   const [voiceError, setVoiceError] = useState('');
+  const voice = useVoiceSearch({
+    currentQuery: search,
+    referencePoint,
+    onQuery: onVoice,
+    onError: setVoiceError,
+  });
 
   return (
     <div className={styles.panelSearch}>
@@ -391,13 +398,13 @@ function PlaceSearch({
             onChange(event.currentTarget.value.replaceAll('\n', ' '));
           }}
         />
-        <VoiceSearch
-          referencePoint={referencePoint}
-          currentQuery={search}
-          onQuery={onVoice}
-          onError={setVoiceError}
-          filterMenu={filterMenu}
-        />
+        <VoiceButton voice={voice} />
+        {voice.state === 'idle' ? (
+          filterMenu
+        ) : (
+          <CancelVoiceButton onClick={voice.cancel} />
+        )}
+        <VoiceStatus voice={voice} />
       </div>
       {voiceError && (
         <div className={styles.queryError} role="alert">
