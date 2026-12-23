@@ -1,7 +1,8 @@
-import type {CatalogSnapshot} from '@places/common/contract/catalog';
 import type {ElectricCollectionUtils} from '@tanstack/electric-db-collection';
 import {createCollection} from '@tanstack/react-db';
 import {expect, it, vi} from 'vitest';
+
+import type {CatalogSnapshot} from '@places/common/contract/catalog';
 
 import {runCatalogMutation} from './catalog-mutation.ts';
 import {rpc} from './rpc.ts';

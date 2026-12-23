@@ -7,6 +7,8 @@ import {integer, string} from '@optique/core/valueparser';
 import {zod} from '@optique/zod';
 import {createORPCClient} from '@orpc/client';
 import {RPCLink} from '@orpc/client/fetch';
+import {z} from 'zod';
+
 import type {Client} from '@places/common/contract';
 import {namespace} from '@places/common/contract/namespace';
 import {
@@ -17,7 +19,6 @@ import {
   referenceLocation,
 } from '@places/common/contract/place';
 import {tag, tagIcon, tagReference} from '@places/common/contract/tag';
-import {z} from 'zod';
 
 import {serverUrl} from './config.ts';
 import {formatFilterDocs} from './filter-docs.ts';

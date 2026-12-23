@@ -1,5 +1,6 @@
-import type {CatalogTag} from '@places/common/contract/catalog';
 import {describe, expect, it} from 'vitest';
+
+import type {CatalogTag} from '@places/common/contract/catalog';
 
 import {placeEmoji} from './place-icon.ts';
 

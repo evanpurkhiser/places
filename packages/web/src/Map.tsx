@@ -12,9 +12,6 @@ import {
 import {createPortal} from 'react-dom';
 
 import {Button} from '@base-ui/react/button';
-import type {MapResult} from '@places/common/contract/place';
-import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {Info, Maximize} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -28,6 +25,10 @@ import Map, {
   useMap,
   type MapRef,
 } from 'react-map-gl/maplibre';
+
+import type {MapResult} from '@places/common/contract/place';
+import type {Point} from '@places/common/filter-engine/values/geographic-point';
+import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';

@@ -1,3 +1,5 @@
+import {sql, type SQL, type SQLWrapper} from 'drizzle-orm';
+
 import {
   implementFilterEngine,
   type FilterEngineImplementation,
@@ -5,7 +7,6 @@ import {
 import type {name as nameDefinition} from '@places/common/filter-engine/filters/text';
 import {placeFilterEngineDefinition} from '@places/common/filter-engine/places';
 import {geographicPoint} from '@places/common/filter-engine/values/geographic-point';
-import {sql, type SQL, type SQLWrapper} from 'drizzle-orm';
 
 import type {Database} from '../db/index.ts';
 import {places} from '../db/schema.ts';

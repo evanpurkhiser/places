@@ -1,5 +1,6 @@
-import type {QueryDescription} from '@places/common/contract/query';
 import {expect, it} from 'vitest';
+
+import type {QueryDescription} from '@places/common/contract/query';
 
 import {formatFilterDocs} from './filter-docs.ts';
 

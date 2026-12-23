@@ -1,5 +1,6 @@
-import type {Operator, StringValue} from '@places/common/search';
 import {sql, type SQL, type SQLWrapper} from 'drizzle-orm';
+
+import type {Operator, StringValue} from '@places/common/search';
 
 /**
  * Convert only grammar wildcard positions; PostgreSQL pattern syntax stays literal.

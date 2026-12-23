@@ -1,6 +1,7 @@
-import type {ImportTag} from '@places/common/contract/place';
 import {inArray, or} from 'drizzle-orm';
 import {z} from 'zod';
+
+import type {ImportTag} from '@places/common/contract/place';
 
 import type {Context} from '../context.ts';
 import {tags} from '../db/schema.ts';

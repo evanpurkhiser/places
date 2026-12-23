@@ -1,8 +1,9 @@
 import {parse} from '@optique/core/parser';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+
 import type {Client} from '@places/common/contract';
 import {QueryPreparer} from '@places/common/filter-engine';
 import {placeFilterEngineDefinition} from '@places/common/filter-engine/places';
-import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {execute, parser} from './cli.ts';
 

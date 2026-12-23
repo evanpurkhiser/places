@@ -1,6 +1,7 @@
-import {SearchError} from '@places/common/search';
 import {PgDialect} from 'drizzle-orm/pg-core';
 import {describe, expect, expectTypeOf, it, vi} from 'vitest';
+
+import {SearchError} from '@places/common/search';
 
 import {createDatabase} from '../../db/index.ts';
 import {GoogleUnavailableError} from '../../services/google/errors.ts';

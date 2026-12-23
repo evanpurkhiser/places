@@ -4,8 +4,9 @@ import {
   type RunItem,
   type ToolCallOutputContent,
 } from '@openai/agents';
-import {googleSearchQuery} from '@places/common/contract/place';
 import {z} from 'zod';
+
+import {googleSearchQuery} from '@places/common/contract/place';
 
 import {type GooglePlaces, searchDetails} from '../google/index.ts';
 

@@ -1,5 +1,6 @@
-import type {Operator, StringValue} from '@places/common/search';
 import {and, eq, sql, type SQL} from 'drizzle-orm';
+
+import type {Operator, StringValue} from '@places/common/search';
 
 import {sources} from '../../db/schema.ts';
 import {matchText} from '../../filter-engine/compiler/text.ts';

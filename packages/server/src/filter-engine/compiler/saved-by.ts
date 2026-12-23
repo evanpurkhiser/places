@@ -1,6 +1,7 @@
-import type {savedBy as savedByDefinition} from '@places/common/filter-engine/filters/saved-by';
 import {and, eq, exists} from 'drizzle-orm';
 import {QueryBuilder} from 'drizzle-orm/pg-core';
+
+import type {savedBy as savedByDefinition} from '@places/common/filter-engine/filters/saved-by';
 
 import {places, placeSaves, users} from '../../db/schema.ts';
 import {match, type PlaceCompilerFor} from '../predicate.ts';

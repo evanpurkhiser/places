@@ -1,7 +1,8 @@
 import {createContext, useContext, useMemo, useState, type ReactNode} from 'react';
 
-import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {useQueryState} from 'nuqs';
+
+import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 
 import {appendTagFilter} from './query.ts';
 

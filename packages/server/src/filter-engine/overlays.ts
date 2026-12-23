@@ -1,6 +1,7 @@
+import {sql, type SQL} from 'drizzle-orm';
+
 import {areaPart, areaGeometry} from '@places/common/contract/area';
 import type {Expression, Query} from '@places/common/search';
-import {sql, type SQL} from 'drizzle-orm';
 
 import type {Database} from '../db/index.ts';
 
