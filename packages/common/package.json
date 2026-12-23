@@ -5,7 +5,6 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./voice-activity": "./src/voice-activity.ts",
     "./map-url": "./src/map-url.ts",
     "./contract": "./src/contract/index.ts",
     "./contract/namespace": "./src/contract/namespace.ts",

@@ -1,11 +1,12 @@
 import {upgradeWebSocket} from '@hono/node-server';
 import {
+  voiceDurationMs,
+  voicePhaseTimeoutMs,
   voiceSubmission,
   voiceFrameBytes,
   voiceFrameLimit,
   parseVoiceMessage,
 } from '@places/common/contract/voice';
-import {createSpeechDetector} from '@places/common/voice-activity';
 import {asc, eq} from 'drizzle-orm';
 import {Hono} from 'hono';
 import type {WSEvents} from 'hono/ws';
@@ -13,7 +14,11 @@ import type {WSEvents} from 'hono/ws';
 import type {RequestContext} from '../context.ts';
 import {tags} from '../db/schema.ts';
 import {createContext} from '../filter-engine/context.ts';
+import {createSpeechDetector} from '../services/voice-activity.ts';
 import {createVoiceSearch} from '../services/voice.ts';
+
+// The socket can span audio activation, recording, manual submission and processing.
+const sessionTimeoutMs = voiceDurationMs + 3 * voicePhaseTimeoutMs + 5000;
 
 function voiceSession(context: RequestContext, names: string[]): WSEvents {
   let session: ReturnType<typeof createVoiceSearch> | undefined;
@@ -26,7 +31,7 @@ function voiceSession(context: RequestContext, names: string[]): WSEvents {
 
   return {
     onOpen(_, browser) {
-      timer = setTimeout(() => browser.close(1008), 45000);
+      timer = setTimeout(() => browser.close(1008), sessionTimeoutMs);
       session = createVoiceSearch(
         context.config.openai.key,
         names,
@@ -74,7 +79,7 @@ function voiceSession(context: RequestContext, names: string[]): WSEvents {
         return;
       }
 
-      heardSpeech ||= detect(new Int16Array(data)) !== 'waiting';
+      heardSpeech ||= detect(new Int16Array(data));
       session.append(data);
     },
     onClose() {

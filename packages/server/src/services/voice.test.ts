@@ -36,6 +36,7 @@ function setup() {
   const filters = context();
   const search = createVoiceSearch('test', ['type.cafe'], filters, browser);
   events.emit('open');
+  events.emit('session.updated');
   return {search, browser, filters};
 }
 

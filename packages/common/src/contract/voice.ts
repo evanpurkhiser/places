@@ -2,6 +2,7 @@ import {z} from 'zod';
 
 export const voiceSampleRate = 24000;
 export const voiceFrameBytes = 960 * Int16Array.BYTES_PER_ELEMENT;
+export const voicePhaseTimeoutMs = 12000;
 export const voiceDurationMs = 30000;
 
 export const voiceFrameLimit =

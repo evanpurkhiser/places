@@ -125,6 +125,8 @@ export function createVoiceSearch(
         max_output_tokens: 256,
       },
     });
+  });
+  model.on('session.updated', () => {
     respond({ready: true});
   });
 
