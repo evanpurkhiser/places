@@ -18,7 +18,7 @@ import {
 import {useQueryState} from 'nuqs';
 
 import styles from './App.module.css';
-import {CatalogTagsContext, useCatalog, type Place} from './catalog.ts';
+import {CatalogTagsContext, TagEditsContext, useCatalog, type Place} from './catalog.ts';
 import {MapView} from './Map.tsx';
 import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
@@ -55,12 +55,14 @@ export function App() {
   return (
     <SearchProvider onTagAdded={clearSelection}>
       <CatalogTagsContext value={catalog.tags}>
-        <PlacesApp
-          catalog={catalog}
-          selectedId={selectedId}
-          selected={selected}
-          setSelectedId={setSelectedId}
-        />
+        <TagEditsContext value={catalog.setEdits}>
+          <PlacesApp
+            catalog={catalog}
+            selectedId={selectedId}
+            selected={selected}
+            setSelectedId={setSelectedId}
+          />
+        </TagEditsContext>
       </CatalogTagsContext>
     </SearchProvider>
   );
