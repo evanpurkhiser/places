@@ -4,14 +4,25 @@ export async function requestMicrophone(signal: AbortSignal, resumeAudio: () => 
   const permission = navigator.mediaDevices.getUserMedia({audio: true});
   resumeAudio();
   const stream = await permission;
-  const release = () => stream.getTracks().forEach(track => track.stop());
+
+  function stop() {
+    stream.getTracks().forEach(track => track.stop());
+  }
 
   if (signal.aborted) {
-    release();
+    stop();
     return;
   }
 
-  signal.addEventListener('abort', release, {once: true});
+  signal.addEventListener('abort', stop, {once: true});
 
-  return {stream, release};
+  return {
+    stream,
+    release() {
+      if (!signal.aborted) {
+        signal.removeEventListener('abort', stop);
+        stop();
+      }
+    },
+  };
 }

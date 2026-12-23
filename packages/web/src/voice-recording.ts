@@ -2,6 +2,7 @@ import {
   parseVoiceMessage,
   voiceDurationMs,
   voiceFrameLimit,
+  voicePhaseTimeoutMs,
   voiceResponse,
   voiceSampleRate,
   type VoiceSubmission,
@@ -18,30 +19,6 @@ export type RecordingState =
   | 'full'
   | 'processing';
 
-function listen(socket: WebSocket, signal: AbortSignal, onReady: () => void) {
-  return new Promise<string>((resolve, reject) => {
-    signal.addEventListener('abort', () => reject(signal.reason), {once: true});
-    socket.onclose = () => reject(new Error('Voice connection closed. Try again.'));
-    socket.onmessage = event => {
-      const message =
-        typeof event.data === 'string' && parseVoiceMessage(voiceResponse, event.data);
-
-      if (!message) {
-        reject(new Error('Invalid voice response.'));
-        return;
-      }
-
-      if ('ready' in message) {
-        onReady();
-      } else if ('error' in message) {
-        reject(new Error(message.error));
-      } else {
-        resolve(message.query);
-      }
-    };
-  });
-}
-
 interface RecordingOptions {
   onState: (state: RecordingState) => void;
   submission: () => VoiceSubmission;
@@ -51,6 +28,7 @@ export function createRecording({onState, submission}: RecordingOptions) {
   const controller = new AbortController();
   const {signal} = controller;
   const context = new AudioContext({sampleRate: voiceSampleRate});
+  const result = Promise.withResolvers<string>();
   let finish: (() => void) | undefined;
   let timeout: number;
 
@@ -68,7 +46,7 @@ export function createRecording({onState, submission}: RecordingOptions) {
     if (state !== 'recording') {
       timeout = window.setTimeout(
         () => controller.abort(new Error(errors[state])),
-        12000,
+        voicePhaseTimeoutMs,
       );
     }
   }
@@ -107,55 +85,56 @@ export function createRecording({onState, submission}: RecordingOptions) {
 
     const node = new AudioWorkletNode(context, 'voice', {numberOfOutputs: 0});
     context.createMediaStreamSource(input.stream).connect(node);
-    const socket = new WebSocket('/api/voice');
+    const send = openVoiceSocket(signal, result);
 
-    try {
-      const release = () => {
-        if (!node.port.onmessage) {
-          return;
-        }
-
-        input.release();
-        node.port.onmessage = null;
-        node.disconnect();
-      };
-
-      function limit() {
-        release();
-        update('full');
+    const release = () => {
+      if (!node.port.onmessage) {
+        return;
       }
 
-      const audio = streamAudio(
-        node,
-        socket,
-        () => {
-          update('recording');
-          timeout = window.setTimeout(limit, voiceDurationMs);
-        },
-        limit,
-      );
-
-      finish = () => {
-        finish = undefined;
-        release();
-        audio.submit(submission());
-        update('processing');
-      };
-
-      return await listen(socket, signal, audio.ready);
-    } finally {
+      input.release();
       node.port.onmessage = null;
-      socket.close();
+      node.disconnect();
+    };
+
+    signal.addEventListener('abort', release, {once: true});
+
+    function limit() {
+      release();
+      update('full');
     }
+
+    let frames = 0;
+
+    node.port.onmessage = ({data}: MessageEvent<Int16Array<ArrayBuffer>>) => {
+      frames++;
+
+      if (frames === 1) {
+        update('recording');
+        timeout = window.setTimeout(limit, voiceDurationMs);
+      }
+
+      send(data);
+
+      if (frames === voiceFrameLimit) {
+        limit();
+      }
+    };
+
+    finish = () => {
+      finish = undefined;
+      release();
+      send(JSON.stringify(submission()));
+      update('processing');
+    };
   }
 
   async function start() {
-    const cancelled = new Promise<never>((_resolve, reject) => {
-      signal.addEventListener('abort', () => reject(signal.reason), {once: true});
-    });
+    signal.addEventListener('abort', () => result.reject(signal.reason), {once: true});
+    void capture().catch(result.reject);
 
     try {
-      return await Promise.race([capture(), cancelled]);
+      return await result.promise;
     } finally {
       window.clearTimeout(timeout);
       finish = undefined;
@@ -174,51 +153,43 @@ export function createRecording({onState, submission}: RecordingOptions) {
   };
 }
 
-function streamAudio(
-  node: AudioWorkletNode,
-  socket: WebSocket,
-  onStart: () => void,
-  onLimit: () => void,
-) {
-  const pending: Array<Int16Array<ArrayBuffer>> = [];
+type VoiceFrame = Int16Array<ArrayBuffer> | string;
+
+function openVoiceSocket(signal: AbortSignal, result: PromiseWithResolvers<string>) {
+  const socket = new WebSocket('/api/voice');
+  const pending: VoiceFrame[] = [];
   let ready = false;
-  let frames = 0;
-  let submission: VoiceSubmission | undefined;
 
-  node.port.onmessage = ({data}: MessageEvent<Int16Array<ArrayBuffer>>) => {
-    frames++;
+  signal.addEventListener('abort', () => socket.close(), {once: true});
 
-    if (frames === 1) {
-      onStart();
-    }
-
+  function send(data: VoiceFrame) {
     if (ready) {
       socket.send(data);
     } else {
       pending.push(data);
     }
+  }
 
-    if (frames === voiceFrameLimit) {
-      onLimit();
+  socket.onclose = () => result.reject(new Error('Voice connection closed. Try again.'));
+  socket.onmessage = event => {
+    const message =
+      typeof event.data === 'string' && parseVoiceMessage(voiceResponse, event.data);
+
+    if (!message) {
+      result.reject(new Error('Invalid voice response.'));
+      return;
+    }
+
+    if ('ready' in message) {
+      ready = true;
+      pending.forEach(send);
+      pending.length = 0;
+    } else if ('error' in message) {
+      result.reject(new Error(message.error));
+    } else {
+      result.resolve(message.query);
     }
   };
 
-  return {
-    ready() {
-      ready = true;
-      pending.forEach(frame => socket.send(frame));
-      pending.length = 0;
-
-      if (submission) {
-        socket.send(JSON.stringify(submission));
-      }
-    },
-    submit(value: VoiceSubmission) {
-      submission = value;
-
-      if (ready) {
-        socket.send(JSON.stringify(submission));
-      }
-    },
-  };
+  return send;
 }

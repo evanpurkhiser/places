@@ -153,3 +153,37 @@ it.each([
     await expect(result).rejects.toMatchObject({name: 'AbortError'});
   },
 );
+
+it('flushes buffered audio before a stop requested during connection setup', async () => {
+  const {session, port, connection, stop} = setup();
+  const result = session.start();
+  await vi.advanceTimersByTimeAsync(0);
+  const data = new Int16Array(960).fill(1000);
+  port.onmessage?.({data});
+  session.stop();
+  expect(stop).toHaveBeenCalledOnce();
+
+  connection.onmessage({data: '{"ready":true}'});
+  expect(connection.send.mock.calls).toEqual([[data], ['{"currentQuery":""}']]);
+  session.cancel();
+
+  await expect(result).rejects.toMatchObject({name: 'AbortError'});
+  expect(stop).toHaveBeenCalledOnce();
+  expect(connection.close).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('releases capture on cancellation without submitting the recording', async () => {
+  const {session, port, connection, stop} = setup();
+  const result = session.start();
+  await vi.advanceTimersByTimeAsync(0);
+  connection.onmessage({data: '{"ready":true}'});
+  const data = new Int16Array(960);
+  port.onmessage?.({data});
+  session.cancel();
+
+  await expect(result).rejects.toMatchObject({name: 'AbortError'});
+  expect(connection.send.mock.calls).toEqual([[data]]);
+  expect(stop).toHaveBeenCalledOnce();
+  expect(connection.close).toHaveBeenCalledOnce();
+});
