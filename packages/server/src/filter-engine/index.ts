@@ -74,6 +74,14 @@ export const placeFilterEngine = implementFilterEngine(
   implementation,
 );
 
+/**
+ * Checks the query through compilation without running a place search.
+ * Resolvers may look up tags and named places.
+ */
+export async function validatePlaceQuery(query: string, context: Context): Promise<void> {
+  await placeFilterEngine.execute(placeFilterEngine.prepare(query), context);
+}
+
 export async function compilePlaceQuery(
   query: string,
   options: {db: Database; google?: GooglePlaces; referenceLocation?: string},
