@@ -60,7 +60,7 @@ it.each([
   await drafts.final(final, context);
   expect(generate).toHaveBeenLastCalledWith(
     final,
-    context,
+    {...context, previousDraft: result.query},
     expect.any(AbortSignal),
     'final',
   );
@@ -82,4 +82,34 @@ it('aborts the active request on disconnect', async () => {
   await vi.runAllTimersAsync();
   drafts.close();
   expect(generate.mock.calls[0]?.[2].aborted).toBe(true);
+});
+
+it('references only the latest preview sent during this recording', async () => {
+  const {drafts, generate} = setup();
+  await vi.runAllTimersAsync();
+  expect(generate.mock.calls[0]?.[1].previousDraft).toBeUndefined();
+
+  const revised = 'tag[type.cafe] open[@now]';
+  generate.mockResolvedValueOnce({type: 'result', query: revised});
+  drafts.partial(`${text} open`);
+  await vi.runAllTimersAsync();
+  expect(generate.mock.calls[1]?.[1].previousDraft).toBe(result.query);
+
+  generate.mockResolvedValueOnce({type: 'error', message: 'Unsupported'});
+  drafts.partial(`${text} open um`);
+  await vi.runAllTimersAsync();
+  await drafts.final(`${text} open um make those red`, initial);
+  expect(generate.mock.calls[3]?.[1].previousDraft).toBe(revised);
+});
+
+it('excludes an unfinished prediction when the final transcript changes', async () => {
+  const {drafts, generate, send} = setup();
+  const pending = Promise.withResolvers<typeof result>();
+  generate.mockReturnValueOnce(pending.promise);
+  await vi.runAllTimersAsync();
+  await drafts.final(`${text} actually restaurants`, initial);
+  pending.resolve(result);
+  await vi.runAllTimersAsync();
+  expect(generate.mock.calls[1]?.[1].previousDraft).toBeUndefined();
+  expect(send).not.toHaveBeenCalledWith(expect.objectContaining({type: 'draft'}));
 });

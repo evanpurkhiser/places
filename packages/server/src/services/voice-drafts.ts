@@ -27,6 +27,7 @@ export function createVoiceDrafts(
 ) {
   const session = new AbortController();
   let text = '';
+  let previousDraft: string | undefined;
   let started = 0;
   let submitted = false;
   let timer: NodeJS.Timeout | undefined;
@@ -44,13 +45,19 @@ export function createVoiceDrafts(
     const source = text;
     const controller = new AbortController();
     started++;
-    const query = generate(source, initial, controller.signal, 'draft')
+    const query = generate(
+      source,
+      {...initial, previousDraft},
+      controller.signal,
+      'draft',
+    )
       .then(result => {
         if (controller.signal.aborted || result.type !== 'result') {
           return null;
         }
 
         send({type: 'draft', stale: source !== text, query: result.query});
+        previousDraft = result.query;
         return result.query;
       })
       // A failed prediction must leave the final request available.
@@ -109,7 +116,7 @@ export function createVoiceDrafts(
         return {type: 'result', query};
       }
 
-      return generate(text, context, session.signal, 'final');
+      return generate(text, {...context, previousDraft}, session.signal, 'final');
     },
     close() {
       clearDraft();

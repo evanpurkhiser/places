@@ -108,10 +108,30 @@ it('resolves the reference locally and sends only its availability', async () =>
     {
       role: 'user',
       content: JSON.stringify({
-        transcript: 'near me',
         currentQuery: '',
         hasReferenceLocation: true,
+        transcript: 'near me',
       }),
     },
   ]);
+});
+
+it('keeps the draft separate from the applied query and instructions', async () => {
+  const {fetch, generate} = setup('tag[type.cafe]');
+  const currentQuery = 'tag[type.restaurant]';
+  const previousDraft = 'tag[type.cafe] open[@now]';
+  const transcript = 'cafes, remove the hours filter';
+  await generate(
+    transcript,
+    {currentQuery, previousDraft},
+    new AbortController().signal,
+    'draft',
+  );
+  const request = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
+  expect(JSON.parse(request.input[0].content)).toEqual({
+    currentQuery,
+    previousDraft,
+    transcript,
+    hasReferenceLocation: false,
+  });
 });
