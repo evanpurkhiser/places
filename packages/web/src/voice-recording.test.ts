@@ -39,6 +39,7 @@ function setup(state: AudioContextState = 'running') {
   const connection = {
     send: vi.fn(),
     close: vi.fn(),
+    onopen: vi.fn(),
     onmessage: vi.fn(),
   };
   const socket = vi.fn(function () {
@@ -46,12 +47,15 @@ function setup(state: AudioContextState = 'running') {
   });
   vi.stubGlobal('WebSocket', socket);
   const onState = vi.fn();
+  const onProgress = vi.fn();
   const session = createRecording({
     onState,
-    submission: () => ({currentQuery: ''}),
+    onProgress,
+    getContext: () => ({currentQuery: ''}),
   });
   return {
     session,
+    onProgress,
     onState,
     connect,
     close,
@@ -97,7 +101,7 @@ it('waits for an explicit stop even at the frame limit', async () => {
   const {session, port, connection} = setup();
   const result = session.start();
   await vi.advanceTimersByTimeAsync(0);
-  connection.onmessage({data: '{"ready":true}'});
+  connection.onmessage({data: '{"type":"ready"}'});
 
   const frame = new Int16Array(960).fill(1000);
 
@@ -108,10 +112,12 @@ it('waits for an explicit stop even at the frame limit', async () => {
   expect(connection.send).toHaveBeenCalledTimes(750);
   session.stop();
   expect(connection.send).toHaveBeenCalledTimes(751);
-  expect(connection.send).toHaveBeenLastCalledWith('{"currentQuery":""}');
+  expect(connection.send).toHaveBeenLastCalledWith(
+    '{"type":"submit","context":{"currentQuery":""}}',
+  );
 
   session.stop();
-  connection.onmessage({data: '{"query":"tag[type.cafe]"}'});
+  connection.onmessage({data: '{"type":"result","query":"tag[type.cafe]"}'});
   await expect(result).resolves.toBe('tag[type.cafe]');
 });
 
@@ -119,7 +125,7 @@ it('keeps recording through initial silence and long pauses until stop', async (
   const {session, port, connection, stop} = setup();
   const result = session.start();
   await vi.advanceTimersByTimeAsync(0);
-  connection.onmessage({data: '{"ready":true}'});
+  connection.onmessage({data: '{"type":"ready"}'});
 
   for (const volume of [0, 1000, 0, 1000]) {
     const data = new Int16Array(960).fill(volume);
@@ -134,8 +140,10 @@ it('keeps recording through initial silence and long pauses until stop', async (
   expect(stop).not.toHaveBeenCalled();
   expect(connection.send).toHaveBeenCalledTimes(400);
   session.stop();
-  expect(connection.send).toHaveBeenLastCalledWith('{"currentQuery":""}');
-  connection.onmessage({data: '{"query":"tag[type.cafe]"}'});
+  expect(connection.send).toHaveBeenLastCalledWith(
+    '{"type":"submit","context":{"currentQuery":""}}',
+  );
+  connection.onmessage({data: '{"type":"result","query":"tag[type.cafe]"}'});
   await expect(result).resolves.toBe('tag[type.cafe]');
 });
 
@@ -163,8 +171,11 @@ it('flushes buffered audio before a stop requested during connection setup', asy
   session.stop();
   expect(stop).toHaveBeenCalledOnce();
 
-  connection.onmessage({data: '{"ready":true}'});
-  expect(connection.send.mock.calls).toEqual([[data], ['{"currentQuery":""}']]);
+  connection.onmessage({data: '{"type":"ready"}'});
+  expect(connection.send.mock.calls).toEqual([
+    [data],
+    ['{"type":"submit","context":{"currentQuery":""}}'],
+  ]);
   session.cancel();
 
   await expect(result).rejects.toMatchObject({name: 'AbortError'});
@@ -177,13 +188,43 @@ it('releases capture on cancellation without submitting the recording', async ()
   const {session, port, connection, stop} = setup();
   const result = session.start();
   await vi.advanceTimersByTimeAsync(0);
-  connection.onmessage({data: '{"ready":true}'});
+  connection.onmessage({data: '{"type":"ready"}'});
   const data = new Int16Array(960);
   port.onmessage?.({data});
   session.cancel();
 
   await expect(result).rejects.toMatchObject({name: 'AbortError'});
   expect(connection.send.mock.calls).toEqual([[data]]);
+  expect(stop).toHaveBeenCalledOnce();
+  expect(connection.close).toHaveBeenCalledOnce();
+});
+
+it('keeps previews separate from submitted searches and ignores late updates', async () => {
+  const {session, connection, onProgress} = setup();
+  const result = session.start();
+  await vi.advanceTimersByTimeAsync(0);
+  connection.onopen();
+  expect(connection.send).toHaveBeenCalledWith(
+    '{"type":"start","context":{"currentQuery":""}}',
+  );
+  connection.onmessage({data: '{"type":"ready"}'});
+  const draft = {type: 'draft', query: 'tag[type.cafe]', stale: false};
+  connection.onmessage({data: JSON.stringify(draft)});
+  expect(onProgress).toHaveBeenCalledWith(draft);
+  session.cancel();
+  connection.onmessage({data: '{"type":"transcript","text":"late"}'});
+  expect(onProgress).toHaveBeenCalledOnce();
+  await expect(result).rejects.toMatchObject({name: 'AbortError'});
+});
+
+it('releases the microphone if the transcription handshake stalls during capture', async () => {
+  const {session, port, stop, connection} = setup();
+  const result = session.start();
+  await vi.advanceTimersByTimeAsync(0);
+  port.onmessage?.({data: new Int16Array(960)});
+  const rejected = expect(result).rejects.toThrow('Voice connection timed out');
+  await vi.advanceTimersByTimeAsync(12000);
+  await rejected;
   expect(stop).toHaveBeenCalledOnce();
   expect(connection.close).toHaveBeenCalledOnce();
 });

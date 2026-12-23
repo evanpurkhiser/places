@@ -11,7 +11,7 @@ export const voiceFrameLimit =
 
 export const voiceQueryLimit = 4096;
 
-export const voiceSubmission = z.strictObject({
+export const voiceContext = z.strictObject({
   currentQuery: z.string().trim().max(voiceQueryLimit),
   referencePoint: z
     .strictObject({
@@ -21,15 +21,28 @@ export const voiceSubmission = z.strictObject({
     .optional(),
 });
 
-export type VoiceSubmission = z.infer<typeof voiceSubmission>;
+export type VoiceContext = z.infer<typeof voiceContext>;
 
-export const voiceResponse = z.union([
-  z.strictObject({ready: z.literal(true)}),
-  z.strictObject({query: z.string().min(1)}),
-  z.strictObject({error: z.string()}),
+export const voiceRequest = z.discriminatedUnion('type', [
+  z.strictObject({type: z.literal('start'), context: voiceContext}),
+  z.strictObject({type: z.literal('submit'), context: voiceContext}),
+]);
+
+export type VoiceRequest = z.infer<typeof voiceRequest>;
+
+const query = z.string().min(1).max(voiceQueryLimit);
+
+export const voiceResponse = z.discriminatedUnion('type', [
+  z.strictObject({type: z.literal('ready')}),
+  z.strictObject({type: z.literal('transcript'), text: z.string()}),
+  z.strictObject({type: z.literal('draft'), stale: z.boolean(), query}),
+  z.strictObject({type: z.literal('result'), query}),
+  z.strictObject({type: z.literal('error'), message: z.string()}),
 ]);
 
 export type VoiceResponse = z.infer<typeof voiceResponse>;
+export type VoiceResult = Extract<VoiceResponse, {type: 'result' | 'error'}>;
+export type VoiceProgress = Extract<VoiceResponse, {type: 'transcript' | 'draft'}>;
 
 export function parseVoiceMessage<T>(schema: z.ZodType<T>, data: string) {
   try {

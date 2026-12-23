@@ -96,11 +96,20 @@ export function CancelVoiceButton({onClick}: {onClick: () => void}) {
 }
 
 export function VoiceStatus({voice}: {voice: VoiceSearch}) {
-  const {state} = voice;
+  const {state, preview} = voice;
+
   return (
     <div className={styles.status} role="status">
-      {state === 'recording' && 'Listening…'}
-      {(state === 'activating' || state === 'full') && labels[state]}
+      {state === 'recording' && !preview.text && (
+        <span className={styles.listening}>Listening…</span>
+      )}
+      {preview.text && <span>{preview.text}</span>}
+      {preview.query && (
+        <code className={styles.draft} data-stale={preview.stale}>
+          {preview.query}
+        </code>
+      )}
+      {(state === 'activating' || state === 'full') && <span>{labels[state]}</span>}
     </div>
   );
 }

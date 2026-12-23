@@ -2,7 +2,7 @@ import {upgradeWebSocket} from '@hono/node-server';
 import {
   voiceDurationMs,
   voicePhaseTimeoutMs,
-  voiceSubmission,
+  voiceRequest,
   voiceFrameBytes,
   voiceFrameLimit,
   parseVoiceMessage,
@@ -14,7 +14,6 @@ import type {WSEvents} from 'hono/ws';
 import type {RequestContext} from '../context.ts';
 import {tags} from '../db/schema.ts';
 import {createContext} from '../filter-engine/context.ts';
-import {createSpeechDetector} from '../services/voice-activity.ts';
 import {createVoiceSearch} from '../services/voice.ts';
 
 // The socket can span audio activation, recording, manual submission and processing.
@@ -22,55 +21,51 @@ const sessionTimeoutMs = voiceDurationMs + 3 * voicePhaseTimeoutMs + 5000;
 
 function voiceSession(context: RequestContext, names: string[]): WSEvents {
   let session: ReturnType<typeof createVoiceSearch> | undefined;
-  const detect = createSpeechDetector();
-  let heardSpeech = false;
   let frames = 0;
-  let submitted = false;
-  let ready = false;
+  let phase: 'initial' | 'connecting' | 'recording' | 'submitted' = 'initial';
   let timer: NodeJS.Timeout;
 
   return {
     onOpen(_, browser) {
       timer = setTimeout(() => browser.close(1008), sessionTimeoutMs);
-      session = createVoiceSearch(
-        context.config.openai.key,
-        names,
-        createContext(context.db, context.google),
-        message => {
-          browser.send(JSON.stringify(message));
-
-          if ('ready' in message) {
-            ready = true;
-          } else {
-            browser.close();
-          }
-        },
-      );
     },
     onMessage({data}, browser) {
-      if (!session || !ready || submitted) {
+      if (typeof data === 'string') {
+        const request = parseVoiceMessage(voiceRequest, data);
+
+        if (request?.type === 'start' && phase === 'initial') {
+          phase = 'connecting';
+          session = createVoiceSearch(
+            context.config.openai.key,
+            names,
+            createContext(context.db, context.google),
+            request.context,
+            message => {
+              browser.send(JSON.stringify(message));
+
+              if (message.type === 'ready') {
+                phase = 'recording';
+              } else if (message.type === 'result' || message.type === 'error') {
+                browser.close();
+              }
+            },
+          );
+          return;
+        }
+
+        if (request?.type === 'submit' && phase === 'recording' && session) {
+          phase = 'submitted';
+          session.submit(request.context);
+          return;
+        }
+
         browser.close(1008);
         return;
       }
 
-      if (typeof data === 'string') {
-        const submission = parseVoiceMessage(voiceSubmission, data);
-
-        if (!submission || !heardSpeech) {
-          const error = submission
-            ? 'No speech detected. Try again.'
-            : 'Invalid search context.';
-          browser.send(JSON.stringify({error}));
-          browser.close();
-          return;
-        }
-
-        submitted = true;
-        session.submit(submission);
-        return;
-      }
-
       if (
+        phase !== 'recording' ||
+        !session ||
         data instanceof Blob ||
         data.byteLength !== voiceFrameBytes ||
         ++frames > voiceFrameLimit
@@ -79,7 +74,6 @@ function voiceSession(context: RequestContext, names: string[]): WSEvents {
         return;
       }
 
-      heardSpeech ||= detect(new Int16Array(data));
       session.append(data);
     },
     onClose() {

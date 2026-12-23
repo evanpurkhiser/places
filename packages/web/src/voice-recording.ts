@@ -5,7 +5,9 @@ import {
   voicePhaseTimeoutMs,
   voiceResponse,
   voiceSampleRate,
-  type VoiceSubmission,
+  type VoiceContext,
+  type VoiceProgress,
+  type VoiceRequest,
 } from '@places/common/contract/voice';
 
 import {requestMicrophone} from './microphone.ts';
@@ -21,10 +23,11 @@ export type RecordingState =
 
 interface RecordingOptions {
   onState: (state: RecordingState) => void;
-  submission: () => VoiceSubmission;
+  onProgress: (event: VoiceProgress) => void;
+  getContext: () => VoiceContext;
 }
 
-export function createRecording({onState, submission}: RecordingOptions) {
+export function createRecording({onState, getContext, onProgress}: RecordingOptions) {
   const controller = new AbortController();
   const {signal} = controller;
   const context = new AudioContext({sampleRate: voiceSampleRate});
@@ -85,7 +88,7 @@ export function createRecording({onState, submission}: RecordingOptions) {
 
     const node = new AudioWorkletNode(context, 'voice', {numberOfOutputs: 0});
     context.createMediaStreamSource(input.stream).connect(node);
-    const send = openVoiceSocket(signal, result);
+    const send = openVoiceSocket(signal, result, getContext, onProgress);
 
     const release = () => {
       if (!node.port.onmessage) {
@@ -124,7 +127,9 @@ export function createRecording({onState, submission}: RecordingOptions) {
     finish = () => {
       finish = undefined;
       release();
-      send(JSON.stringify(submission()));
+      send(
+        JSON.stringify({type: 'submit', context: getContext()} satisfies VoiceRequest),
+      );
       update('processing');
     };
   }
@@ -155,10 +160,20 @@ export function createRecording({onState, submission}: RecordingOptions) {
 
 type VoiceFrame = Int16Array<ArrayBuffer> | string;
 
-function openVoiceSocket(signal: AbortSignal, result: PromiseWithResolvers<string>) {
+function openVoiceSocket(
+  signal: AbortSignal,
+  result: PromiseWithResolvers<string>,
+  getContext: RecordingOptions['getContext'],
+  onProgress: RecordingOptions['onProgress'],
+) {
   const socket = new WebSocket('/api/voice');
   const pending: VoiceFrame[] = [];
   let ready = false;
+  const deadline = window.setTimeout(
+    () => result.reject(new Error('Voice connection timed out. Try again.')),
+    voicePhaseTimeoutMs,
+  );
+  signal.addEventListener('abort', () => window.clearTimeout(deadline), {once: true});
 
   signal.addEventListener('abort', () => socket.close(), {once: true});
 
@@ -170,8 +185,19 @@ function openVoiceSocket(signal: AbortSignal, result: PromiseWithResolvers<strin
     }
   }
 
+  socket.onopen = () => {
+    if (!signal.aborted) {
+      socket.send(
+        JSON.stringify({type: 'start', context: getContext()} satisfies VoiceRequest),
+      );
+    }
+  };
   socket.onclose = () => result.reject(new Error('Voice connection closed. Try again.'));
   socket.onmessage = event => {
+    if (signal.aborted) {
+      return;
+    }
+
     const message =
       typeof event.data === 'string' && parseVoiceMessage(voiceResponse, event.data);
 
@@ -180,14 +206,17 @@ function openVoiceSocket(signal: AbortSignal, result: PromiseWithResolvers<strin
       return;
     }
 
-    if ('ready' in message) {
+    if (message.type === 'ready') {
+      window.clearTimeout(deadline);
       ready = true;
       pending.forEach(send);
       pending.length = 0;
-    } else if ('error' in message) {
-      result.reject(new Error(message.error));
-    } else {
+    } else if (message.type === 'error') {
+      result.reject(new Error(message.message));
+    } else if (message.type === 'result') {
       result.resolve(message.query);
+    } else {
+      onProgress(message);
     }
   };
 

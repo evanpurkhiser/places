@@ -1,6 +1,6 @@
 import {useLayoutEffect, useRef, useState} from 'react';
 
-import {voiceQueryLimit, type VoiceSubmission} from '@places/common/contract/voice';
+import {voiceQueryLimit, type VoiceContext} from '@places/common/contract/voice';
 
 import {createRecording, type RecordingState} from './voice-recording.ts';
 
@@ -11,11 +11,14 @@ export function useVoiceSearch({
   referencePoint,
   onQuery,
   onError,
-}: VoiceSubmission & {
+}: VoiceContext & {
   onQuery: (query: string) => void;
   onError: (error: string) => void;
 }) {
   const [state, setState] = useState<RecordingState | 'idle'>('idle');
+  const [preview, setPreview] = useState<{text: string; query?: string; stale?: boolean}>(
+    {text: ''},
+  );
   const recording = useRef<ReturnType<typeof createRecording> | null>(null);
   const location = useRef(referencePoint);
 
@@ -42,7 +45,14 @@ export function useVoiceSearch({
     try {
       const session = createRecording({
         onState: setState,
-        submission: () => ({currentQuery, referencePoint: location.current}),
+        onProgress(event) {
+          setPreview(previous =>
+            event.type === 'transcript'
+              ? {text: event.text, query: previous.query, stale: true}
+              : {text: previous.text, query: event.query, stale: event.stale},
+          );
+        },
+        getContext: () => ({currentQuery, referencePoint: location.current}),
       });
       recording.current = session;
       const query = await session.start();
@@ -51,7 +61,11 @@ export function useVoiceSearch({
         onQuery(query);
       }
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
+      if (
+        !recording.current &&
+        error instanceof DOMException &&
+        error.name === 'AbortError'
+      ) {
         return;
       }
 
@@ -64,12 +78,14 @@ export function useVoiceSearch({
       );
     } finally {
       recording.current = null;
+      setPreview({text: ''});
       setState('idle');
     }
   }
 
   return {
     state,
+    preview,
     start,
     stop: () => recording.current?.stop(),
     resume: () => recording.current?.resume(),
