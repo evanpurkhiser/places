@@ -64,7 +64,6 @@
   box-shadow: 0 2px 8px var(--shadow);
   pointer-events: auto;
   color: var(--muted);
-  overflow-y: auto;
 
   &:focus-within {
     outline: 1px solid var(--accent);

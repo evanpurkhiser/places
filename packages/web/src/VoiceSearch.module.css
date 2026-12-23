@@ -16,9 +16,20 @@
   }
 }
 
+.icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+}
+
 .status {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 20px);
+  width: max-content;
+  max-width: min(230px, 65vw);
+  pointer-events: none;
   right: 0;
   padding: 8px 12px;
   background: var(--surface-raised);

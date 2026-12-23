@@ -106,7 +106,7 @@ export function VoiceSearch({
     <button
       type="button"
       className={styles.trigger}
-      title={state === 'idle' ? 'Tap to record, then tap stop to search' : label}
+      title={state === 'idle' ? 'Tap to record, then tap stop to search' : undefined}
       aria-label={label}
       aria-busy={state === 'starting' || state === 'processing'}
       onPointerDown={() => {
@@ -130,26 +130,22 @@ export function VoiceSearch({
         }
       }}
     >
-      {state === 'idle' ? (
-        <Mic size={18} />
-      ) : state === 'recording' || state === 'full' ? (
-        <>
+      <span className={styles.icon}>
+        {state === 'idle' ? (
+          <Mic size={18} />
+        ) : state === 'recording' || state === 'full' ? (
           <Square size={17} fill="red" stroke="red" />
-          {state === 'full' && (
-            <span className={styles.status} role="status">
-              {label}
-            </span>
-          )}
-        </>
-      ) : (
-        <>
+        ) : (
           <LoaderCircle size={18} className={styles.spinner} />
+        )}
+        {state !== 'idle' && (
           <span className={styles.status} role="status">
-            {label}
-            {state !== 'activating' && ' · Tap to cancel'}
+            {state === 'recording' ? 'Listening' : label}
+            {(state === 'starting' || state === 'loading' || state === 'processing') &&
+              ' · Tap to cancel'}
           </span>
-        </>
-      )}
+        )}
+      </span>
     </button>
   );
 }
