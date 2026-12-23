@@ -18,6 +18,13 @@ import {
 
 export const drawerSnapPoints = ['peek', 'middle', 'full'] as const;
 const dragThreshold = 5;
+const drawerSpring = {type: 'spring', stiffness: 420, damping: 34, mass: 0.85} as const;
+
+interface DrawerDetails {
+  id: string;
+  onClose: () => void;
+}
+
 export type DrawerSnapPoint = (typeof drawerSnapPoints)[number];
 
 function canScroll(target: Element, drawer: HTMLElement, distance: number) {
@@ -44,10 +51,15 @@ function canScroll(target: Element, drawer: HTMLElement, distance: number) {
 export function usePlacesDrawerDrag(
   snapPoint: DrawerSnapPoint,
   onSnapPointChange: (point: DrawerSnapPoint) => void,
+  activeDetails?: DrawerDetails,
 ) {
   const slot = useRef<HTMLDivElement>(null);
   const drawer = useRef<HTMLDivElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
+  const details = useRef<HTMLDivElement>(null);
+  const detailsX = useMotionValue(0);
+  const dismissing = useRef(false);
+  const detailsId = activeDetails?.id;
   const height = useMotionValue(0);
   const dragHeight = useTransform(height, value =>
     value ? `${value}px` : 'var(--drawer-height, auto)',
@@ -62,7 +74,9 @@ export function usePlacesDrawerDrag(
     startHeight: number;
     min: number;
     max: number;
-    phase: 'pending' | 'claimed' | 'dragging';
+    detailsWidth: number;
+    startDetailsX: number;
+    phase: 'pending' | 'claimed' | 'dragging' | 'swiping-back';
   } | null>(null);
   const didDrag = useRef(false);
   const settlingTo = useRef<DrawerSnapPoint | null>(null);
@@ -77,11 +91,25 @@ export function usePlacesDrawerDrag(
     const changedDestination =
       settlingTo.current !== null && settlingTo.current !== snapPoint;
 
-    if (changedDestination || drag.current?.phase === 'dragging') {
+    const resizing = drag.current?.phase === 'dragging';
+
+    if (resizing) {
       drag.current = null;
+    }
+
+    if (changedDestination || resizing) {
       clearAnimatedHeight();
     }
   }, [snapPoint, clearAnimatedHeight]);
+
+  useLayoutEffect(() => {
+    if (drag.current?.phase === 'swiping-back') {
+      drag.current = null;
+    }
+
+    dismissing.current = false;
+    detailsX.jump(0);
+  }, [detailsId, detailsX]);
 
   function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
     const {currentTarget, target} = event;
@@ -103,6 +131,7 @@ export function usePlacesDrawerDrag(
     if (
       !max ||
       !handleHeight ||
+      dismissing.current ||
       target.closest('select, textarea, input[type="range"], [contenteditable="true"]')
     ) {
       return;
@@ -118,6 +147,8 @@ export function usePlacesDrawerDrag(
       startHeight: currentTarget.getBoundingClientRect().height,
       min: Math.min(handleHeight + bottomInset, max),
       max,
+      detailsWidth: details.current?.contains(target) ? details.current.clientWidth : 0,
+      startDetailsX: 0,
       phase: 'pending',
     };
   }
@@ -134,10 +165,19 @@ export function usePlacesDrawerDrag(
     }
 
     if (dy === 0 || Math.abs(dx) > Math.abs(dy)) {
-      if (Math.abs(dx) >= dragThreshold) {
-        drag.current = null;
+      if (Math.abs(dx) < dragThreshold) {
+        return false;
       }
 
+      if (gesture.detailsWidth && (dx > 0 || detailsX.get() > 0)) {
+        gesture.phase = 'swiping-back';
+        gesture.startDetailsX = detailsX.get();
+        detailsX.stop();
+        didDrag.current = true;
+        return true;
+      }
+
+      drag.current = null;
       return false;
     }
 
@@ -163,6 +203,13 @@ export function usePlacesDrawerDrag(
       return;
     }
 
+    if (gesture.phase === 'swiping-back') {
+      detailsX.set(
+        Math.max(0, Math.min(gesture.detailsWidth, gesture.startDetailsX + offset.x)),
+      );
+      return;
+    }
+
     if (gesture.phase !== 'dragging') {
       if (Math.abs(offset.y) < dragThreshold) {
         return;
@@ -181,16 +228,48 @@ export function usePlacesDrawerDrag(
     );
   }
 
-  function finishDrag(velocity?: number) {
+  function finishSwipeBack(width: number, velocity?: number) {
+    const threshold = Math.min(width / 3, 120);
+    const onClose =
+      velocity !== undefined && detailsX.get() >= threshold
+        ? activeDetails?.onClose
+        : undefined;
+    dismissing.current = Boolean(onClose);
+    const destination = onClose ? width : 0;
+
+    if (reduceMotion) {
+      detailsX.jump(destination);
+
+      onClose?.();
+      return;
+    }
+
+    animate(detailsX, destination, {
+      ...drawerSpring,
+      velocity: velocity ?? 0,
+      onComplete: onClose,
+    });
+  }
+
+  function finishDrag(velocity?: PanInfo['velocity']) {
     const gesture = drag.current;
     drag.current = null;
+
+    if (gesture?.phase === 'swiping-back') {
+      finishSwipeBack(
+        gesture.detailsWidth,
+        velocity && Math.max(-2500, Math.min(2500, velocity.x)),
+      );
+      return;
+    }
 
     if (gesture?.phase !== 'dragging') {
       return;
     }
 
     const heights = [gesture.min, Math.max(gesture.min, gesture.max * 0.6), gesture.max];
-    const projected = height.get() + (velocity ?? 0) * 0.18;
+    const releaseVelocity = velocity && Math.max(-2500, Math.min(2500, -velocity.y));
+    const projected = height.get() + (releaseVelocity ?? 0) * 0.18;
     const closest = heights.reduce(
       (best, point, index) =>
         Math.abs(point - projected) < Math.abs(heights[best]! - projected) ? index : best,
@@ -207,11 +286,8 @@ export function usePlacesDrawerDrag(
     }
 
     animate(height, heights[index]!, {
-      type: 'spring',
-      stiffness: 420,
-      damping: 34,
-      mass: 0.85,
-      velocity: velocity ?? 0,
+      ...drawerSpring,
+      velocity: releaseVelocity ?? 0,
       onComplete: clearAnimatedHeight,
     });
   }
@@ -230,7 +306,7 @@ export function usePlacesDrawerDrag(
       return;
     }
 
-    // Claim outward swipes before the browser commits to native scrolling.
+    // Claim drawer gestures before the browser commits to native scrolling.
     if (claimDrag(touch.clientX - gesture.startX, touch.clientY - gesture.startY)) {
       event.preventDefault();
     }
@@ -249,11 +325,7 @@ export function usePlacesDrawerDrag(
     onPan: moveDrag,
     onPanEnd: (event, {velocity}) => {
       if (event.pointerId === drag.current?.pointerId) {
-        finishDrag(
-          event.type === 'pointerup'
-            ? Math.max(-2500, Math.min(2500, -velocity.y))
-            : undefined,
-        );
+        finishDrag(event.type === 'pointerup' ? velocity : undefined);
       }
     },
     onTouchStart: event => {
@@ -275,5 +347,5 @@ export function usePlacesDrawerDrag(
     },
   } satisfies HTMLMotionProps<'div'>;
 
-  return {slot, drawer, handle, drawerProps};
+  return {slot, drawer, handle, drawerProps, details, detailsX};
 }
