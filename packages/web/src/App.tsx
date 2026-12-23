@@ -5,6 +5,7 @@ import {ORPCError} from '@orpc/client';
 import type {PlaceSort, MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
+import {useHotkeys, useKeyHold} from '@tanstack/react-hotkeys';
 import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
 import {
   ChevronDown,
@@ -201,64 +202,34 @@ function PlacesApp({
     return () => window.clearTimeout(timeout);
   }, [search, parsedSearch, applySearch]);
 
+  useHotkeys(
+    [
+      {
+        hotkey: 'Escape',
+        callback: () => setSelectedId(null),
+        options: {enabled: selectedId !== null, ignoreInputs: false},
+      },
+      {
+        hotkey: '[',
+        callback: () => setCollapsed(value => !value),
+      },
+      {
+        hotkey: '/',
+        callback: () => {
+          setSelectedId(null);
+          document.getElementById('search')?.focus();
+        },
+      },
+    ],
+    {ignoreInputs: true, ignoreDefaultPrevented: true, requireReset: true},
+  );
+
+  const shiftPressed = useKeyHold('Shift');
+
   useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setSelectedId(null);
-      }
-
-      const target = event.target;
-      const editing =
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          target.closest(
-            'input, textarea, select, [role="combobox"], [role="listbox"]',
-          ) !== null);
-
-      if (
-        editing ||
-        event.defaultPrevented ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.repeat
-      ) {
-        return;
-      }
-
-      if (event.key === '[') {
-        event.preventDefault();
-        setCollapsed(value => !value);
-      }
-
-      if (event.key === '/') {
-        event.preventDefault();
-        setSelectedId(null);
-        document.getElementById('search')?.focus();
-      }
-    }
-
-    function updateShift(event: KeyboardEvent) {
-      document.documentElement.toggleAttribute('data-shift-pressed', event.shiftKey);
-    }
-
-    function releaseShift() {
-      document.documentElement.removeAttribute('data-shift-pressed');
-    }
-
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('keydown', updateShift);
-    window.addEventListener('keyup', updateShift);
-    window.addEventListener('blur', releaseShift);
-
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('keydown', updateShift);
-      window.removeEventListener('keyup', updateShift);
-      window.removeEventListener('blur', releaseShift);
-      releaseShift();
-    };
-  }, [setSelectedId]);
+    document.documentElement.toggleAttribute('data-shift-pressed', shiftPressed);
+    return () => document.documentElement.removeAttribute('data-shift-pressed');
+  }, [shiftPressed]);
 
   function resetFilters() {
     setSearch('');

@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
+import {useHotkeys} from '@tanstack/react-hotkeys';
 import {motion} from 'motion/react';
 
 import styles from './PlacesDrawer.module.css';
@@ -34,6 +35,16 @@ export function PlacesDrawer({
     onSnapPointChange(drawerSnapPoints[index]!);
   }
 
+  useHotkeys(
+    [
+      {hotkey: 'ArrowUp', callback: () => step(1)},
+      {hotkey: 'ArrowDown', callback: () => step(-1)},
+      {hotkey: 'Home', callback: () => onSnapPointChange('peek')},
+      {hotkey: 'End', callback: () => onSnapPointChange('full')},
+    ],
+    {target: handle},
+  );
+
   return (
     <div className={styles.slot} ref={slot}>
       <motion.div
@@ -50,26 +61,6 @@ export function PlacesDrawer({
           aria-expanded={snapPoint !== 'peek'}
           aria-keyshortcuts="ArrowUp ArrowDown Home End"
           onClick={() => step(snapPoint === 'full' ? -2 : 1)}
-          onKeyDown={event => {
-            switch (event.key) {
-              case 'ArrowUp':
-                step(1);
-                break;
-              case 'ArrowDown':
-                step(-1);
-                break;
-              case 'Home':
-                onSnapPointChange('peek');
-                break;
-              case 'End':
-                onSnapPointChange('full');
-                break;
-              default:
-                return;
-            }
-
-            event.preventDefault();
-          }}
         />
         <div className={styles.panelContent} id="places-content">
           {children}
