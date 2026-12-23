@@ -169,7 +169,7 @@ export function usePlacesDrawerDrag(
         return false;
       }
 
-      if (gesture.detailsWidth && (dx < 0 || detailsX.get() < 0)) {
+      if (gesture.detailsWidth && (dx > 0 || detailsX.get() > 0)) {
         gesture.phase = 'swiping-back';
         gesture.startDetailsX = detailsX.get();
         detailsX.stop();
@@ -205,7 +205,7 @@ export function usePlacesDrawerDrag(
 
     if (gesture.phase === 'swiping-back') {
       detailsX.set(
-        Math.min(0, Math.max(-gesture.detailsWidth, gesture.startDetailsX + offset.x)),
+        Math.max(0, Math.min(gesture.detailsWidth, gesture.startDetailsX + offset.x)),
       );
       return;
     }
@@ -231,11 +231,11 @@ export function usePlacesDrawerDrag(
   function finishSwipeBack(width: number, velocity?: number) {
     const threshold = Math.min(width / 3, 120);
     const onClose =
-      velocity !== undefined && detailsX.get() <= -threshold
+      velocity !== undefined && detailsX.get() >= threshold
         ? activeDetails?.onClose
         : undefined;
     dismissing.current = Boolean(onClose);
-    const destination = onClose ? -width : 0;
+    const destination = onClose ? width : 0;
 
     if (reduceMotion) {
       detailsX.jump(destination);
