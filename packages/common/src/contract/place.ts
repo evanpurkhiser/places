@@ -271,8 +271,11 @@ const tagPlaceInput = assignmentInput.extend({
     ),
 });
 
+const txid = z.int().positive().describe('PostgreSQL transaction ID for Electric sync.');
+
 const untagPlaceResult = placeTag.pick({placeId: true, tagId: true}).extend({
   removed: z.boolean().describe('Whether an existing assignment was removed.'),
+  txid: txid.nullable(),
 });
 
 const syncPlacesResult = z.object({
@@ -346,7 +349,10 @@ export const placeContract = {
     .errors({SERVICE_UNAVAILABLE: {message: 'Google Places search is unavailable.'}})
     .input(z.object({query: googleSearchQuery}))
     .output(googleSearchResults),
-  tag: assignmentAction.meta(mcpTools.places.tag).input(tagPlaceInput).output(placeTag),
+  tag: assignmentAction
+    .meta(mcpTools.places.tag)
+    .input(tagPlaceInput)
+    .output(placeTag.extend({txid})),
   untag: assignmentAction
     .meta(mcpTools.places.untag)
     .input(assignmentInput)

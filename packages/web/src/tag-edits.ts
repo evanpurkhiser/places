@@ -1,21 +1,46 @@
-import type {CatalogTag} from '@places/common/contract/catalog';
+import {createOptimisticAction} from '@tanstack/react-db';
 
-import type {Place} from './catalog.ts';
+import type {CatalogCollections} from './catalog.ts';
+import {rpc} from './rpc.ts';
 
 export interface TagEdit {
   placeId: string;
-  tag: CatalogTag;
+  tagId: string;
   assigned: boolean;
 }
 
-export function applyTagEdits(tags: Place['tags'], edits: TagEdit[]) {
-  return edits.reduce((current, {tag, assigned}) => {
-    if (!assigned) {
-      return current.filter(item => item.id !== tag.id);
-    }
+function saveTag({placeId, tagId, assigned}: TagEdit) {
+  const input = {placeId, tag: tagId};
+  return assigned ? rpc.places.tag.call(input) : rpc.places.untag.call(input);
+}
 
-    return current.some(item => item.id === tag.id)
-      ? current
-      : [...current, {...tag, note: null}];
-  }, tags);
+export async function editTag(
+  placeTags: CatalogCollections['placeTags'] | undefined,
+  edit: TagEdit,
+) {
+  if (!placeTags) {
+    await saveTag(edit);
+    return;
+  }
+
+  const apply = createOptimisticAction<TagEdit>({
+    onMutate: ({placeId, tagId, assigned}) => {
+      const row = {placeId, tagId, note: null};
+
+      if (assigned) {
+        placeTags.insert(row);
+      } else {
+        placeTags.delete(placeTags.getKeyFromItem(row));
+      }
+    },
+    mutationFn: async change => {
+      const {txid} = await saveTag(change);
+
+      if (txid !== null) {
+        await placeTags.utils.awaitTxId(txid);
+      }
+    },
+  });
+
+  await apply(edit).when('settled');
 }

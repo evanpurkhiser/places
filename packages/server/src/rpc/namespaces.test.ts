@@ -2,6 +2,7 @@ import {serve} from '@hono/node-server';
 import {createORPCClient} from '@orpc/client';
 import {RPCLink} from '@orpc/client/fetch';
 import type {Client} from '@places/common/contract';
+import {placeTag} from '@places/common/contract/place';
 import {migrate} from 'drizzle-orm/node-postgres/migrator';
 import {PgBoss} from 'pg-boss';
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
@@ -301,7 +302,7 @@ describe.skipIf(!testUrl)('namespace API and CLI against PostgreSQL', () => {
     const matches = await client.places.list({query: 'tag[cafe]'});
     expect(matches[0]!.tags).toEqual([
       expect.objectContaining({
-        ...assignment,
+        ...placeTag.parse(assignment),
         tag: expect.objectContaining({id: cafe.id, name: 'cafe'}),
       }),
     ]);
@@ -402,7 +403,7 @@ describe.skipIf(!testUrl)('namespace API and CLI against PostgreSQL', () => {
       expect(matches).toHaveLength(1);
       expect(matches[0]!.tags).toEqual([
         expect.objectContaining({
-          ...assignment,
+          ...placeTag.parse(assignment),
           tag: expect.objectContaining({name: 'category.cafe'}),
         }),
       ]);

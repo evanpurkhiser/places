@@ -33,6 +33,9 @@ import {rethrowImportError} from './import-errors.ts';
 
 const api = implement(contract.places).$context<RequestContext>();
 
+// Electric identifies commits by the 32-bit PostgreSQL xid.
+const txid = sql`pg_current_xact_id()::xid::text`.mapWith(Number);
+
 export const placeRouter = api.router({
   update: api.update.handler(async ({input, context: {db}, errors}) => {
     const [updated] = await db
@@ -88,7 +91,7 @@ export const placeRouter = api.router({
               ? {tagId}
               : {note: input.notes === '' ? null : input.notes},
         })
-        .returning();
+        .returning({...getTableColumns(placeTags), txid});
 
       return assignment!;
     }),
@@ -96,12 +99,17 @@ export const placeRouter = api.router({
   untag: api.untag.handler(({input, context: {db}}) =>
     db.transaction(async tx => {
       const tagId = await resolvePlaceTag(tx, input.placeId, input.tag);
-      const removed = await tx
+      const [removed] = await tx
         .delete(placeTags)
         .where(and(eq(placeTags.placeId, input.placeId), eq(placeTags.tagId, tagId)))
-        .returning({tagId: placeTags.tagId});
+        .returning({txid});
 
-      return {placeId: input.placeId, tagId, removed: removed.length > 0};
+      return {
+        placeId: input.placeId,
+        tagId,
+        removed: Boolean(removed),
+        txid: removed?.txid ?? null,
+      };
     }),
   ),
   list: api.list.handler(async ({input, context}) => {

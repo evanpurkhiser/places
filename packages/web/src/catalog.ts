@@ -16,7 +16,6 @@ import {useQuery, useQueryClient, type QueryClient} from '@tanstack/react-query'
 
 import {decodeCatalogCoordinates} from './catalog-geography.ts';
 import {rpc} from './rpc.ts';
-import {applyTagEdits, type TagEdit} from './tag-edits.ts';
 
 const relatedTables = catalogSnapshot.omit({places: true});
 const catalogKey = ['place-catalog'] as const;
@@ -46,9 +45,8 @@ const emptyCatalog: CatalogSnapshot = {
 
 export const CatalogTagsContext = createContext<CatalogTag[]>([]);
 
-export const TagEditsContext = createContext<React.Dispatch<
-  React.SetStateAction<TagEdit[]>
-> | null>(null);
+export type CatalogCollections = Awaited<ReturnType<typeof openCatalog>>;
+export const CatalogCollectionsContext = createContext<CatalogCollections | null>(null);
 
 export type Place = Omit<CatalogSnapshot['places'][number], 'coordinates'> & {
   coordinates: Point;
@@ -116,59 +114,8 @@ async function openCatalog() {
   };
 }
 
-function useTagEdits(places: Map<string, Place>) {
-  const [edits, setEdits] = useState<TagEdit[]>([]);
-  const editedPlaces = useMemo(() => {
-    if (!edits.length) {
-      return places;
-    }
-
-    const result = new Map(places);
-
-    for (const [id, changes] of Map.groupBy(edits, edit => edit.placeId)) {
-      const place = result.get(id);
-
-      if (place) {
-        result.set(id, {...place, tags: applyTagEdits(place.tags, changes)});
-      }
-    }
-
-    return result;
-  }, [places, edits]);
-
-  // The live stream can lag behind a successful RPC.
-  const [previous, setPrevious] = useState(places);
-
-  if (previous !== places) {
-    setPrevious(places);
-    setEdits(current =>
-      current.length
-        ? current.filter((edit, index) => {
-            // An opposite edit may already be queued behind this one.
-            if (
-              current.findIndex(
-                item => item.placeId === edit.placeId && item.tag.id === edit.tag.id,
-              ) !== index
-            ) {
-              return true;
-            }
-
-            const place = places.get(edit.placeId);
-            return (
-              place && place.tags.some(tag => tag.id === edit.tag.id) !== edit.assigned
-            );
-          })
-        : current,
-    );
-  }
-
-  return {editedPlaces, setEdits};
-}
-
 export function useCatalog() {
-  const [collection, setCollection] = useState<Awaited<
-    ReturnType<typeof openCatalog>
-  > | null>();
+  const [collection, setCollection] = useState<CatalogCollections | null>();
   const queryClient = useQueryClient();
   const previousRows = useRef<CatalogSnapshot | null>(null);
 
@@ -246,7 +193,6 @@ export function useCatalog() {
   });
   const rows = (needsSnapshot ? snapshot.data : undefined) ?? liveRows ?? emptyCatalog;
   const catalog = useMemo(() => readCatalog(rows), [rows]);
-  const {editedPlaces, setEdits} = useTagEdits(catalog.places);
   const isReady =
     (places.isEnabled && places.isReady) || (needsSnapshot && snapshot.isSuccess);
   const readyToRefresh = needsSnapshot
@@ -267,8 +213,7 @@ export function useCatalog() {
 
   return {
     ...catalog,
-    places: editedPlaces,
-    setEdits,
+    collections: needsSnapshot ? null : (collection ?? null),
     isReady,
     error: needsSnapshot ? snapshot.error : null,
     retry: snapshot.refetch,
