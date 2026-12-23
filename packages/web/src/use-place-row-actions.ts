@@ -6,6 +6,8 @@ import {
   type PointerEvent,
 } from 'react';
 
+import {matchesKeyboardEvent} from '@tanstack/react-hotkeys';
+
 import type {Place} from './catalog.ts';
 
 const holdDuration = 500;
@@ -79,7 +81,7 @@ export function usePlaceRowActions({
       onPointerCancel: cancelHold,
       onPointerLeave: cancelHold,
       onKeyDown: event => {
-        if (event.shiftKey && event.key === 'Enter') {
+        if (matchesKeyboardEvent(event.nativeEvent, 'Shift+Enter')) {
           event.preventDefault();
 
           if (!event.repeat) {
