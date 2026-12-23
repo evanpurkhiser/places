@@ -23,6 +23,7 @@ export function voiceClickAction(state: State, pointerStart: State | null) {
     case 'full':
       return 'stop';
     case 'starting':
+    case 'loading':
     case 'processing':
       return 'cancel';
   }
@@ -94,6 +95,7 @@ export function VoiceSearch({
   const label = {
     idle: 'Search by voice',
     starting: 'Waiting for microphone',
+    loading: 'Starting audio',
     activating: 'Tap to enable audio',
     recording: 'Stop recording and search',
     full: '30-second limit reached · Tap to search',

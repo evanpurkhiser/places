@@ -10,6 +10,7 @@ it('starts on click and searches only on a separate stop click', () => {
 });
 
 it('keeps recording when the first frame arrives during an activation tap', () => {
+  expect(voiceClickAction('loading', 'loading')).toBe('cancel');
   expect(voiceClickAction('activating', 'activating')).toBe('resume');
   expect(voiceClickAction('recording', 'activating')).toBe('ignore');
   expect(voiceClickAction('recording', 'starting')).toBe('ignore');
