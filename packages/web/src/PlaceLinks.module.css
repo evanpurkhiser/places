@@ -17,7 +17,12 @@
 }
 
 @media (hover: hover) {
-  a.action:hover {
+  .action:hover {
     background: var(--control-hover);
   }
+}
+
+.copyConfirmation {
+  position: absolute;
+  clip-path: inset(50%);
 }

@@ -66,6 +66,7 @@ export function App() {
             selectedId={selectedId}
             selected={selected}
             setSelectedId={setSelectedId}
+            clearSelection={clearSelection}
           />
         </CatalogCollectionsContext>
       </CatalogTagsContext>
@@ -140,11 +141,13 @@ function PlacesApp({
   selectedId,
   selected,
   setSelectedId,
+  clearSelection,
 }: {
   catalog: ReturnType<typeof useCatalog>;
   selectedId: string | null;
   selected: Place | null;
   setSelectedId: (id: string | null) => void;
+  clearSelection: () => void;
 }) {
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [mapTarget, setMapTarget] = useState<{
@@ -213,7 +216,7 @@ function PlacesApp({
     [
       {
         hotkey: 'Escape',
-        callback: () => setSelectedId(null),
+        callback: clearSelection,
         options: {enabled: selectedId !== null, ignoreInputs: false},
       },
       {
@@ -223,7 +226,7 @@ function PlacesApp({
       {
         hotkey: '/',
         callback: () => {
-          setSelectedId(null);
+          clearSelection();
           document.getElementById('search')?.focus();
         },
       },
@@ -280,48 +283,54 @@ function PlacesApp({
             />
           }
           onChange={value => {
-            setSelectedId(null);
+            clearSelection();
             setSearch(value);
           }}
         />
-        <PlacesDrawer snapPoint={snapPoint} onSnapPointChange={setSnapPoint}>
-          {selected ? (
-            <PlaceDetails place={selected} onClose={() => setSelectedId(null)} />
-          ) : (
-            <>
-              <SearchResultsHeading
-                count={visiblePlaces.length}
-                canZoom={
-                  resultsStatus === 'ready' && hasFitTargets(matches.length, mapResult)
+        <PlacesDrawer
+          snapPoint={snapPoint}
+          onSnapPointChange={setSnapPoint}
+          activeDetails={
+            selected
+              ? {
+                  id: selected.id,
+                  content: <PlaceDetails place={selected} onClose={clearSelection} />,
+                  onClose: clearSelection,
                 }
-                onZoom={zoomToFilter}
-                hasBounds={Boolean(bounds)}
-                hasSearch={Boolean(search)}
-                invalidSearch={Boolean(parsedSearch.error)}
-                ordering={ordering}
-                pending={pending}
-                onReset={resetFilters}
-                onSortChange={updateSort}
-              />
-              {catalog.error && (
-                <div className={styles.queryError} role="alert">
-                  <p>{catalog.error.message}</p>
-                  <Button onClick={() => void catalog.retry()}>Try again</Button>
-                </div>
-              )}
-              <SearchResultList
-                listKey={`${debouncedSearch}:${ordering.sort}`}
-                places={listPlaces}
-                hasSearch={Boolean(search)}
-                invalidSearch={Boolean(parsedSearch.error)}
-                pending={pending || result.isFetching}
-                result={result}
-                onReset={resetFilters}
-                onSelect={select}
-                onLocate={showOnMap}
-              />
-            </>
+              : undefined
+          }
+        >
+          <SearchResultsHeading
+            count={visiblePlaces.length}
+            canZoom={
+              resultsStatus === 'ready' && hasFitTargets(matches.length, mapResult)
+            }
+            onZoom={zoomToFilter}
+            hasBounds={Boolean(bounds)}
+            hasSearch={Boolean(search)}
+            invalidSearch={Boolean(parsedSearch.error)}
+            ordering={ordering}
+            pending={pending}
+            onReset={resetFilters}
+            onSortChange={updateSort}
+          />
+          {catalog.error && (
+            <div className={styles.queryError} role="alert">
+              <p>{catalog.error.message}</p>
+              <Button onClick={() => void catalog.retry()}>Try again</Button>
+            </div>
           )}
+          <SearchResultList
+            listKey={`${debouncedSearch}:${ordering.sort}`}
+            places={listPlaces}
+            hasSearch={Boolean(search)}
+            invalidSearch={Boolean(parsedSearch.error)}
+            pending={pending || result.isFetching}
+            result={result}
+            onReset={resetFilters}
+            onSelect={select}
+            onLocate={showOnMap}
+          />
         </PlacesDrawer>
       </aside>
       <section className={styles.mapPane} aria-label="Map of saved places">
@@ -356,7 +365,6 @@ function PlaceSearch({
   return (
     <div className={styles.panelSearch}>
       <div className={styles.searchWrap}>
-        <Search size={18} />
         <textarea
           id="search"
           rows={1}
