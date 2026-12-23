@@ -430,7 +430,9 @@ export function MapView({
     [getMapInsetLeft],
   );
 
-  const pendingPlaceId = useRef(hasView || bounds || fitResults ? null : selectedId);
+  const pendingPlaceId = useRef(
+    [hasView, bounds, fitResults].some(Boolean) ? null : selectedId,
+  );
 
   useEffect(() => {
     if (pendingPlaceId.current !== selectedId) {
