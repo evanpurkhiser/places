@@ -6,12 +6,16 @@ import {
   voiceSampleRate,
   type VoiceSubmission,
 } from '@places/common/contract/voice';
-import {createSpeechDetector} from '@places/common/voice-activity';
 
 import {requestMicrophone} from './microphone.ts';
 import workletUrl from './voice-worklet.js?url&no-inline';
 
-export type RecordingState = 'starting' | 'activating' | 'recording' | 'processing';
+export type RecordingState =
+  | 'starting'
+  | 'activating'
+  | 'recording'
+  | 'full'
+  | 'processing';
 
 function listen(socket: WebSocket, signal: AbortSignal, onReady: () => void) {
   return new Promise<string>((resolve, reject) => {
@@ -39,15 +43,14 @@ function listen(socket: WebSocket, signal: AbortSignal, onReady: () => void) {
 
 interface RecordingOptions {
   onState: (state: RecordingState) => void;
-  isHolding: () => boolean;
   submission: () => VoiceSubmission;
 }
 
-export function createRecording({onState, isHolding, submission}: RecordingOptions) {
+export function createRecording({onState, submission}: RecordingOptions) {
   const controller = new AbortController();
   const {signal} = controller;
   const context = new AudioContext({sampleRate: voiceSampleRate});
-  let finish: (() => void) | undefined = () => controller.abort();
+  let finish: (() => void) | undefined;
   let timeout: number;
 
   function update(state: RecordingState) {
@@ -56,12 +59,11 @@ export function createRecording({onState, isHolding, submission}: RecordingOptio
     const errors = {
       starting: 'Microphone timed out. Check site permissions and try again.',
       activating: 'Audio did not start. Tap the microphone to try again.',
+      full: 'Recording expired. Try again.',
       processing: 'Voice search timed out. Try again.',
     };
 
-    if (state === 'recording') {
-      timeout = window.setTimeout(() => finish?.(), voiceDurationMs);
-    } else {
+    if (state !== 'recording') {
       timeout = window.setTimeout(
         () => controller.abort(new Error(errors[state])),
         12000,
@@ -97,25 +99,35 @@ export function createRecording({onState, isHolding, submission}: RecordingOptio
     const socket = new WebSocket('/api/voice');
 
     try {
+      const release = () => {
+        if (!node.port.onmessage) {
+          return;
+        }
+
+        input.release();
+        node.port.onmessage = null;
+        node.disconnect();
+      };
+
+      function limit() {
+        release();
+        update('full');
+      }
+
       const audio = streamAudio(
         node,
         socket,
-        () => update('recording'),
-        isHolding,
-        () => finish?.(),
+        () => {
+          update('recording');
+          timeout = window.setTimeout(limit, voiceDurationMs);
+        },
+        limit,
       );
 
       finish = () => {
         finish = undefined;
-        input.release();
-        node.port.onmessage = null;
-        node.disconnect();
-
-        if (!audio.finish(submission())) {
-          controller.abort(new Error('No speech detected. Try again.'));
-          return;
-        }
-
+        release();
+        audio.submit(submission());
         update('processing');
       };
 
@@ -155,14 +167,11 @@ function streamAudio(
   node: AudioWorkletNode,
   socket: WebSocket,
   onStart: () => void,
-  isHolding: () => boolean,
-  stop: () => void,
+  onLimit: () => void,
 ) {
   const pending: Array<Int16Array<ArrayBuffer>> = [];
-  const detect = createSpeechDetector();
   let ready = false;
   let frames = 0;
-  let heardSpeech = false;
   let submission: VoiceSubmission | undefined;
 
   node.port.onmessage = ({data}: MessageEvent<Int16Array<ArrayBuffer>>) => {
@@ -178,11 +187,8 @@ function streamAudio(
       pending.push(data);
     }
 
-    const activity = detect(data);
-    heardSpeech = activity !== 'waiting';
-
-    if (frames === voiceFrameLimit || (activity === 'ended' && !isHolding())) {
-      stop();
+    if (frames === voiceFrameLimit) {
+      onLimit();
     }
   };
 
@@ -196,18 +202,12 @@ function streamAudio(
         socket.send(JSON.stringify(submission));
       }
     },
-    finish(value: VoiceSubmission) {
-      if (!heardSpeech) {
-        return false;
-      }
-
+    submit(value: VoiceSubmission) {
       submission = value;
 
       if (ready) {
         socket.send(JSON.stringify(submission));
       }
-
-      return true;
     },
   };
 }

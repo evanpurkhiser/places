@@ -45,20 +45,19 @@ function setup() {
   });
   vi.stubGlobal('WebSocket', socket);
   const session = createRecording({
-    isHolding: () => true,
     onState: vi.fn(),
     submission: () => ({currentQuery: ''}),
   });
   return {session, connect, close, stop, socket, stream, getUserMedia, port, connection};
 }
 
-it('cancels a hold released before the microphone is ready', async () => {
+it('allows cancellation before the microphone is ready', async () => {
   const {session, stop, socket, stream, getUserMedia} = setup();
   const permission = Promise.withResolvers<typeof stream>();
   getUserMedia.mockReturnValue(permission.promise);
   const result = session.start();
 
-  session.stop();
+  session.cancel();
   await expect(result).rejects.toMatchObject({name: 'AbortError'});
 
   permission.resolve(stream);
@@ -81,7 +80,7 @@ it('releases the microphone and clears timers if connecting the source fails', a
   expect(vi.getTimerCount()).toBe(0);
 });
 
-it('submits at the frame limit and keeps processing after release', async () => {
+it('waits for an explicit stop even at the frame limit', async () => {
   const {session, port, connection} = setup();
   const result = session.start();
   await vi.advanceTimersByTimeAsync(0);
@@ -93,10 +92,36 @@ it('submits at the frame limit and keeps processing after release', async () => 
     port.onmessage?.({data: frame});
   }
 
+  expect(connection.send).toHaveBeenCalledTimes(750);
+  session.stop();
   expect(connection.send).toHaveBeenCalledTimes(751);
   expect(connection.send).toHaveBeenLastCalledWith('{"currentQuery":""}');
 
   session.stop();
+  connection.onmessage({data: '{"query":"tag[type.cafe]"}'});
+  await expect(result).resolves.toBe('tag[type.cafe]');
+});
+
+it('keeps recording through initial silence and long pauses until stop', async () => {
+  const {session, port, connection, stop} = setup();
+  const result = session.start();
+  await vi.advanceTimersByTimeAsync(0);
+  connection.onmessage({data: '{"ready":true}'});
+
+  for (const volume of [0, 1000, 0, 1000]) {
+    const data = new Int16Array(960).fill(volume);
+
+    for (let i = 0; i < 100; i++) {
+      port.onmessage?.({data});
+    }
+
+    await vi.advanceTimersByTimeAsync(4000);
+  }
+
+  expect(stop).not.toHaveBeenCalled();
+  expect(connection.send).toHaveBeenCalledTimes(400);
+  session.stop();
+  expect(connection.send).toHaveBeenLastCalledWith('{"currentQuery":""}');
   connection.onmessage({data: '{"query":"tag[type.cafe]"}'});
   await expect(result).resolves.toBe('tag[type.cafe]');
 });
