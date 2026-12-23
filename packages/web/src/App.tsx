@@ -278,43 +278,42 @@ function PlacesApp({
           }}
         />
         <PlacesDrawer snapPoint={snapPoint} onSnapPointChange={setSnapPoint}>
-          {selected ? (
+          {selected && (
             <PlaceDetails place={selected} onClose={() => setSelectedId(null)} />
-          ) : (
-            <>
-              <SearchResultsHeading
-                count={visiblePlaces.length}
-                canZoom={
-                  resultsStatus === 'ready' && hasFitTargets(matches.length, mapResult)
-                }
-                onZoom={zoomToFilter}
-                hasBounds={Boolean(bounds)}
-                hasSearch={Boolean(search)}
-                invalidSearch={Boolean(parsedSearch.error)}
-                ordering={ordering}
-                pending={pending}
-                onReset={resetFilters}
-                onSortChange={updateSort}
-              />
-              {catalog.error && (
-                <div className={styles.queryError} role="alert">
-                  <p>{catalog.error.message}</p>
-                  <Button onClick={() => void catalog.retry()}>Try again</Button>
-                </div>
-              )}
-              <SearchResultList
-                listKey={`${debouncedSearch}:${ordering.sort}`}
-                places={listPlaces}
-                hasSearch={Boolean(search)}
-                invalidSearch={Boolean(parsedSearch.error)}
-                pending={pending || result.isFetching}
-                result={result}
-                onReset={resetFilters}
-                onSelect={select}
-                onLocate={showOnMap}
-              />
-            </>
           )}
+          <div className={styles.placeResults} inert={Boolean(selected)}>
+            <SearchResultsHeading
+              count={visiblePlaces.length}
+              canZoom={
+                resultsStatus === 'ready' && hasFitTargets(matches.length, mapResult)
+              }
+              onZoom={zoomToFilter}
+              hasBounds={Boolean(bounds)}
+              hasSearch={Boolean(search)}
+              invalidSearch={Boolean(parsedSearch.error)}
+              ordering={ordering}
+              pending={pending}
+              onReset={resetFilters}
+              onSortChange={updateSort}
+            />
+            {catalog.error && (
+              <div className={styles.queryError} role="alert">
+                <p>{catalog.error.message}</p>
+                <Button onClick={() => void catalog.retry()}>Try again</Button>
+              </div>
+            )}
+            <SearchResultList
+              listKey={`${debouncedSearch}:${ordering.sort}`}
+              places={listPlaces}
+              hasSearch={Boolean(search)}
+              invalidSearch={Boolean(parsedSearch.error)}
+              pending={pending || result.isFetching}
+              result={result}
+              onReset={resetFilters}
+              onSelect={select}
+              onLocate={showOnMap}
+            />
+          </div>
         </PlacesDrawer>
       </aside>
       <section className={styles.mapPane} aria-label="Map of saved places">
