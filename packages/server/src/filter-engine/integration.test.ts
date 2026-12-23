@@ -3,17 +3,20 @@ import {SearchError} from '@places/common/search';
 import {PgDialect} from 'drizzle-orm/pg-core';
 import {describe, expect, it, vi} from 'vitest';
 
-import {placeFilterEngine} from './index.ts';
+import {placeFilterEngine, validatePlaceQuery} from './index.ts';
 
-async function compile(query: string) {
-  const context = {
+function createTestContext() {
+  return {
     now: Date.now(),
     tagExists: (name: string) => Promise.resolve(name === 'type.cafe'),
     resolvePoint: vi.fn(),
   };
+}
+
+async function compile(query: string) {
   const predicate = await placeFilterEngine.execute(
     placeFilterEngine.prepare(query),
-    context,
+    createTestContext(),
   );
 
   return new PgDialect().sqlToQuery(predicate.sql);
@@ -74,4 +77,21 @@ describe('assembled Places filter engine', () => {
     const empty = await compile('');
     expect(empty.sql).toBe('true');
   });
+});
+
+describe('validatePlaceQuery', () => {
+  it('accepts a styled query using the supplied context', async () => {
+    const query = 'tag[type.cafe] (open[@now] OR open[in:1h]{color:red})';
+
+    await expect(validatePlaceQuery(query, createTestContext())).resolves.toBeUndefined();
+  });
+
+  it.each(['tag[', 'tag[missing]', 'open[6pm, until:2am]', 'open[@now, for:745h]'])(
+    'reports invalid queries as search errors: %s',
+    async query => {
+      await expect(validatePlaceQuery(query, createTestContext())).rejects.toBeInstanceOf(
+        SearchError,
+      );
+    },
+  );
 });
