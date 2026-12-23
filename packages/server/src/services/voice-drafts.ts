@@ -8,34 +8,9 @@ import type {createQueryGenerator} from './voice-query.ts';
 
 type Generate = ReturnType<typeof createQueryGenerator>;
 
-// Limit work on partial speech. Final validation has its own repair budget.
-const maxDrafts = 3;
-const pauseMs = 180;
-
-// Only a closing phrase after a request can corroborate the model's decision.
-const confirmations = [
-  "okay that's good",
-  'okay search',
-  'okay submit',
-  'okay go ahead',
-  "that's all",
-  "that's it",
-  "i'm done",
-  'run the search',
-  'submit the search',
-];
-
-function endsWithConfirmation(text: string) {
-  const words = text
-    .toLowerCase()
-    .replaceAll('’', "'")
-    .replaceAll(/[,.!]+/g, ' ')
-    .trim()
-    .replaceAll(/\s+/g, ' ')
-    .replaceAll(/\bok\b/g, 'okay');
-
-  return confirmations.some(phrase => words.endsWith(` ${phrase}`));
-}
+// After the first previews, wait for a longer pause so late confirmations
+// still reach the model without generating on every partial phrase.
+const fastDrafts = 3;
 
 function sameContext(a: VoiceContext, b: VoiceContext) {
   return (
@@ -66,7 +41,7 @@ export function createVoiceDrafts(
     draft = undefined;
   }
 
-  function startDraft(confirmation: boolean) {
+  function startDraft() {
     const source = text;
     const controller = new AbortController();
     started++;
@@ -86,8 +61,7 @@ export function createVoiceDrafts(
           type: 'draft',
           stale,
           query: result.query,
-          immediateConfirmation:
-            !stale && !submitted && confirmation && result.immediateConfirmation,
+          immediateConfirmation: !stale && !submitted && result.immediateConfirmation,
         });
         previousDraft = result.query;
         return result.query;
@@ -116,25 +90,21 @@ export function createVoiceDrafts(
         return;
       }
 
-      // Reserve one request for a spoken confirmation after the preview budget.
-      const confirmation = endsWithConfirmation(text);
-      if (
-        confirmation ? started <= maxDrafts : text.length >= 12 && started < maxDrafts
-      ) {
-        const source = text;
-        timer = setTimeout(async () => {
-          await draft?.query;
+      const source = text;
+      const pauseMs = started < fastDrafts && source.length >= 12 ? 180 : 650;
 
-          if (
-            !session.signal.aborted &&
-            !submitted &&
-            text === source &&
-            draft?.source !== text
-          ) {
-            startDraft(confirmation);
-          }
-        }, pauseMs);
-      }
+      timer = setTimeout(async () => {
+        await draft?.query;
+
+        if (
+          !session.signal.aborted &&
+          !submitted &&
+          text === source &&
+          draft?.source !== text
+        ) {
+          startDraft();
+        }
+      }, pauseMs);
     },
     async final(transcript: string, context: VoiceContext): Promise<VoiceResult> {
       submitted = true;

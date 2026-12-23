@@ -78,15 +78,24 @@ it.each([
   );
 });
 
-it('limits predictions and reserves a final attempt', async () => {
-  const {drafts, generate} = setup();
+it('coalesces partial speech after the first previews and still accepts late approval', async () => {
+  const {drafts, generate, send} = setup();
   for (let i = 0; i < 6; i++) {
     drafts.partial(text + i);
-    await vi.runAllTimersAsync();
+    await vi.advanceTimersByTimeAsync(200);
   }
   expect(generate).toHaveBeenCalledTimes(3);
-  await drafts.final(text, initial);
+
+  generate.mockResolvedValueOnce({...result, immediateConfirmation: true});
+  drafts.partial(`${text}. Please apply those filters now.`);
+  await vi.runAllTimersAsync();
   expect(generate).toHaveBeenCalledTimes(4);
+  expect(send).toHaveBeenLastCalledWith({
+    type: 'draft',
+    query: result.query,
+    stale: false,
+    immediateConfirmation: true,
+  });
 });
 
 it('aborts the active request on disconnect', async () => {
@@ -126,43 +135,13 @@ it('excludes an unfinished prediction when the final transcript changes', async 
   expect(send).not.toHaveBeenCalledWith(expect.objectContaining({type: 'draft'}));
 });
 
-it.each(["Okay, that's good.", 'OK search!', 'That’s all.', "I'm done.", "That's it."])(
-  'recognizes %s after the normal draft budget is spent',
-  async ending => {
-    const {drafts, generate, send} = setup();
-    for (let i = 0; i < 3; i++) {
-      drafts.partial(`${text} ${i}`);
-      await vi.runAllTimersAsync();
-    }
-
-    generate.mockResolvedValueOnce({...result, immediateConfirmation: true});
-    drafts.partial(`${text}. ${ending}`);
-    await vi.runAllTimersAsync();
-    expect(send).toHaveBeenLastCalledWith({
-      type: 'draft',
-      query: result.query,
-      stale: false,
-      immediateConfirmation: true,
-    });
-  },
-);
-
-it.each([
-  '',
-  ' okay',
-  ' okay search for parks',
-  " that's good",
-  " that's all?",
-  ' do not search',
-  " okay that's good but",
-  ' called "Okay Search"',
-])('requires explicit closing words even if the model approves %s', async suffix => {
+it('allows the model to confirm a short request', async () => {
   const {drafts, generate, send} = setup();
   generate.mockResolvedValueOnce({...result, immediateConfirmation: true});
-  drafts.partial(text + suffix);
+  drafts.partial('Cafes. Go!');
   await vi.runAllTimersAsync();
   expect(send).toHaveBeenLastCalledWith(
-    expect.objectContaining({type: 'draft', immediateConfirmation: false}),
+    expect.objectContaining({type: 'draft', immediateConfirmation: true}),
   );
 });
 

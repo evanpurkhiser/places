@@ -30,10 +30,13 @@ const validateQuery = zodResponsesFunction({
 const instructions = `Translate the transcribed Places search into one expression. Always call validate_query before returning a result. A successful call completes the search.
 Use each validation diagnostic to correct the expression and call validate_query again.
 Default immediateConfirmation to false. Set it true only if the speaker explicitly
-approves submitting this search at the very end of the transcript, for example
+approves submitting this search at the very end of the transcript. Judge intent in
+context, in any language. Examples of explicit approval after a search request include
 "okay, that's good", "okay, search", "that's all", "that's it", or "I'm done".
 A complete request, silence, a pause, "okay" alone, a question, a quote, a place
-name, negation or a correction is not approval. When unsure, return false.
+name, negation or a correction is not approval. Keep listening for "okay, search
+for parks", "that's good, but make them red", and "don't search yet".
+When unsure, return false.
 Preserve the requested constraints. If they cannot be satisfied, use UNSUPPORTED.
 Use UNSUPPORTED if there is no clear spoken request, including silence or background noise.
 Never infer a request from examples or currentQuery alone.
