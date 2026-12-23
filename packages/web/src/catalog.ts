@@ -255,9 +255,11 @@ export function useCatalogMutation<Table extends keyof CatalogCollections, Input
     scope: {id: `place-${placeId}`},
     mutationFn: (input: Input) =>
       runCatalogMutation(collections?.[action.table], action, input),
-    onSuccess: collections
-      ? undefined
-      : () => queryClient.invalidateQueries({queryKey: catalogKey}),
+    onSuccess: status => {
+      if (status !== 'synced') {
+        return queryClient.invalidateQueries({queryKey: catalogKey});
+      }
+    },
   });
 }
 
