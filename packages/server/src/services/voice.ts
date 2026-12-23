@@ -23,10 +23,22 @@ export function createVoiceSearch(
   const client = new OpenAI({apiKey: key, maxRetries: 0});
   const stream = new OpenAIRealtimeWS({intent: 'transcription'}, client);
   const detect = createSpeechDetector();
+  let speaking = false;
   const drafts = createVoiceDrafts(
     createQueryGenerator(client, names, context),
     initial,
-    send,
+    message => {
+      if (
+        message.type === 'draft' &&
+        message.immediateConfirmation &&
+        (speaking || submitted)
+      ) {
+        send({...message, immediateConfirmation: false});
+        return;
+      }
+
+      send(message);
+    },
   );
   let heardSpeech = false;
   let transcript = '';
@@ -134,7 +146,8 @@ export function createVoiceSearch(
   return {
     close,
     append(data: ArrayBufferLike) {
-      heardSpeech ||= detect(new Int16Array(data));
+      speaking = detect(new Int16Array(data));
+      heardSpeech ||= speaking;
       stream.send({
         type: 'input_audio_buffer.append',
         audio: Buffer.from(data).toString('base64'),

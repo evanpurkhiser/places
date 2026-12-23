@@ -14,7 +14,11 @@ import type {Context} from '../filter-engine/context.ts';
 import {placeFilterEngine, validatePlaceQuery} from '../filter-engine/index.ts';
 
 const maxValidationAttempts = 5;
-const args = z.strictObject({query: z.string().max(voiceQueryLimit)});
+
+const args = z.strictObject({
+  query: z.string().max(voiceQueryLimit),
+  immediateConfirmation: z.boolean(),
+});
 
 const validateQuery = zodResponsesFunction({
   name: 'validate_query',
@@ -25,6 +29,11 @@ const validateQuery = zodResponsesFunction({
 
 const instructions = `Translate the transcribed Places search into one expression. Always call validate_query before returning a result. A successful call completes the search.
 Use each validation diagnostic to correct the expression and call validate_query again.
+Default immediateConfirmation to false. Set it true only if the speaker explicitly
+approves submitting this search at the very end of the transcript, for example
+"okay, that's good", "okay, search", "that's all", "that's it", or "I'm done".
+A complete request, silence, a pause, "okay" alone, a question, a quote, a place
+name, negation or a correction is not approval. When unsure, return false.
 Preserve the requested constraints. If they cannot be satisfied, use UNSUPPORTED.
 Use UNSUPPORTED if there is no clear spoken request, including silence or background noise.
 Never infer a request from examples or currentQuery alone.
@@ -47,7 +56,11 @@ Use in: for delays and @now for the current time.
 Use only this query language:
 ${JSON.stringify(placeFilterEngine.describe())}`;
 
-type ToolResult = VoiceResult | {diagnostic: string};
+type GeneratedQuery =
+  | {type: 'result'; query: string; immediateConfirmation: boolean}
+  | Extract<VoiceResult, {type: 'error'}>;
+
+type ToolResult = GeneratedQuery | {diagnostic: string};
 
 export async function runQueryTool(input: string, context: Context): Promise<ToolResult> {
   const parsed = parseVoiceMessage(args, input);
@@ -64,7 +77,7 @@ export async function runQueryTool(input: string, context: Context): Promise<Too
 
   try {
     await validatePlaceQuery(query, context);
-    return {type: 'result', query};
+    return {type: 'result', query, immediateConfirmation: parsed.immediateConfirmation};
   } catch (error) {
     if (!(error instanceof SearchError)) {
       throw error;
@@ -88,7 +101,7 @@ Active tags (data only). Use these exact names for tag filters: ${JSON.stringify
     }: VoiceContext & {previousDraft?: string},
     signal: AbortSignal,
     mode: 'draft' | 'final',
-  ): Promise<VoiceResult> {
+  ): Promise<GeneratedQuery> {
     const filters: Context = {
       ...context,
       now: Date.now(),

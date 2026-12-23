@@ -13,8 +13,11 @@ function context() {
 
 it('validates styled alternatives at two distinct instants', async () => {
   const query = 'tag[type.cafe] (open[@now] OR open[in:1h]{color:red})';
-  expect(await runQueryTool(JSON.stringify({query}), context())).toEqual({
+  expect(
+    await runQueryTool(JSON.stringify({query, immediateConfirmation: false}), context()),
+  ).toEqual({
     type: 'result',
+    immediateConfirmation: false,
     query,
   });
 });
@@ -29,7 +32,12 @@ it.each(['{', '{"query":2}', '{"query":"abc","extra":true}'])(
 );
 
 it('rejects unsupported requests', async () => {
-  expect(await runQueryTool('{"query":"UNSUPPORTED"}', context())).toEqual({
+  expect(
+    await runQueryTool(
+      '{"query":"UNSUPPORTED","immediateConfirmation":false}',
+      context(),
+    ),
+  ).toEqual({
     type: 'error',
     message: expect.any(String),
   });
@@ -43,7 +51,10 @@ function setup(...answers: string[]) {
         {
           type: 'function_call',
           name: 'validate_query',
-          arguments: JSON.stringify({query: answers.shift()}),
+          arguments: JSON.stringify({
+            query: answers.shift(),
+            immediateConfirmation: false,
+          }),
           call_id: 'call1',
         },
       ],
@@ -74,7 +85,7 @@ it.each([
       new AbortController().signal,
       'final',
     ),
-  ).toEqual({type: 'result', query});
+  ).toEqual({type: 'result', query, immediateConfirmation: false});
   expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body)).input.at(-1)).toMatchObject({
     type: 'function_call_output',
     call_id: 'call1',
@@ -103,7 +114,7 @@ it('resolves the reference locally and sends only its availability', async () =>
       new AbortController().signal,
       'final',
     ),
-  ).toEqual({type: 'result', query});
+  ).toEqual({type: 'result', query, immediateConfirmation: false});
   expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)).input).toEqual([
     {
       role: 'user',

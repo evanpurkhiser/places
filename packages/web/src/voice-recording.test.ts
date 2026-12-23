@@ -208,7 +208,12 @@ it('keeps previews separate from submitted searches and ignores late updates', a
     '{"type":"start","context":{"currentQuery":""}}',
   );
   connection.onmessage({data: '{"type":"ready"}'});
-  const draft = {type: 'draft', query: 'tag[type.cafe]', stale: false};
+  const draft = {
+    type: 'draft',
+    query: 'tag[type.cafe]',
+    stale: false,
+    immediateConfirmation: false,
+  };
   connection.onmessage({data: JSON.stringify(draft)});
   expect(onProgress).toHaveBeenCalledWith(draft);
   session.cancel();
@@ -227,4 +232,29 @@ it('releases the microphone if the transcription handshake stalls during capture
   await rejected;
   expect(stop).toHaveBeenCalledOnce();
   expect(connection.close).toHaveBeenCalledOnce();
+});
+
+it('submits once on explicit confirmation and waits for the validated result', async () => {
+  const {session, port, connection, stop, onState} = setup();
+  const result = session.start();
+  await vi.advanceTimersByTimeAsync(0);
+  connection.onmessage({data: '{"type":"ready"}'});
+  port.onmessage?.({data: new Int16Array(960)});
+  const data = JSON.stringify({
+    type: 'draft',
+    query: 'tag[type.cafe]',
+    stale: false,
+    immediateConfirmation: true,
+  });
+  connection.onmessage({data});
+  expect(stop).toHaveBeenCalledOnce();
+  expect(onState).toHaveBeenLastCalledWith('processing');
+  session.stop();
+  connection.onmessage({data});
+  expect(connection.send).toHaveBeenCalledTimes(2);
+  expect(connection.send).toHaveBeenLastCalledWith(
+    '{"type":"submit","context":{"currentQuery":""}}',
+  );
+  connection.onmessage({data: '{"type":"result","query":"tag[type.cafe] open[@now]"}'});
+  await expect(result).resolves.toBe('tag[type.cafe] open[@now]');
 });

@@ -35,7 +35,12 @@ const query = z.string().min(1).max(voiceQueryLimit);
 export const voiceResponse = z.discriminatedUnion('type', [
   z.strictObject({type: z.literal('ready')}),
   z.strictObject({type: z.literal('transcript'), text: z.string()}),
-  z.strictObject({type: z.literal('draft'), stale: z.boolean(), query}),
+  z.strictObject({
+    type: z.literal('draft'),
+    stale: z.boolean(),
+    immediateConfirmation: z.boolean().default(false),
+    query,
+  }),
   z.strictObject({type: z.literal('result'), query}),
   z.strictObject({type: z.literal('error'), message: z.string()}),
 ]);

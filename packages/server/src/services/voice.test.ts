@@ -7,7 +7,11 @@ import {createVoiceSearch} from './voice.ts';
 
 vi.mock('./voice-query.ts', () => ({
   createQueryGenerator: () => () =>
-    Promise.resolve({type: 'result', query: 'tag[type.cafe]'}),
+    Promise.resolve({
+      type: 'result',
+      query: 'tag[type.cafe]',
+      immediateConfirmation: true,
+    }),
 }));
 
 const events = new EventEmitter();
@@ -106,4 +110,27 @@ it('finishes the query independently once transcription completes', async () => 
   await vi.waitFor(() =>
     expect(browser).toHaveBeenLastCalledWith({type: 'result', query: 'tag[type.cafe]'}),
   );
+});
+
+it('keeps listening while speech continues ahead of the transcript', async () => {
+  vi.useFakeTimers();
+  const {search, browser} = setup();
+  try {
+    for (let i = 0; i < 3; i++) {
+      search.append(new Int16Array(960).fill(900).buffer);
+    }
+    events.emit('conversation.item.input_audio_transcription.delta', {
+      delta: 'Show me cafes. Okay, search.',
+    });
+    await vi.runAllTimersAsync();
+    expect(browser).toHaveBeenLastCalledWith({
+      type: 'draft',
+      query: 'tag[type.cafe]',
+      stale: false,
+      immediateConfirmation: false,
+    });
+  } finally {
+    search.close();
+    vi.useRealTimers();
+  }
 });

@@ -12,6 +12,31 @@ type Generate = ReturnType<typeof createQueryGenerator>;
 const maxDrafts = 3;
 const pauseMs = 180;
 
+// Only a closing phrase after a request can corroborate the model's decision.
+const confirmations = [
+  "okay that's good",
+  'okay search',
+  'okay submit',
+  'okay go ahead',
+  "that's all",
+  "that's it",
+  "i'm done",
+  'run the search',
+  'submit the search',
+];
+
+function endsWithConfirmation(text: string) {
+  const words = text
+    .toLowerCase()
+    .replaceAll('’', "'")
+    .replaceAll(/[,.!]+/g, ' ')
+    .trim()
+    .replaceAll(/\s+/g, ' ')
+    .replaceAll(/\bok\b/g, 'okay');
+
+  return confirmations.some(phrase => words.endsWith(` ${phrase}`));
+}
+
 function sameContext(a: VoiceContext, b: VoiceContext) {
   return (
     a.currentQuery === b.currentQuery &&
@@ -41,7 +66,7 @@ export function createVoiceDrafts(
     draft = undefined;
   }
 
-  function startDraft() {
+  function startDraft(confirmation: boolean) {
     const source = text;
     const controller = new AbortController();
     started++;
@@ -56,7 +81,14 @@ export function createVoiceDrafts(
           return null;
         }
 
-        send({type: 'draft', stale: source !== text, query: result.query});
+        const stale = source !== text;
+        send({
+          type: 'draft',
+          stale,
+          query: result.query,
+          immediateConfirmation:
+            !stale && !submitted && confirmation && result.immediateConfirmation,
+        });
         previousDraft = result.query;
         return result.query;
       })
@@ -80,7 +112,15 @@ export function createVoiceDrafts(
 
   return {
     partial(transcript: string) {
-      if (revise(transcript) && text.length >= 12 && started < maxDrafts) {
+      if (!revise(transcript)) {
+        return;
+      }
+
+      // Reserve one request for a spoken confirmation after the preview budget.
+      const confirmation = endsWithConfirmation(text);
+      if (
+        confirmation ? started <= maxDrafts : text.length >= 12 && started < maxDrafts
+      ) {
         const source = text;
         timer = setTimeout(async () => {
           await draft?.query;
@@ -91,7 +131,7 @@ export function createVoiceDrafts(
             text === source &&
             draft?.source !== text
           ) {
-            startDraft();
+            startDraft(confirmation);
           }
         }, pauseMs);
       }
@@ -116,7 +156,13 @@ export function createVoiceDrafts(
         return {type: 'result', query};
       }
 
-      return generate(text, {...context, previousDraft}, session.signal, 'final');
+      const result = await generate(
+        text,
+        {...context, previousDraft},
+        session.signal,
+        'final',
+      );
+      return result.type === 'result' ? {type: 'result', query: result.query} : result;
     },
     close() {
       clearDraft();

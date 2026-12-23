@@ -88,7 +88,13 @@ export function createRecording({onState, getContext, onProgress}: RecordingOpti
 
     const node = new AudioWorkletNode(context, 'voice', {numberOfOutputs: 0});
     context.createMediaStreamSource(input.stream).connect(node);
-    const send = openVoiceSocket(signal, result, getContext, onProgress);
+    const send = openVoiceSocket(signal, result, getContext, event => {
+      onProgress(event);
+
+      if (event.type === 'draft' && event.immediateConfirmation && !event.stale) {
+        finish?.();
+      }
+    });
 
     const release = () => {
       if (!node.port.onmessage) {
