@@ -1,7 +1,8 @@
-import {createContext, useEffect, useMemo, useRef, useState} from 'react';
+import {createContext, useContext, useEffect, useMemo, useRef, useState} from 'react';
 
 import {snakeCamelMapper} from '@electric-sql/client';
 import {
+  catalogPlace,
   catalogSnapshot,
   type CatalogSnapshot,
   type CatalogTag,
@@ -12,12 +13,18 @@ import {
   type ElectricCollectionUtils,
 } from '@tanstack/electric-db-collection';
 import {createCollection, useLiveQuery} from '@tanstack/react-db';
-import {useQuery, useQueryClient, type QueryClient} from '@tanstack/react-query';
+import {
+  useIsMutating,
+  useQuery,
+  useQueryClient,
+  useMutation,
+} from '@tanstack/react-query';
 
 import {decodeCatalogCoordinates} from './catalog-geography.ts';
+import {runCatalogMutation, type CatalogMutation} from './catalog-mutation.ts';
 import {rpc} from './rpc.ts';
 
-const relatedTables = catalogSnapshot.omit({places: true});
+const relatedTables = catalogSnapshot.omit({places: true, place_tags: true});
 const catalogKey = ['place-catalog'] as const;
 
 // Bump a table's version when its persisted shape changes.
@@ -116,8 +123,6 @@ async function openCatalog() {
 
 export function useCatalog() {
   const [collection, setCollection] = useState<CatalogCollections | null>();
-  const queryClient = useQueryClient();
-  const previousRows = useRef<CatalogSnapshot | null>(null);
 
   useEffect(() => {
     void openCatalog().then(setCollection, () => setCollection(null));
@@ -126,7 +131,17 @@ export function useCatalog() {
   const places = useLiveQuery(() => collection?.places);
   const tags = useLiveQuery(() => collection?.tags);
   const namespaces = useLiveQuery(() => collection?.namespaces);
-  const placeTags = useLiveQuery(() => collection?.placeTags);
+
+  // Only assignment fields affect the catalog. Sync metadata changes on acknowledgment.
+  const placeTags = useLiveQuery(q =>
+    collection
+      ? q.from({link: collection.placeTags}).select(({link}) => ({
+          placeId: link.placeId,
+          tagId: link.tagId,
+          note: link.note,
+        }))
+      : undefined,
+  );
   const sources = useLiveQuery(() => collection?.sources);
   const placeSources = useLiveQuery(() => collection?.placeSources);
   const users = useLiveQuery(() => collection?.users);
@@ -141,17 +156,11 @@ export function useCatalog() {
     users,
     placeSaves,
   ];
-  // The other tables hydrate independently and can change while places stay the same.
-  const placeRows = useMemo(
-    () => catalogSnapshot.shape.places.safeParse(places.data ?? emptyCatalog.places),
-    [places.data],
-  );
   const relatedRows = useMemo(
     () =>
       relatedTables.safeParse({
         tags: tags.data ?? emptyCatalog.tags,
         namespaces: namespaces.data ?? emptyCatalog.namespaces,
-        place_tags: placeTags.data ?? emptyCatalog.place_tags,
         sources: sources.data ?? emptyCatalog.sources,
         place_sources: placeSources.data ?? emptyCatalog.place_sources,
         users: users.data ?? emptyCatalog.users,
@@ -160,23 +169,23 @@ export function useCatalog() {
     [
       tags.data,
       namespaces.data,
-      placeTags.data,
       sources.data,
       placeSources.data,
       users.data,
       placeSaves.data,
     ],
   );
-  const liveRows = useMemo(
+  const assignments = useMemo(
     () =>
-      placeRows.success && relatedRows.success
-        ? {places: placeRows.data, ...relatedRows.data}
-        : null,
-    [placeRows, relatedRows],
+      catalogSnapshot.shape.place_tags.safeParse(
+        placeTags.data ?? emptyCatalog.place_tags,
+      ),
+    [placeTags.data],
   );
+  const liveCatalog = useCatalogPlaces(relatedRows.data, places.data, assignments.data);
   const needsSnapshot =
     collection === null ||
-    !liveRows ||
+    !liveCatalog ||
     live.some(query => query.isLoadingError || query.isSyncError);
   const snapshot = useQuery({
     queryKey: catalogKey,
@@ -191,25 +200,19 @@ export function useCatalog() {
       return catalogSnapshot.parse(await response.json());
     },
   });
-  const rows = (needsSnapshot ? snapshot.data : undefined) ?? liveRows ?? emptyCatalog;
-  const catalog = useMemo(() => readCatalog(rows), [rows]);
+  const fallback = useCatalogPlaces(
+    snapshot.data,
+    snapshot.data?.places,
+    snapshot.data?.place_tags,
+  );
+  const catalog = (needsSnapshot ? fallback : null) ?? liveCatalog ?? emptyResult;
   const isReady =
     (places.isEnabled && places.isReady) || (needsSnapshot && snapshot.isSuccess);
   const readyToRefresh = needsSnapshot
     ? snapshot.isSuccess
     : live.every(query => query.isEnabled && query.isReady);
 
-  useEffect(() => {
-    if (!readyToRefresh || previousRows.current === rows) {
-      return;
-    }
-
-    if (previousRows.current) {
-      void queryClient.invalidateQueries({queryKey: rpc.places.searchMap.key()});
-    }
-
-    previousRows.current = rows;
-  }, [readyToRefresh, queryClient, rows]);
+  useRefreshSearch(catalog.places, readyToRefresh);
 
   return {
     ...catalog,
@@ -220,8 +223,42 @@ export function useCatalog() {
   };
 }
 
-export function refreshCatalogSnapshot(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({queryKey: catalogKey});
+function useRefreshSearch(rows: Map<string, Place>, readyToRefresh: boolean) {
+  const queryClient = useQueryClient();
+  const previousRows = useRef<Map<string, Place> | null>(null);
+
+  // Search runs on the server, so wait for optimistic edits to commit.
+  const pending = useIsMutating({mutationKey: catalogKey});
+
+  useEffect(() => {
+    if (pending || !readyToRefresh || previousRows.current === rows) {
+      return;
+    }
+
+    if (previousRows.current) {
+      void queryClient.invalidateQueries({queryKey: rpc.places.searchMap.key()});
+    }
+
+    previousRows.current = rows;
+  }, [pending, readyToRefresh, queryClient, rows]);
+}
+
+export function useCatalogMutation<Table extends keyof CatalogCollections, Input>(
+  placeId: string,
+  action: CatalogMutation<Table, Input>,
+) {
+  const queryClient = useQueryClient();
+  const collections = useContext(CatalogCollectionsContext);
+
+  return useMutation({
+    mutationKey: [...catalogKey, action.table],
+    scope: {id: `place-${placeId}`},
+    mutationFn: (input: Input) =>
+      runCatalogMutation(collections?.[action.table], action, input),
+    onSuccess: collections
+      ? undefined
+      : () => queryClient.invalidateQueries({queryKey: catalogKey}),
+  });
 }
 
 function timestamp(value: string) {
@@ -231,35 +268,72 @@ function timestamp(value: string) {
     .replace(/([+-]\d{2})$/, '$1:00');
 }
 
-function readCatalog(rows: CatalogSnapshot) {
+type CatalogRows = Omit<CatalogSnapshot, 'place_tags' | 'places'>;
+type PlaceRow = CatalogSnapshot['places'][number];
+
+const emptyResult = {
+  places: new Map<string, Place>(),
+  tags: emptyCatalog.tags,
+  namespaces: emptyCatalog.namespaces,
+};
+
+function useCatalogPlaces(
+  rows: CatalogRows | undefined,
+  places: PlaceRow[] = emptyCatalog.places,
+  links?: CatalogSnapshot['place_tags'],
+) {
+  const read = useMemo(() => rows && createCatalogReader(rows), [rows]);
+  return useMemo(() => links && read?.(places, links), [read, places, links]);
+}
+
+// TanStack DB preserves unchanged row identities. Validation is independent of
+// the related tables, which hydrate on their own schedules.
+const validated = new WeakMap<PlaceRow, PlaceRow>();
+
+function validatePlace(row: PlaceRow) {
+  const cached = validated.get(row);
+
+  if (cached) {
+    return cached;
+  }
+
+  const parsed = catalogPlace.safeParse(row);
+
+  if (!parsed.success) {
+    return null;
+  }
+
+  validated.set(row, parsed.data);
+  return parsed.data;
+}
+
+export function createCatalogReader(rows: CatalogRows) {
   const tags = rows.tags
     .filter(tag => !tag.archived)
     .toSorted((a, b) => a.name.localeCompare(b.name));
   const tagsById = new Map(tags.map(tag => [tag.id, tag]));
   const sourcesById = new Map(rows.sources.map(source => [source.id, source]));
-  const placeTags = Map.groupBy(rows.place_tags, link => link.placeId);
   const placeSources = Map.groupBy(rows.place_sources, link => link.placeId);
   const users = new Map(rows.users.map(user => [user.id, user]));
   const placeSaves = Map.groupBy(rows.place_saves, save => save.placeId);
-  const places = new Map<string, Place>();
+  const cache = new WeakMap<
+    PlaceRow,
+    {place: Place; links: CatalogSnapshot['place_tags']}
+  >();
 
-  for (const place of rows.places) {
-    const coordinates = decodeCatalogCoordinates(place.coordinates);
-
-    if (!coordinates) {
-      continue;
-    }
-
-    const tagLinks = placeTags.get(place.id) ?? [];
+  function joinPlace(
+    place: PlaceRow,
+    coordinates: Point,
+    tagLinks: CatalogSnapshot['place_tags'],
+  ): Place {
     const saves = placeSaves.get(place.id) ?? [];
     const sourceLinks = placeSources.get(place.id) ?? [];
-    places.set(place.id, {
+    return {
       ...place,
       coordinates,
       createdAt: timestamp(place.createdAt),
       tags: tagLinks.flatMap(({tagId, note}) => {
         const tag = tagsById.get(tagId);
-
         return tag ? [{...tag, note}] : [];
       }),
       savedBy: saves
@@ -286,8 +360,46 @@ function readCatalog(rows: CatalogSnapshot) {
             ? {...source, description: description || source.description}
             : [];
         }),
-    });
+    };
   }
 
-  return {places, tags, namespaces: rows.namespaces};
+  return (input: PlaceRow[], links: CatalogSnapshot['place_tags']) => {
+    const grouped = Map.groupBy(links, link => link.placeId);
+    const places = new Map<string, Place>();
+
+    for (const row of input) {
+      const previous = cache.get(row);
+      const next = grouped.get(row.id) ?? [];
+
+      if (
+        previous &&
+        previous.links.length === next.length &&
+        next.every(
+          ({tagId, note}, i) =>
+            previous.links[i]?.tagId === tagId && previous.links[i]?.note === note,
+        )
+      ) {
+        places.set(row.id, previous.place);
+        continue;
+      }
+
+      const place = validatePlace(row);
+
+      if (!place) {
+        return null;
+      }
+
+      const coordinates = decodeCatalogCoordinates(place.coordinates);
+
+      if (!coordinates) {
+        continue;
+      }
+
+      const result = joinPlace(place, coordinates, next);
+      cache.set(row, {place: result, links: next});
+      places.set(place.id, result);
+    }
+
+    return {places, tags, namespaces: rows.namespaces};
+  };
 }

@@ -1,4 +1,4 @@
-import {createContext, useContext, useState, type ReactNode} from 'react';
+import {createContext, useContext, useMemo, useState, type ReactNode} from 'react';
 
 import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {useQueryState} from 'nuqs';
@@ -18,16 +18,21 @@ function useSearchState(onTagAdded: () => void) {
     setSearch(appliedSearch);
   }
 
-  function applySearch(value: string) {
-    void setQuerySearch(value);
-  }
-
-  function addTag(name: string) {
-    setSearch(current => appendTagFilter(current, name));
-    onTagAdded();
-  }
-
-  return {search, setSearch, appliedSearch, applySearch, addTag};
+  return useMemo(
+    () => ({
+      search,
+      setSearch,
+      appliedSearch,
+      applySearch(value: string) {
+        void setQuerySearch(value);
+      },
+      addTag(name: string) {
+        setSearch(current => appendTagFilter(current, name));
+        onTagAdded();
+      },
+    }),
+    [search, appliedSearch, setQuerySearch, onTagAdded],
+  );
 }
 
 const SearchContext = createContext<ReturnType<typeof useSearchState> | null>(null);

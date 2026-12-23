@@ -1,24 +1,12 @@
-import {useContext} from 'react';
+import {memo} from 'react';
 
-import {useMutation, useQueryClient} from '@tanstack/react-query';
-
-import {
-  refreshCatalogSnapshot,
-  CatalogCollectionsContext,
-  type Place,
-} from './catalog.ts';
-import {editTag, type TagEdit} from './tag-edits.ts';
+import {useCatalogMutation, type Place} from './catalog.ts';
+import {editTag} from './tag-edits.ts';
 import {TagList} from './TagList.tsx';
 import styles from './Tags.module.css';
 
-export function PlaceTags({place}: {place: Place}) {
-  const queryClient = useQueryClient();
-  const collections = useContext(CatalogCollectionsContext);
-  const mutation = useMutation({
-    scope: {id: `place-tags-${place.id}`},
-    mutationFn: (edit: TagEdit) => editTag(collections?.placeTags, edit),
-    onSettled: () => refreshCatalogSnapshot(queryClient),
-  });
+export const PlaceTags = memo(function PlaceTags({place}: {place: Place}) {
+  const mutation = useCatalogMutation(place.id, editTag);
 
   return (
     <>
@@ -37,4 +25,4 @@ export function PlaceTags({place}: {place: Place}) {
       )}
     </>
   );
-}
+});

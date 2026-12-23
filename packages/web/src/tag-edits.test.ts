@@ -3,6 +3,7 @@ import type {ElectricCollectionUtils} from '@tanstack/electric-db-collection';
 import {createCollection} from '@tanstack/react-db';
 import {expect, it, vi} from 'vitest';
 
+import {runCatalogMutation} from './catalog-mutation.ts';
 import {rpc} from './rpc.ts';
 import {editTag} from './tag-edits.ts';
 
@@ -43,7 +44,7 @@ it('keeps an added tag visible until Electric acknowledges its transaction', asy
     txid: 42,
   });
 
-  const pending = editTag(tags, {...row, assigned: true});
+  const pending = runCatalogMutation(tags, editTag, {...row, assigned: true});
   await vi.waitFor(() => expect(tags.utils.awaitTxId).toHaveBeenCalledWith(42));
   expect(tags.get('a:b')).toMatchObject({...row, note: null});
   sync.resolve(true);
@@ -54,7 +55,7 @@ it('restores the tag and its note when removal fails', async () => {
   const tags = collection([row]);
   vi.mocked(rpc.places.untag.call).mockRejectedValue(new Error('Save failed'));
 
-  const pending = editTag(tags, {...row, assigned: false});
+  const pending = runCatalogMutation(tags, editTag, {...row, assigned: false});
   expect(tags.has('a:b')).toBe(false);
   await expect(pending).rejects.toThrow('Save failed');
   expect(tags.get('a:b')).toMatchObject(row);
