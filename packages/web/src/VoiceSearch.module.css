@@ -17,9 +17,21 @@
   }
 }
 
+.trigger {
+  margin-right: -6px;
+  padding-left: 8px;
+
+  @media (width <= 640px) {
+    padding-left: 16px;
+  }
+}
+
 .cancel {
+  padding-right: 8px;
+
   @media (width <= 640px) {
     margin-right: -8px;
+    padding-right: 16px;
   }
 }
 

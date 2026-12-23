@@ -139,9 +139,9 @@ export function VoiceSearch({
           ) : (
             <LoaderCircle size={18} className={styles.spinner} />
           )}
-          {(state === 'activating' || state === 'full') && (
+          {(state === 'recording' || state === 'activating' || state === 'full') && (
             <span className={styles.status} role="status">
-              {label}
+              {state === 'recording' ? 'Listening…' : label}
             </span>
           )}
         </span>
