@@ -343,6 +343,7 @@ function PlacesApp({
           selected={selected}
           target={mapTarget}
           onSelect={select}
+          onDeselect={() => setSelectedId(null)}
           onBoundsChange={setBounds}
           onUserLocationChange={updateUserLocation}
         />
