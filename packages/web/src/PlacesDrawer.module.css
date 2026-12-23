@@ -1,6 +1,8 @@
 .slot,
 .drawer,
-.panelContent {
+.panelContent,
+.results,
+.details {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -9,6 +11,17 @@
 
 .panelContent {
   position: relative;
+}
+
+.details {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-raised);
+
+  @media (width <= 640px) {
+    background: var(--surface);
+    touch-action: pan-y pinch-zoom;
+  }
 }
 
 .drawer {

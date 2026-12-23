@@ -62,6 +62,7 @@
 
   @media (width <= 640px) {
     overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
   }
 
   p {

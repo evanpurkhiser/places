@@ -16,15 +16,18 @@ export type {DrawerSnapPoint} from './use-places-drawer-drag.ts';
 export function PlacesDrawer({
   snapPoint,
   onSnapPointChange,
+  activeDetails,
   children,
 }: {
   snapPoint: DrawerSnapPoint;
   onSnapPointChange: (point: DrawerSnapPoint) => void;
+  activeDetails?: {id: string; content: ReactNode; onClose: () => void};
   children: ReactNode;
 }) {
-  const {slot, drawer, handle, drawerProps} = usePlacesDrawerDrag(
+  const {slot, drawer, handle, drawerProps, details, detailsX} = usePlacesDrawerDrag(
     snapPoint,
     onSnapPointChange,
+    activeDetails,
   );
 
   function step(direction: number) {
@@ -63,7 +66,19 @@ export function PlacesDrawer({
           onClick={() => step(snapPoint === 'full' ? -2 : 1)}
         />
         <div className={styles.panelContent} id="places-content">
-          {children}
+          <div className={styles.results} inert={Boolean(activeDetails)}>
+            {children}
+          </div>
+          {activeDetails && (
+            <motion.div
+              key={activeDetails.id}
+              className={styles.details}
+              ref={details}
+              style={{x: detailsX}}
+            >
+              {activeDetails.content}
+            </motion.div>
+          )}
         </div>
       </motion.div>
     </div>
