@@ -76,6 +76,7 @@ interface Props {
   selected: Place | null;
   target: {place: Place; request: number} | null;
   onSelect: (place: Place) => void;
+  onDeselect: () => void;
   onBoundsChange: (bounds: Bounds) => void;
   onUserLocationChange: (location: Point, accuracy: number) => void;
 }
@@ -358,6 +359,7 @@ export function MapView({
   target,
   getMapInsetLeft,
   onSelect,
+  onDeselect,
   onBoundsChange,
   onUserLocationChange,
 }: Props) {
@@ -523,6 +525,15 @@ export function MapView({
         onMoveStart={() => setHoveredId(null)}
         onClick={event => {
           const id = event.features?.[0]?.properties.id;
+
+          if (id === undefined) {
+            if (selectedId) {
+              onDeselect();
+            }
+
+            return;
+          }
+
           const place = places.find(place => place.id === id);
 
           if (!place) {
