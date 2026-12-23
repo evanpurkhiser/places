@@ -2,7 +2,7 @@ import {useCallback, useRef, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
 import {useVirtualizer} from '@tanstack/react-virtual';
-import {MapPin} from 'lucide-react';
+import {Check, ClipboardCopy, ClipboardX, MapPin} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
@@ -12,8 +12,29 @@ import styles from './PlaceList.module.css';
 import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
+import {useCopyText} from './use-copy-text.ts';
 import {useOpenHours} from './use-open-hours.ts';
 import {usePlaceRowActions} from './use-place-row-actions.ts';
+
+function CopyPlaceReference({place}: {place: Place}) {
+  const {status, copy} = useCopyText(`${place.name} [${place.id}]`);
+  const Icon = {idle: ClipboardCopy, copied: Check, failed: ClipboardX}[status];
+
+  return (
+    <Button
+      className={links.action}
+      onClick={copy}
+      title={status === 'failed' ? 'Copy failed. Try again' : 'Copy place name and ID'}
+      aria-label={`Copy place name and ID for ${place.name}`}
+    >
+      <Icon size={14} />
+      <span className={links.copyConfirmation} role="status">
+        {status === 'copied' && 'Place name and ID copied'}
+        {status === 'failed' && 'Copy failed'}
+      </span>
+    </Button>
+  );
+}
 
 export function PlaceList({
   places,
@@ -91,6 +112,7 @@ export function PlaceList({
                 >
                   <MapPin size={14} />
                 </a>
+                <CopyPlaceReference place={place} />
               </div>
             </div>
           );
