@@ -29,6 +29,8 @@
 }
 
 .panelSearch {
+  position: relative;
+
   .queryError {
     max-height: 25dvh;
     margin: 6px 0 0;
@@ -50,6 +52,7 @@
 }
 
 .searchWrap {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 6px;
@@ -62,7 +65,6 @@
   box-shadow: 0 2px 8px var(--shadow);
   pointer-events: auto;
   color: var(--muted);
-  overflow-y: auto;
 
   &:focus-within {
     outline: 1px solid var(--accent);

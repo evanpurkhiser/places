@@ -39,6 +39,7 @@ import {
 import {rpc} from './rpc.ts';
 import {SearchProvider, useSearch} from './SearchContext.tsx';
 import {SearchFilterMenu} from './SearchFilterMenu.tsx';
+import {useVoiceSearch, VoiceControls} from './voice/index.ts';
 
 const emptyPlaces: Place[] = [];
 
@@ -136,6 +137,43 @@ function usePlaceSearch(
   };
 }
 
+function useSearchInput() {
+  const {search, setSearch, appliedSearch, applySearch} = useSearch();
+  const parsedSearch = useMemo(() => parseSearch(search), [search]);
+  const [debouncedSearch, setDebouncedSearch] = useState(appliedSearch);
+
+  useEffect(() => {
+    if (parsedSearch.error || (search === appliedSearch && search === debouncedSearch)) {
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearch(search);
+      applySearch(search);
+    }, 600);
+    return () => window.clearTimeout(timeout);
+  }, [search, parsedSearch, appliedSearch, debouncedSearch, applySearch]);
+
+  function applySearchImmediately(value: string) {
+    setSearch(value);
+    setDebouncedSearch(value);
+    applySearch(value);
+  }
+
+  function resetFilters() {
+    applySearchImmediately('');
+  }
+
+  return {
+    search,
+    setSearch,
+    parsedSearch,
+    debouncedSearch,
+    applySearchImmediately,
+    resetFilters,
+  };
+}
+
 function PlacesApp({
   catalog,
   selectedId,
@@ -154,9 +192,14 @@ function PlacesApp({
     place: Place;
     request: number;
   } | null>(null);
-  const {search, setSearch, appliedSearch, applySearch} = useSearch();
-  const parsedSearch = useMemo(() => parseSearch(search), [search]);
-  const [debouncedSearch, setDebouncedSearch] = useState(appliedSearch);
+  const {
+    search,
+    setSearch,
+    parsedSearch,
+    debouncedSearch,
+    applySearchImmediately,
+    resetFilters,
+  } = useSearchInput();
   const panel = useRef<HTMLElement>(null);
   const getMapInsetLeft = useCallback(() => {
     if (
@@ -200,18 +243,6 @@ function PlacesApp({
     catalog.error,
   ]);
 
-  useEffect(() => {
-    if (parsedSearch.error) {
-      return;
-    }
-
-    const timeout = window.setTimeout(() => {
-      setDebouncedSearch(search);
-      applySearch(search);
-    }, 600);
-    return () => window.clearTimeout(timeout);
-  }, [search, parsedSearch, applySearch]);
-
   useHotkeys(
     [
       {
@@ -241,12 +272,6 @@ function PlacesApp({
     return () => document.documentElement.removeAttribute('data-shift-pressed');
   }, [shiftPressed]);
 
-  function resetFilters() {
-    setSearch('');
-    setDebouncedSearch('');
-    applySearch('');
-  }
-
   function updateSort(sort: PlaceSort) {
     setOrdering(current => ({...current, sort}));
   }
@@ -274,7 +299,12 @@ function PlacesApp({
       >
         <PlaceSearch
           search={search}
+          referencePoint={ordering.referenceLocation}
           error={parsedSearch.error?.message}
+          onVoice={value => {
+            clearSelection();
+            applySearchImmediately(value);
+          }}
           filterMenu={
             <SearchFilterMenu
               visiblePlaces={visiblePlaces}
@@ -354,15 +384,25 @@ function PlacesApp({
 
 function PlaceSearch({
   search,
+  referencePoint,
   error,
+  onVoice,
   filterMenu,
   onChange,
 }: {
   search: string;
+  referencePoint?: Point;
   error: string | undefined;
+  onVoice: (query: string) => void;
   filterMenu: ReactNode;
   onChange: (value: string) => void;
 }) {
+  const voice = useVoiceSearch({
+    currentQuery: search,
+    referencePoint,
+    onQuery: onVoice,
+  });
+
   return (
     <div className={styles.panelSearch}>
       <div className={styles.searchWrap}>
@@ -382,8 +422,13 @@ function PlaceSearch({
           }}
           onChange={event => onChange(event.currentTarget.value.replaceAll('\n', ' '))}
         />
-        {filterMenu}
+        <VoiceControls voice={voice} idleAction={filterMenu} />
       </div>
+      {voice.error && (
+        <div className={styles.queryError} role="alert">
+          {voice.error}
+        </div>
+      )}
       {error && (
         <div id="search-error" className={styles.queryError} role="status">
           <p>{error}</p>
