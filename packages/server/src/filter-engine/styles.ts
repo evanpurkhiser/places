@@ -2,7 +2,7 @@ import {
   placeStyle,
   type PlaceAnnotation,
   type PlaceStyle,
-} from '@places/common/contract/place-style';
+} from '@places/common/contract/annotation';
 import type {Expression, Query} from '@places/common/search';
 import {sql, type SQL} from 'drizzle-orm';
 

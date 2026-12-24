@@ -1,4 +1,4 @@
-import type {PlaceStyle} from '@places/common/contract/place-style';
+import type {PlaceStyle} from '@places/common/contract/annotation';
 import type {Map as MapLibreMap, SymbolLayerSpecification} from 'maplibre-gl';
 
 import {mapColor} from './map-color.ts';

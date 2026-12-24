@@ -137,12 +137,11 @@ id["10000000-0000-4000-8000-000000000001"]{icon:⭐, color:gold, variant:large} 
 location[radius(@ref, 1mi)] (tag[type.cafe] OR (tag[type.restaurant] !tag[type.cafe]){opacity:0.3})
 ```
 
-Pins accept `color`, `icon` (one emoji), `variant`
+Places accept `color`, `icon` (one emoji), `variant`
 (`normal` by default, `large`, or `focused` for a pointed pin)
 and `opacity` (0 through 1).
-Each matching branch contributes its attributes.
+Each matching branch contributes its attributes to the place style.
 Children override group defaults and later siblings win ties per attribute.
-Only successful branches contribute pin styles.
 Styles apply after negation,
 so `!open[9am]{color:red, opacity:0.2}` dims places
 that don’t match `open[9am]`.

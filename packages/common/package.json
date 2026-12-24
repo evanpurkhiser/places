@@ -13,7 +13,7 @@
     "./contract/source": "./src/contract/source.ts",
     "./contract/map-color": "./src/contract/map-color.ts",
     "./contract/area": "./src/contract/area.ts",
-    "./contract/place-style": "./src/contract/place-style.ts",
+    "./contract/annotation": "./src/contract/annotation.ts",
     "./contract/place": "./src/contract/place.ts",
     "./contract/catalog": "./src/contract/catalog.ts",
     "./contract/query": "./src/contract/query.ts",

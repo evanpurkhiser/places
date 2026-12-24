@@ -202,12 +202,12 @@ describe('MCP endpoint', () => {
           attributes: expect.arrayContaining([
             expect.objectContaining({
               name: 'variant',
-              appliesTo: 'pin',
+              appliesTo: 'place',
               allowedValues: ['normal', 'large', 'focused'],
             }),
             expect.objectContaining({
               name: 'color',
-              appliesTo: 'pin',
+              appliesTo: 'place',
               namedValues: expect.arrayContaining(['blue']),
               examples: expect.arrayContaining([
                 expect.objectContaining({query: 'tag[type.cafe]{color:red}'}),

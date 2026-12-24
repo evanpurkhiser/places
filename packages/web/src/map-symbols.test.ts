@@ -27,7 +27,7 @@ it('keys sprites by theme, variant, color and emoji', () => {
   });
 });
 
-it('uses the focused style for selection while preserving pin annotations', () => {
+it('uses the focused style for selection while preserving place annotations', () => {
   const style = {color: 'gold', icon: '⭐', opacity: 0.5};
   const focused = pinProperties('light', '☕', {...style, variant: 'focused'});
 

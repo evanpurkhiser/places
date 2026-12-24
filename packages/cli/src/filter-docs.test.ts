@@ -6,9 +6,9 @@ import {formatFilterDocs} from './filter-docs.ts';
 const attributes: QueryDescription['attributes'] = [
   {
     name: 'color',
-    appliesTo: 'pin',
+    appliesTo: 'place',
     namedValues: ['blue', 'red'],
-    description: 'Pin color.',
+    description: 'Place color.',
     examples: [{query: 'tag[cafe]{color:blue}'}],
   },
   {
@@ -60,9 +60,9 @@ it('renders signatures, optional arguments, capabilities, and examples as text',
     ],
   });
 
-  expect(output).toContain('Pin attributes');
+  expect(output).toContain('Place attributes');
   expect(output).toContain('Named values: blue or red');
-  expect(output).toContain('color\n  Pin color.');
+  expect(output).toContain('color\n  Place color.');
   expect(output).toContain('Area attributes\n\noverlay\n  Area color and visibility.');
   expect(output).toContain('Example: tag[cafe]{color:blue}');
   expect(output).toContain('tag[pattern:<text>, notes:<text>?]');

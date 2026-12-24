@@ -25,7 +25,7 @@ const documentedEntry = z.object({
 });
 
 const queryAttributeDescription = documentedEntry.extend({
-  appliesTo: z.string().optional().describe('Map element styled by this attribute.'),
+  appliesTo: z.string().optional().describe('Target styled by this attribute.'),
   allowedValues: z
     .array(z.string())
     .optional()
@@ -56,7 +56,7 @@ const queryFunctionDescription = signature.extend({
 });
 
 export const attributeSyntax =
-  'Attach {key:value, ...} directly to a filter or group in the map URL’s q parameter. Children override group defaults. Later matching siblings win per pin attribute. Area attributes apply to location filters and their enclosing groups.';
+  'Attach {key:value, ...} directly to a filter or group in the map URL’s q parameter. Children override group defaults. Later matching siblings win per place attribute. Area attributes apply to location filters and their enclosing groups.';
 
 export const queryDescription = z.object({
   attributes: z.array(queryAttributeDescription).describe(attributeSyntax),

@@ -3,10 +3,10 @@ import {z} from 'zod';
 
 import {mapView} from '../map-url.ts';
 
+import {placeAnnotation} from './annotation.ts';
 import {areaOverlay} from './area.ts';
 import {importJobId, placeId, sourceId, syncJobId, tagId} from './identifiers.ts';
 import {mcpTools} from './mcp.ts';
-import {placeAnnotation} from './place-style.ts';
 import {placeSourceData, placeSourceDescription, source} from './source.ts';
 import {tag, tagReference} from './tag.ts';
 

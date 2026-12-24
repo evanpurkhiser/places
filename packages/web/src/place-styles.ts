@@ -1,4 +1,4 @@
-import type {PlaceAnnotation, PlaceStyle} from '@places/common/contract/place-style';
+import type {PlaceAnnotation, PlaceStyle} from '@places/common/contract/annotation';
 
 export type PlaceStyles = ReadonlyMap<string, PlaceStyle>;
 

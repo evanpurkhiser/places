@@ -1,13 +1,13 @@
 import {z} from 'zod';
 
+import {placeStyle, pinVariants} from '../../contract/annotation.ts';
 import {mapColor, mapColors} from '../../contract/map-color.ts';
-import {placeStyle, pinVariants} from '../../contract/place-style.ts';
 import {unsignedDecimal} from '../values/helpers/decimal.ts';
 
 import {defineAttribute} from './attribute.ts';
 
 const color = defineAttribute({
-  appliesTo: 'pin',
+  appliesTo: 'place',
   schema: mapColor,
   namedValues: mapColors.options,
   description: 'Set the pin ring and tinted background using a named color or #RRGGBB.',
@@ -21,7 +21,7 @@ const color = defineAttribute({
 });
 
 const icon = defineAttribute({
-  appliesTo: 'pin',
+  appliesTo: 'place',
   schema: placeStyle.shape.icon.unwrap(),
   description: 'Override the pin icon with one emoji.',
   examples: [
@@ -34,7 +34,7 @@ const icon = defineAttribute({
 });
 
 const variant = defineAttribute({
-  appliesTo: 'pin',
+  appliesTo: 'place',
   schema: placeStyle.shape.variant.unwrap(),
   allowedValues: pinVariants.options,
   description: 'Choose a pin variant. Defaults to normal.',
@@ -42,7 +42,7 @@ const variant = defineAttribute({
 });
 
 const opacity = defineAttribute({
-  appliesTo: 'pin',
+  appliesTo: 'place',
   schema: z
     .string()
     .regex(new RegExp(`^${unsignedDecimal}$`))
@@ -58,4 +58,4 @@ const opacity = defineAttribute({
   ],
 });
 
-export const pinAttributes = {color, icon, variant, opacity};
+export const placeAttributes = {color, icon, variant, opacity};
