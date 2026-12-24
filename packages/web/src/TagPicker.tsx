@@ -1,4 +1,4 @@
-import {useContext, useState} from 'react';
+import {use, useMemo, useState} from 'react';
 
 import {Combobox} from '@base-ui/react/combobox';
 import type {CatalogTag} from '@places/common/contract/catalog';
@@ -28,7 +28,19 @@ export function TagPicker({
   const canHover = useCanHover();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const catalogTags = useContext(CatalogTagsContext);
+  const catalogTags = open ? use(CatalogTagsContext) : null;
+  const items = useMemo(() => {
+    if (!catalogTags) {
+      return tags ?? [];
+    }
+
+    const checked = new Set(selected.map(tag => tag.id));
+    return [
+      ...catalogTags.filter(tag => checked.has(tag.id)),
+      ...catalogTags.filter(tag => !checked.has(tag.id)),
+    ];
+  }, [catalogTags, selected, tags]);
+
   const options = (
     <>
       <Combobox.Input
@@ -38,7 +50,11 @@ export function TagPicker({
         placeholder="Search tags…"
       />
       <Combobox.Empty className={styles.status}>No matching tags.</Combobox.Empty>
-      <Combobox.List className={styles.list} data-inline={inline || undefined}>
+      <Combobox.List
+        aria-label="Tags"
+        className={styles.list}
+        data-inline={inline || undefined}
+      >
         {(tag: CatalogTag) => (
           <Combobox.Item
             key={tag.id}
@@ -66,7 +82,7 @@ export function TagPicker({
 
   return (
     <Combobox.Root
-      items={tags ?? catalogTags}
+      items={items}
       highlightItemOnHover={canHover}
       multiple={!inline}
       value={inline ? null : selected}
@@ -123,7 +139,9 @@ export function TagPicker({
               sideOffset={4}
               align="start"
             >
-              <Combobox.Popup className={styles.popup}>{options}</Combobox.Popup>
+              <Combobox.Popup aria-label="Edit tags" className={styles.popup}>
+                {options}
+              </Combobox.Popup>
             </Combobox.Positioner>
           </Combobox.Portal>
         </>
