@@ -5,7 +5,7 @@ import {mapColor} from './map-color.ts';
 
 export const pinVariants = z.enum(['normal', 'large', 'focused']);
 
-export const pinStyle = z.object({
+export const placeStyle = z.object({
   color: mapColor.optional(),
   icon: z
     .string()
@@ -16,11 +16,11 @@ export const pinStyle = z.object({
   opacity: z.number().min(0).max(1).optional(),
 });
 
-export type PinStyle = z.infer<typeof pinStyle>;
+export type PlaceStyle = z.infer<typeof placeStyle>;
 
-export const pinAnnotation = z.object({
+export const placeAnnotation = z.object({
   ids: z.array(placeId),
-  style: pinStyle,
+  style: placeStyle,
 });
 
-export type PinAnnotation = z.infer<typeof pinAnnotation>;
+export type PlaceAnnotation = z.infer<typeof placeAnnotation>;

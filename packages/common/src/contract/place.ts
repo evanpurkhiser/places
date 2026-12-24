@@ -3,10 +3,10 @@ import {z} from 'zod';
 
 import {mapView} from '../map-url.ts';
 
+import {placeAnnotation} from './annotation.ts';
 import {areaOverlay} from './area.ts';
 import {importJobId, placeId, sourceId, syncJobId, tagId} from './identifiers.ts';
 import {mcpTools} from './mcp.ts';
-import {pinAnnotation} from './pin.ts';
 import {placeSourceData, placeSourceDescription, source} from './source.ts';
 import {tag, tagReference} from './tag.ts';
 
@@ -330,7 +330,7 @@ const placeSearch = oc
 const mapResult = z.object({
   overlay: areaOverlay.nullable(),
   ids: z.array(placeId),
-  annotations: z.array(pinAnnotation),
+  annotations: z.array(placeAnnotation),
 });
 
 export type MapResult = z.infer<typeof mapResult>;

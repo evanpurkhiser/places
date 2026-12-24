@@ -1,7 +1,7 @@
 import type {Map} from 'maplibre-gl';
 import {afterEach, expect, it, vi} from 'vitest';
 
-import {pinProperties, pinStylesById, registerMapImages} from './map-symbols.ts';
+import {pinProperties, registerMapImages} from './map-symbols.ts';
 
 it('keys sprites by theme, variant, color and emoji', () => {
   expect(pinProperties('dark', '☕')).toEqual({
@@ -27,7 +27,7 @@ it('keys sprites by theme, variant, color and emoji', () => {
   });
 });
 
-it('uses the focused style for selection while preserving pin annotations', () => {
+it('uses the focused style for selection while preserving place annotations', () => {
   const style = {color: 'gold', icon: '⭐', opacity: 0.5};
   const focused = pinProperties('light', '☕', {...style, variant: 'focused'});
 
@@ -48,20 +48,6 @@ it('uses the same pin for a palette color and its explicit hex value', () => {
   expect(pinProperties('dark', '☕', {color: 'blue'})).toEqual(
     pinProperties('dark', '☕', {color: '#3979de'}),
   );
-});
-
-it('shares the resolved style across pins in each group', () => {
-  const red = {color: 'red'};
-  const blue = {color: 'blue'};
-  const styles = pinStylesById([
-    {ids: ['a', 'b'], style: red},
-    {ids: ['c'], style: blue},
-  ]);
-
-  expect(styles.get('a')).toBe(red);
-  expect(styles.get('b')).toBe(red);
-  expect(styles.get('c')).toBe(blue);
-  expect(styles.get('d')).toBeUndefined();
 });
 
 vi.mock('./pin-emoji.ts', () => ({drawPinEmoji: vi.fn()}));

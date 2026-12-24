@@ -26,10 +26,10 @@ it('serves serializable documentation for the registered query capabilities', as
 
   expect(documentation).toEqual(placeFilterEngine.describe());
   expect(documentation.attributes).toMatchObject([
-    {name: 'color', appliesTo: 'pin'},
-    {name: 'icon', appliesTo: 'pin'},
-    {name: 'variant', appliesTo: 'pin'},
-    {name: 'opacity', appliesTo: 'pin'},
+    {name: 'color', appliesTo: 'place'},
+    {name: 'icon', appliesTo: 'place'},
+    {name: 'variant', appliesTo: 'place'},
+    {name: 'opacity', appliesTo: 'place'},
     {
       name: 'overlay',
       appliesTo: 'area',

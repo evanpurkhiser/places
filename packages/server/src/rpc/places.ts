@@ -24,7 +24,7 @@ import {
 } from '../db/schema.ts';
 import {geographyPoint} from '../filter-engine/geography.ts';
 import {preparePlaceQuery} from '../filter-engine/index.ts';
-import {groupPins} from '../filter-engine/styles.ts';
+import {groupPlaceAnnotations} from '../filter-engine/styles.ts';
 import {enqueueImport, getImportStatus, listImportStatuses} from '../importers/index.ts';
 import {syncQueue, syncPayload} from '../jobs/gmaps-sync.ts';
 
@@ -180,11 +180,15 @@ export const placeRouter = api.router({
     });
   }),
   searchMap: api.searchMap.handler(async ({input, context}) => {
-    const {where, orderBy, pins, overlay} = await orderedPlaceQuery(context, input, {
-      includeMap: true,
-    });
+    const {where, orderBy, placeStyle, overlay} = await orderedPlaceQuery(
+      context,
+      input,
+      {
+        includeMap: true,
+      },
+    );
     const rows = await context.db
-      .select({id: places.id, ...(pins ? {style: pins} : {})})
+      .select({id: places.id, ...(placeStyle ? {style: placeStyle} : {})})
       .from(places)
       .where(where)
       .orderBy(...orderBy);
@@ -192,7 +196,7 @@ export const placeRouter = api.router({
     return {
       overlay,
       ids: rows.map(row => row.id),
-      annotations: pins ? groupPins(rows) : [],
+      annotations: placeStyle ? groupPlaceAnnotations(rows) : [],
     };
   }),
   getLink: api.getLink.handler(({input, context}) => ({
@@ -367,13 +371,13 @@ async function orderedPlaceQuery(
   input: PlaceSearchInput | undefined,
   options?: {includeMap: boolean},
 ) {
-  const {predicate, referencePoint, pins, overlay} = await queryPredicate(
+  const {predicate, referencePoint, placeStyle, overlay} = await queryPredicate(
     context,
     input,
     options,
   );
   return {
-    pins,
+    placeStyle,
     overlay,
     where: predicate,
     orderBy: placeOrder(input?.sort ?? 'recently-saved', referencePoint),
@@ -385,7 +389,7 @@ async function queryPredicate(
   input: Pick<PlaceSearchInput, 'query' | 'referenceLocation'> | undefined,
   options?: {includeMap: boolean},
 ) {
-  const {predicate, referencePoint, pins, overlay} = await preparePlaceQuery(
+  const {predicate, referencePoint, placeStyle, overlay} = await preparePlaceQuery(
     input?.query ?? '',
     {
       ...context,
@@ -404,7 +408,7 @@ async function queryPredicate(
   });
 
   return {
-    pins,
+    placeStyle,
     overlay,
     predicate: and(isNull(places.deletedAt), predicate),
     referencePoint,

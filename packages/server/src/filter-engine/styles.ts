@@ -1,4 +1,8 @@
-import {pinStyle, type PinAnnotation, type PinStyle} from '@places/common/contract/pin';
+import {
+  placeStyle,
+  type PlaceAnnotation,
+  type PlaceStyle,
+} from '@places/common/contract/annotation';
 import type {Expression, Query} from '@places/common/search';
 import {sql, type SQL} from 'drizzle-orm';
 
@@ -20,12 +24,12 @@ function selectStyle<T extends object, K extends keyof T>(
 }
 
 export interface MapPlan {
-  styles: ReadonlyMap<Expression, PinStyle & {overlay?: boolean | string}>;
+  styles: ReadonlyMap<Expression, PlaceStyle & {overlay?: boolean | string}>;
   getPredicate(expression: Expression): PlacePredicate;
 }
 
 /**
- * Compile the pin style for each matching row as a JSONB expression in SELECT.
+ * Compile the place style for each matching row as a JSONB expression in SELECT.
  * Walk the original query tree so each style can reuse the predicate compiled
  * for its branch.
  *
@@ -42,23 +46,26 @@ export interface MapPlan {
  *
  * a place matching both tags gets a blue pin and inherits the group's opacity.
  *
- * Return undefined when the subtree cannot contribute a pin style, so the
+ * Return undefined when the subtree cannot contribute a place style, so the
  * caller can omit the fragment entirely.
  */
-export function compilePins(node: Query, plan: MapPlan): SQL<PinStyle> | undefined {
+export function compilePlaceStyle(
+  node: Query,
+  plan: MapPlan,
+): SQL<PlaceStyle> | undefined {
   if (!node) {
     return;
   }
 
   const attributes = plan.styles.get(node);
-  const defaults = attributes && selectStyle(attributes, pinStyle.shape);
+  const defaults = attributes && selectStyle(attributes, placeStyle.shape);
   const parts: SQL[] =
     defaults && Object.keys(defaults).length
       ? [sql`${JSON.stringify(defaults)}::jsonb`]
       : [];
 
   if (node.type === 'group') {
-    const child = compilePins(node.expression, plan);
+    const child = compilePlaceStyle(node.expression, plan);
 
     if (child) {
       parts.push(child);
@@ -67,7 +74,7 @@ export function compilePins(node: Query, plan: MapPlan): SQL<PinStyle> | undefin
 
   if (node.type === 'and' || node.type === 'or') {
     for (const child of node.children) {
-      const style = compilePins(child, plan);
+      const style = compilePlaceStyle(child, plan);
 
       if (!style) {
         continue;
@@ -81,11 +88,13 @@ export function compilePins(node: Query, plan: MapPlan): SQL<PinStyle> | undefin
     }
   }
 
-  return parts.length ? sql<PinStyle>`(${sql.join(parts, sql` || `)})` : undefined;
+  return parts.length ? sql<PlaceStyle>`(${sql.join(parts, sql` || `)})` : undefined;
 }
 
-export function groupPins(rows: Array<{id: string; style?: PinStyle}>): PinAnnotation[] {
-  const groups = new Map<string, PinAnnotation>();
+export function groupPlaceAnnotations(
+  rows: Array<{id: string; style?: PlaceStyle}>,
+): PlaceAnnotation[] {
+  const groups = new Map<string, PlaceAnnotation>();
 
   for (const {id, style} of rows) {
     if (!style || !Object.keys(style).length) {
