@@ -120,7 +120,7 @@ function VoiceStatus({voice}: {voice: VoiceSearch}) {
       )}
       {preview.query && (
         <code className={styles.draft} data-stale={preview.stale}>
-          {preview.query}
+          <AnimatedWords>{preview.query}</AnimatedWords>
         </code>
       )}
       {state === 'activating' && <span>{labels[state]}</span>}

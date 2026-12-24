@@ -105,6 +105,11 @@
 
   &[data-stale='true'] {
     color: var(--muted);
+
+    /* Keep stale words muted even during their entrance animation. */
+    span {
+      color: inherit !important;
+    }
   }
 }
 
