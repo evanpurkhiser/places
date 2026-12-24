@@ -26,7 +26,8 @@ export function TagList({tags, onAdd, onRemove, disabled}: Props) {
           />
         ))}
       <TagPicker
-        excludedIds={tags.map(tag => tag.id)}
+        selected={tags}
+        onRemove={onRemove}
         onSelect={onAdd}
         disabled={disabled}
       />

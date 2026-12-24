@@ -203,3 +203,14 @@ html[data-shift-pressed] .tagRemove:not(:disabled) {
   color: var(--danger-text);
   font-size: 11px;
 }
+
+.list:not([data-inline]) .item {
+  grid-template-columns: 18px minmax(0, 1fr) 16px;
+  grid-template-areas: 'icon label check' '. description check';
+}
+
+.check {
+  grid-area: check;
+  align-self: center;
+  color: var(--accent);
+}

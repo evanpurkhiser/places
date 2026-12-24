@@ -1,8 +1,8 @@
-import {useContext, useState} from 'react';
+import {use, useMemo, useState} from 'react';
 
 import {Combobox} from '@base-ui/react/combobox';
 import type {CatalogTag} from '@places/common/contract/catalog';
-import {Plus, Tag as TagIcon} from 'lucide-react';
+import {Check, Ellipsis, Tag as TagIcon} from 'lucide-react';
 
 import {CatalogTagsContext} from './catalog.ts';
 import styles from './Tags.module.css';
@@ -10,21 +10,36 @@ import {useCanHover} from './use-can-hover.ts';
 
 interface Props {
   tags?: CatalogTag[];
-  excludedIds?: string[];
+  selected?: CatalogTag[];
+  onRemove?: (tag: CatalogTag) => void;
   inline?: boolean;
   onSelect: (tag: CatalogTag) => void;
   disabled?: boolean;
 }
 
-export function TagPicker({tags, excludedIds, inline, onSelect, disabled}: Props) {
+export function TagPicker({
+  tags,
+  selected = [],
+  onRemove,
+  inline,
+  onSelect,
+  disabled,
+}: Props) {
   const canHover = useCanHover();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const catalogTags = useContext(CatalogTagsContext);
-  const availableTags = tags ?? catalogTags;
-  const items = excludedIds
-    ? availableTags.filter(tag => !excludedIds.includes(tag.id))
-    : availableTags;
+  const catalogTags = open ? use(CatalogTagsContext) : null;
+  const items = useMemo(() => {
+    if (!catalogTags) {
+      return tags ?? [];
+    }
+
+    const checked = new Set(selected.map(tag => tag.id));
+    return [
+      ...catalogTags.filter(tag => checked.has(tag.id)),
+      ...catalogTags.filter(tag => !checked.has(tag.id)),
+    ];
+  }, [catalogTags, selected, tags]);
 
   const options = (
     <>
@@ -35,15 +50,29 @@ export function TagPicker({tags, excludedIds, inline, onSelect, disabled}: Props
         placeholder="Search tags…"
       />
       <Combobox.Empty className={styles.status}>No matching tags.</Combobox.Empty>
-      <Combobox.List className={styles.list} data-inline={inline || undefined}>
+      <Combobox.List
+        aria-label="Tags"
+        className={styles.list}
+        data-inline={inline || undefined}
+      >
         {(tag: CatalogTag) => (
-          <Combobox.Item key={tag.id} value={tag} className={styles.item}>
+          <Combobox.Item
+            key={tag.id}
+            value={tag}
+            disabled={disabled}
+            className={styles.item}
+          >
             <span className={styles.icon} aria-hidden="true">
               {tag.icon?.emoji ?? <TagIcon size={16} />}
             </span>
             <span className={styles.label}>{tag.name}</span>
             {tag.description && (
               <span className={styles.description}>{tag.description}</span>
+            )}
+            {!inline && (
+              <Combobox.ItemIndicator className={styles.check}>
+                <Check size={14} />
+              </Combobox.ItemIndicator>
             )}
           </Combobox.Item>
         )}
@@ -55,7 +84,9 @@ export function TagPicker({tags, excludedIds, inline, onSelect, disabled}: Props
     <Combobox.Root
       items={items}
       highlightItemOnHover={canHover}
-      value={null}
+      multiple={!inline}
+      value={inline ? null : selected}
+      isItemEqualToValue={(a, b) => a.id === b.id}
       inline={inline}
       open={inline || open}
       onOpenChange={value => {
@@ -72,13 +103,23 @@ export function TagPicker({tags, excludedIds, inline, onSelect, disabled}: Props
           .toLocaleLowerCase()
           .includes(query.toLocaleLowerCase())
       }
-      onValueChange={tag => {
-        if (!tag) {
+      onValueChange={next => {
+        if (!Array.isArray(next)) {
+          if (next) {
+            onSelect(next);
+          }
+
           return;
         }
 
-        onSelect(tag);
-        setOpen(false);
+        const removed = selected.find(tag => !next.some(item => item.id === tag.id));
+        const added = next.find(tag => !selected.some(item => item.id === tag.id));
+
+        if (removed) {
+          onRemove?.(removed);
+        } else if (added) {
+          onSelect(added);
+        }
       }}
     >
       {inline ? (
@@ -87,10 +128,10 @@ export function TagPicker({tags, excludedIds, inline, onSelect, disabled}: Props
         <>
           <Combobox.Trigger
             className={`${styles.tag} ${styles.trigger}`}
-            aria-label="Add tag"
-            disabled={disabled}
+            aria-label="Edit tags"
+            disabled={disabled && !open}
           >
-            <Plus size={12} />
+            <Ellipsis size={16} />
           </Combobox.Trigger>
           <Combobox.Portal>
             <Combobox.Positioner
@@ -98,7 +139,9 @@ export function TagPicker({tags, excludedIds, inline, onSelect, disabled}: Props
               sideOffset={4}
               align="start"
             >
-              <Combobox.Popup className={styles.popup}>{options}</Combobox.Popup>
+              <Combobox.Popup aria-label="Edit tags" className={styles.popup}>
+                {options}
+              </Combobox.Popup>
             </Combobox.Positioner>
           </Combobox.Portal>
         </>
