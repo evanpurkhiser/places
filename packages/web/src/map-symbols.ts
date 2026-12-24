@@ -1,6 +1,7 @@
+import type {Map as MapLibreMap, SymbolLayerSpecification} from 'maplibre-gl';
+
 import type {MapColorName} from '@places/common/contract/map-color';
 import type {PinAnnotation, PinStyle} from '@places/common/contract/pin';
-import type {Map as MapLibreMap, SymbolLayerSpecification} from 'maplibre-gl';
 
 import {createPinCanvas} from './pin-canvas.ts';
 import {drawPinEmoji} from './pin-emoji.ts';

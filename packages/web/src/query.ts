@@ -1,3 +1,5 @@
+import {LngLat, LngLatBounds} from 'maplibre-gl';
+
 import type {AreaOverlay} from '@places/common/contract/area';
 import type {CatalogTag} from '@places/common/contract/catalog';
 import type {MapResult, PlaceSort} from '@places/common/contract/place';
@@ -5,7 +7,6 @@ import {QueryPreparer} from '@places/common/filter-engine';
 import {placeFilterEngineDefinition} from '@places/common/filter-engine/places';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {SearchError} from '@places/common/search';
-import {LngLat, LngLatBounds} from 'maplibre-gl';
 
 const preparer = new QueryPreparer(placeFilterEngineDefinition);
 

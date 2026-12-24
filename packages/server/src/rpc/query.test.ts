@@ -1,8 +1,9 @@
 import {createORPCClient} from '@orpc/client';
 import {RPCLink} from '@orpc/client/fetch';
 import {RPCHandler} from '@orpc/server/fetch';
-import type {Client} from '@places/common/contract';
 import {expect, it} from 'vitest';
+
+import type {Client} from '@places/common/contract';
 
 import {placeFilterEngine} from '../filter-engine/index.ts';
 

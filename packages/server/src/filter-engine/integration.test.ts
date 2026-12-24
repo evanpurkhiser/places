@@ -1,7 +1,8 @@
-import {placeFilterEngineDefinition} from '@places/common/filter-engine/places';
-import {SearchError} from '@places/common/search';
 import {PgDialect} from 'drizzle-orm/pg-core';
 import {describe, expect, it, vi} from 'vitest';
+
+import {placeFilterEngineDefinition} from '@places/common/filter-engine/places';
+import {SearchError} from '@places/common/search';
 
 import {placeFilterEngine, validatePlaceQuery} from './index.ts';
 

@@ -1,5 +1,6 @@
-import type {PlaceSourceInput} from '@places/common/contract/source';
 import {and, eq, sql} from 'drizzle-orm';
+
+import type {PlaceSourceInput} from '@places/common/contract/source';
 
 import type {Database} from '../db/index.ts';
 import {importRuns, places, placeSaves, placeSources, placeTags} from '../db/schema.ts';

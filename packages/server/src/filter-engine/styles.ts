@@ -1,6 +1,7 @@
+import {sql, type SQL} from 'drizzle-orm';
+
 import {pinStyle, type PinAnnotation, type PinStyle} from '@places/common/contract/pin';
 import type {Expression, Query} from '@places/common/search';
-import {sql, type SQL} from 'drizzle-orm';
 
 import type {PlacePredicate} from './predicate.ts';
 

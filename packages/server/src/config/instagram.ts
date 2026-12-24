@@ -1,5 +1,6 @@
-import {tagReference} from '@places/common/contract/tag';
 import {z} from 'zod';
+
+import {tagReference} from '@places/common/contract/tag';
 
 export const instagramCaptureConfig = z.strictObject({
   model: z

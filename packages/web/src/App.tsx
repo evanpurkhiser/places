@@ -2,9 +2,6 @@ import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 
 
 import {Button} from '@base-ui/react/button';
 import {ORPCError} from '@orpc/client';
-import type {PlaceSort, MapResult} from '@places/common/contract/place';
-import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {useHotkeys, useKeyHold} from '@tanstack/react-hotkeys';
 import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
 import {
@@ -16,6 +13,10 @@ import {
   Search,
 } from 'lucide-react';
 import {useQueryState} from 'nuqs';
+
+import type {PlaceSort, MapResult} from '@places/common/contract/place';
+import type {Point} from '@places/common/filter-engine/values/geographic-point';
+import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 
 import styles from './App.module.css';
 import {

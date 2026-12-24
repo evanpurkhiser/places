@@ -1,7 +1,8 @@
-import {sourceType} from '@places/common/contract/source';
-import type {source as sourceDefinition} from '@places/common/filter-engine/filters/source';
 import {and, eq, exists, or, sql, type SQL} from 'drizzle-orm';
 import {QueryBuilder} from 'drizzle-orm/pg-core';
+
+import {sourceType} from '@places/common/contract/source';
+import type {source as sourceDefinition} from '@places/common/filter-engine/filters/source';
 
 import {places, placeSources, sources} from '../../db/schema.ts';
 import {matchInstagramCaption} from '../../importers/instagram/filter-engine.ts';

@@ -1,7 +1,8 @@
-import {importTag, placeTag} from '@places/common/contract/place';
-import {placeSourceInput} from '@places/common/contract/source';
 import type {PgBoss} from 'pg-boss';
 import {z} from 'zod';
+
+import {importTag, placeTag} from '@places/common/contract/place';
+import {placeSourceInput} from '@places/common/contract/source';
 
 import type {WorkerQueueConfig} from '../config.ts';
 import type {Database} from '../db/index.ts';

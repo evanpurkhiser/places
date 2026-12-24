@@ -1,12 +1,13 @@
 import {createORPCClient} from '@orpc/client';
 import {RPCLink} from '@orpc/client/fetch';
-import type {Client} from '@places/common/contract';
 import {eq, sql} from 'drizzle-orm';
 import {migrate} from 'drizzle-orm/node-postgres/migrator';
 import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+
+import type {Client} from '@places/common/contract';
 
 import {createApp} from '../app.ts';
 import {configSchema} from '../config.ts';

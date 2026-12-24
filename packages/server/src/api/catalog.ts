@@ -1,3 +1,7 @@
+import {getTableColumns, getTableName, isNull} from 'drizzle-orm';
+import type {PgTable} from 'drizzle-orm/pg-core';
+import {Hono} from 'hono';
+
 import {
   catalogNamespace,
   catalogPlace,
@@ -8,9 +12,6 @@ import {
   catalogTag,
   catalogUser,
 } from '@places/common/contract/catalog';
-import {getTableColumns, getTableName, isNull} from 'drizzle-orm';
-import type {PgTable} from 'drizzle-orm/pg-core';
-import {Hono} from 'hono';
 
 import type {RequestContext} from '../context.ts';
 import {

@@ -1,7 +1,8 @@
-import {instagramSourceData} from '@places/common/contract/source';
 import {and, eq, isNull, sql} from 'drizzle-orm';
 import type OpenAI from 'openai';
 import type {PgBoss} from 'pg-boss';
+
+import {instagramSourceData} from '@places/common/contract/source';
 
 import type {Config} from '../config.ts';
 import type {Database} from '../db/index.ts';

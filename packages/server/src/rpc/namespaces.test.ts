@@ -1,8 +1,6 @@
 import {serve} from '@hono/node-server';
 import {createORPCClient} from '@orpc/client';
 import {RPCLink} from '@orpc/client/fetch';
-import type {Client} from '@places/common/contract';
-import {placeTag} from '@places/common/contract/place';
 import {migrate} from 'drizzle-orm/node-postgres/migrator';
 import {PgBoss} from 'pg-boss';
 import {afterAll, beforeAll, beforeEach, describe, expect, it} from 'vitest';
@@ -11,6 +9,9 @@ import {execFile} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
+
+import type {Client} from '@places/common/contract';
+import {placeTag} from '@places/common/contract/place';
 
 import {createApp} from '../app.ts';
 import {configSchema} from '../config.ts';

@@ -1,6 +1,7 @@
+import {eq} from 'drizzle-orm';
+
 import {InvalidValueError} from '@places/common/filter-engine';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {eq} from 'drizzle-orm';
 
 import type {Database} from '../db/index.ts';
 import {tags} from '../db/schema.ts';

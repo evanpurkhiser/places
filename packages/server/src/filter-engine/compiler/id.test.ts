@@ -1,8 +1,9 @@
-import {SearchError} from '@places/common/search';
 import {PgDialect} from 'drizzle-orm/pg-core';
 import {describe, expect, it, vi} from 'vitest';
 
 import {randomUUID} from 'node:crypto';
+
+import {SearchError} from '@places/common/search';
 
 import {placeFilterEngine} from '../index.ts';
 

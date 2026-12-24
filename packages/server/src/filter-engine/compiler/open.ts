@@ -1,7 +1,8 @@
+import {sql, type SQL} from 'drizzle-orm';
+
 import {InvalidValueError} from '@places/common/filter-engine';
 import type {open as openDefinition} from '@places/common/filter-engine/filters/open';
 import type {Time} from '@places/common/filter-engine/values/time';
-import {sql, type SQL} from 'drizzle-orm';
 
 import {places} from '../../db/schema.ts';
 import type {Context} from '../context.ts';

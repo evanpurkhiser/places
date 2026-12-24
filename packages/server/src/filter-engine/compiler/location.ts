@@ -1,6 +1,7 @@
+import {sql, type SQL} from 'drizzle-orm';
+
 import type {location as locationDefinition} from '@places/common/filter-engine/filters/location';
 import type {GeographicPredicate} from '@places/common/filter-engine/values/geographic-predicate';
-import {sql, type SQL} from 'drizzle-orm';
 
 import {places} from '../../db/schema.ts';
 import {geographyPoint} from '../geography.ts';

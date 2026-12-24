@@ -1,6 +1,3 @@
-import {parseWeeklyHours, type GoogleMetadata} from '@places/common/contract/place';
-import type {Source} from '@places/common/contract/source';
-import type {TagIcon} from '@places/common/contract/tag';
 import {inArray, sql} from 'drizzle-orm';
 import {
   check,
@@ -17,6 +14,10 @@ import {
   unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+
+import {parseWeeklyHours, type GoogleMetadata} from '@places/common/contract/place';
+import type {Source} from '@places/common/contract/source';
+import type {TagIcon} from '@places/common/contract/tag';
 
 // PostGIS accepts EWKT on writes and returns hex EWKB. Convert to named
 // latitude/longitude values in the API projection once the driver is selected.

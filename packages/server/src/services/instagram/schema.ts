@@ -1,6 +1,7 @@
+import {z} from 'zod';
+
 import {namespace} from '@places/common/contract/namespace';
 import {tag} from '@places/common/contract/tag';
-import {z} from 'zod';
 
 import {instagramCaptureConfig, instagramConfig} from '../../config/instagram.ts';
 

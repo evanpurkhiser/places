@@ -1,8 +1,9 @@
 import {useContext, useState} from 'react';
 
 import {Combobox} from '@base-ui/react/combobox';
-import type {CatalogTag} from '@places/common/contract/catalog';
 import {Plus, Tag as TagIcon} from 'lucide-react';
+
+import type {CatalogTag} from '@places/common/contract/catalog';
 
 import {CatalogTagsContext} from './catalog.ts';
 import styles from './Tags.module.css';

@@ -2,13 +2,6 @@ import {createContext, useContext, useEffect, useMemo, useRef, useState} from 'r
 
 import {snakeCamelMapper} from '@electric-sql/client';
 import {
-  catalogPlace,
-  catalogSnapshot,
-  type CatalogSnapshot,
-  type CatalogTag,
-} from '@places/common/contract/catalog';
-import type {Point} from '@places/common/filter-engine/values/geographic-point';
-import {
   electricCollectionOptions,
   type ElectricCollectionUtils,
 } from '@tanstack/electric-db-collection';
@@ -19,6 +12,14 @@ import {
   useQueryClient,
   useMutation,
 } from '@tanstack/react-query';
+
+import {
+  catalogPlace,
+  catalogSnapshot,
+  type CatalogSnapshot,
+  type CatalogTag,
+} from '@places/common/contract/catalog';
+import type {Point} from '@places/common/filter-engine/values/geographic-point';
 
 import {decodeCatalogCoordinates} from './catalog-geography.ts';
 import {runCatalogMutation, type CatalogMutation} from './catalog-mutation.ts';

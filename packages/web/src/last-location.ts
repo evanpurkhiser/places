@@ -1,5 +1,6 @@
-import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {z} from 'zod';
+
+import type {Point} from '@places/common/filter-engine/values/geographic-point';
 
 const key = 'places.lastLocation';
 

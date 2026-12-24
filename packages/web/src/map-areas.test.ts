@@ -1,5 +1,6 @@
-import type {AreaOverlay} from '@places/common/contract/area';
 import {expect, it} from 'vitest';
+
+import type {AreaOverlay} from '@places/common/contract/area';
 
 import {areaFeatures} from './map-areas.ts';
 

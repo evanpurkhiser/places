@@ -1,5 +1,6 @@
-import type {StringValue} from '@places/common/search';
 import {expect, it, vi} from 'vitest';
+
+import type {StringValue} from '@places/common/search';
 
 import type {Context} from '../context.ts';
 

@@ -1,5 +1,6 @@
-import type {FilterCompilerFor, FilterDefinition} from '@places/common/filter-engine';
 import type {SQL} from 'drizzle-orm';
+
+import type {FilterCompilerFor, FilterDefinition} from '@places/common/filter-engine';
 
 import type {Context} from './context.ts';
 

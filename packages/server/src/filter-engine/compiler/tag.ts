@@ -1,5 +1,6 @@
-import type {tag as tagDefinition} from '@places/common/filter-engine/filters/tag';
 import {sql, type SQL} from 'drizzle-orm';
+
+import type {tag as tagDefinition} from '@places/common/filter-engine/filters/tag';
 
 import {places, placeTags, tags} from '../../db/schema.ts';
 import {match, type PlaceCompilerFor} from '../predicate.ts';
