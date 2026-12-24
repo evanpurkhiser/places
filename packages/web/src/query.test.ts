@@ -7,6 +7,7 @@ import {
   parseSearch,
   placesInBounds,
   resultBounds,
+  scoreTagSuggestions,
   sortPlaceTags,
   sortTagsByUsage,
   withUserLocation,
@@ -189,6 +190,36 @@ describe('search tag ordering', () => {
   });
 });
 
+describe('scoreTagSuggestions', () => {
+  const cafe = {id: 'cafe'};
+  const patio = {id: 'patio'};
+  const wifi = {id: 'wifi'};
+  const bakery = {id: 'bakery'};
+  const counts = new Map([
+    ['cafe', 4],
+    ['patio', 1],
+  ]);
+
+  it('weights a partial match by the inverse frequency of the shared tag', () => {
+    const places = [{tags: [cafe, bakery]}, {tags: [patio, wifi]}];
+
+    expect(scoreTagSuggestions([cafe, patio], places, counts)).toEqual(
+      new Map([
+        ['bakery', 0.25],
+        ['wifi', 1],
+      ]),
+    );
+  });
+
+  it('squares the combined overlap before accumulating scores across places', () => {
+    const places = [{tags: [cafe, patio, wifi]}, {tags: [cafe, wifi]}, {tags: [bakery]}];
+
+    expect(scoreTagSuggestions([cafe, patio], places, counts)).toEqual(
+      new Map([['wifi', 2.5]]),
+    );
+  });
+});
+
 describe('place tag suggestions', () => {
   const tags = ['bakery', 'cafe', 'patio', 'wifi', 'brunch', 'bar'].map(id => ({
     id,
@@ -230,20 +261,6 @@ describe('place tag suggestions', () => {
       'brunch',
       'bakery',
     ]);
-  });
-
-  it('gives more weight to overlap with a less common tag', () => {
-    const sample = [['cafe', 'bakery'], ['cafe'], ['cafe'], ['patio', 'wifi']].map(
-      ids => ({tags: ids.map(id => ({id}))}),
-    );
-    const ranked = sortPlaceTags(
-      tags,
-      [{id: 'cafe'}, {id: 'patio'}],
-      sample,
-      countPlaceTags(sample),
-    );
-
-    expect(ranked.map(tag => tag.id).slice(2, 4)).toEqual(['wifi', 'bakery']);
   });
 
   it('uses overall popularity when the selected tag has no companions', () => {

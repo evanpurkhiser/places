@@ -174,16 +174,11 @@ export function sortTagsByUsage<T extends Pick<CatalogTag, 'id' | 'name'>>(
   );
 }
 
-export function sortPlaceTags<T extends Pick<CatalogTag, 'id' | 'name'>>(
-  tags: readonly T[],
+export function scoreTagSuggestions(
   selected: TaggedPlace['tags'],
   places: Iterable<TaggedPlace>,
   totalCounts: ReadonlyMap<string, number>,
 ) {
-  if (!selected.length) {
-    return sortTagsByUsage(tags, totalCounts, totalCounts);
-  }
-
   // Common tags carry less information. Squaring the overlap rewards places
   // that match several selections while still counting partial matches.
   const weights = new Map(
@@ -198,18 +193,35 @@ export function sortPlaceTags<T extends Pick<CatalogTag, 'id' | 'name'>>(
       continue;
     }
 
+    const contribution = overlap ** 2;
+
     for (const {id} of place.tags) {
       if (!weights.has(id)) {
-        scores.set(id, (scores.get(id) ?? 0) + overlap ** 2);
+        scores.set(id, (scores.get(id) ?? 0) + contribution);
       }
     }
   }
 
+  return scores;
+}
+
+export function sortPlaceTags<T extends Pick<CatalogTag, 'id' | 'name'>>(
+  tags: readonly T[],
+  selected: TaggedPlace['tags'],
+  places: Iterable<TaggedPlace>,
+  totalCounts: ReadonlyMap<string, number>,
+) {
+  if (!selected.length) {
+    return sortTagsByUsage(tags, totalCounts, totalCounts);
+  }
+
+  const checked = new Set(selected.map(tag => tag.id));
+  const scores = scoreTagSuggestions(selected, places, totalCounts);
   const ranked = sortTagsByUsage(tags, scores, totalCounts);
 
   return [
-    ...ranked.filter(tag => weights.has(tag.id)),
-    ...ranked.filter(tag => !weights.has(tag.id)),
+    ...ranked.filter(tag => checked.has(tag.id)),
+    ...ranked.filter(tag => !checked.has(tag.id)),
   ];
 }
 
