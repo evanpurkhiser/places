@@ -6,6 +6,12 @@ export type SaveDate =
   | {kind: 'period'; start: Date; end: Date}
   | {kind: 'relative'; interval: string};
 
+const units = new Map([
+  ['d', {name: 'days', max: 365000}],
+  ['mo', {name: 'months', max: 12000}],
+  ['y', {name: 'years', max: 1000}],
+]);
+
 const calendarDate = z.iso.date();
 
 export const saveDate = defineValue<SaveDate>()({
@@ -15,24 +21,28 @@ export const saveDate = defineValue<SaveDate>()({
   literals: true,
   references: false,
   decode: ({value}) => {
-    const relative = /^-([1-9]\d*)(d|mo|y)$/.exec(value);
+    const relative = /^-([1-9]\d*)([a-z]+)$/.exec(value);
 
     if (relative) {
-      const unit =
-        relative[2] === 'd' ? 'days' : relative[2] === 'mo' ? 'months' : 'years';
+      const unit = units.get(relative[2]!);
+
+      if (!unit) {
+        throw new InvalidValueError('Expected d, mo, or y for a relative save date.');
+      }
+
       const amount = Number(relative[1]);
 
-      if (amount > {days: 365000, months: 12000, years: 1000}[unit]) {
+      if (amount > unit.max) {
         throw new InvalidValueError('Relative save date is too far in the past.');
       }
 
-      return {kind: 'relative', interval: `${amount} ${unit}`};
+      return {kind: 'relative', interval: `${amount} ${unit.name}`};
     }
 
-    const date =
-      value.length === 4 ? `${value}-01-01` : value.length === 7 ? `${value}-01` : value;
+    const [year, month, day, extra] = value.split('-');
+    const date = `${year}-${month ?? '01'}-${day ?? '01'}`;
 
-    if (!calendarDate.safeParse(date).success || date.startsWith('0000')) {
+    if (extra !== undefined || year === '0000' || !calendarDate.safeParse(date).success) {
       throw new InvalidValueError(
         'Expected YYYY, YYYY-MM, YYYY-MM-DD, or a relative cutoff such as -7d.',
       );
@@ -41,9 +51,9 @@ export const saveDate = defineValue<SaveDate>()({
     const start = new Date(date);
     const end = new Date(start);
 
-    if (value.length === 4) {
+    if (month === undefined) {
       end.setUTCFullYear(start.getUTCFullYear() + 1);
-    } else if (value.length === 7) {
+    } else if (day === undefined) {
       end.setUTCMonth(start.getUTCMonth() + 1);
     } else {
       end.setUTCDate(start.getUTCDate() + 1);

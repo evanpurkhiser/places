@@ -207,6 +207,8 @@ describe.skipIf(!testUrl)('filter engine with PostgreSQL', () => {
     ['saved[>=2024-03] saved[<2025]', ['Bar']],
     ['saved[2025, by:alice]', ['Cafe']],
     ['saved[2024, by:alice]', ['Bar']],
+    ['savedBy[alice] saved[2024]', ['Bar', 'Cafe']],
+    ['saved[>=2025-03, by:=alice] saved[<2025-04, by:alice]', ['Cafe']],
     ['saved[>=2024, by:evan]', ['Cafe']],
     ['saved[2024, by:unknown]', []],
     ['savedBy[evan]', ['Cafe']],

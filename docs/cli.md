@@ -99,6 +99,8 @@ pnpm places list --sort name
 pnpm places list --sort recently-recommended
 pnpm places list --reference-location 'point(-73.985, 40.726)' --sort distance
 pnpm places list --query 'tag[favorite] AND !tag[visited]'
+pnpm places list --query 'saved[2026-02] tag[type.cafe]'
+pnpm places list --query 'saved[>=-7d, by:vivian]'
 ```
 
 Sort orders: `name`, `recently-saved` (default), `recently-recommended`,

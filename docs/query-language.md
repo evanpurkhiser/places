@@ -65,18 +65,27 @@ source[text:coffee] source[text:cocktails]
 ## Saved dates
 
 `saved` uses the earliest save by default.
-Use `by:` to compare one user's save.
 Calendar dates use UTC.
 Comparisons apply to the whole year, month, or day,
 so `saved[>2024]` starts on January 1, 2025.
-Relative cutoffs count back from the query time in days (`d`), calendar months
-(`mo`), or years (`y`).
+Use `<`, `<=`, `>`, or `>=` with relative cutoffs to count back from the query
+time in days (`d`), calendar months (`mo`), or years (`y`).
 
 ```text
 saved[2024]
 saved[2026-02]
-saved[2026-02-01, by:evan]
+saved[2026-02-01]
 saved[>=2025-06] saved[<2025-09]
+saved[>=-3mo] tag[type.cafe]
+```
+
+Use `saved[2025, by:evan]` to find places Evan saved in 2025.
+Use `savedBy[evan] saved[2025]` to find places first saved by anyone in 2025
+that Evan also saved, even if he saved them later.
+For a personal date range, put `by:` on both bounds.
+
+```text
+saved[>=2025-06, by:evan] saved[<2025-09, by:evan]
 saved[>=-7d, by:vivian]
 ```
 
