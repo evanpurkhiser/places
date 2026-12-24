@@ -11,7 +11,7 @@ import {
   electricCollectionOptions,
   type ElectricCollectionUtils,
 } from '@tanstack/electric-db-collection';
-import {createCollection, useLiveQuery} from '@tanstack/react-db';
+import {createCollection, useLiveQuery, type Collection} from '@tanstack/react-db';
 import {
   useIsMutating,
   useQuery,
@@ -117,48 +117,8 @@ export function useCatalog() {
     void openCatalog().then(setCollection, () => setCollection(null));
   }, []);
 
-  const places = useLiveQuery(() => collection?.places);
-  const tags = useLiveQuery(() => collection?.tags);
-  const namespaces = useLiveQuery(() => collection?.namespaces);
-
-  // Only assignment fields affect the catalog. Sync metadata changes on acknowledgment.
-  const placeTags = useLiveQuery(q =>
-    collection
-      ? q.from({link: collection.placeTags}).select(({link}) => ({
-          placeId: link.placeId,
-          tagId: link.tagId,
-          note: link.note,
-        }))
-      : undefined,
-  );
-  const sources = useLiveQuery(() => collection?.sources);
-  const placeSources = useLiveQuery(() => collection?.placeSources);
-  const users = useLiveQuery(() => collection?.users);
-  const placeSaves = useLiveQuery(() => collection?.placeSaves);
-  const live = [
-    places,
-    tags,
-    namespaces,
-    placeTags,
-    sources,
-    placeSources,
-    users,
-    placeSaves,
-  ];
-  const liveCatalog = useCatalogPlaces({
-    places: useCatalogRows(tables.places.element, places.data),
-    tags: useCatalogRows(tables.tags.element, tags.data),
-    namespaces: useCatalogRows(tables.namespaces.element, namespaces.data),
-    place_tags: useCatalogRows(tables.place_tags.element, placeTags.data),
-    sources: useCatalogRows(tables.sources.element, sources.data),
-    place_sources: useCatalogRows(tables.place_sources.element, placeSources.data),
-    users: useCatalogRows(tables.users.element, users.data),
-    place_saves: useCatalogRows(tables.place_saves.element, placeSaves.data),
-  });
-  const needsSnapshot =
-    collection === null ||
-    !liveCatalog ||
-    live.some(query => query.isLoadingError || query.isSyncError);
+  const live = useLiveCatalog(collection);
+  const needsSnapshot = collection === null || !live.catalog || live.hasError;
   const snapshot = useQuery({
     queryKey: catalogKey,
     enabled: needsSnapshot,
@@ -173,12 +133,9 @@ export function useCatalog() {
     },
   });
   const fallback = useCatalogPlaces(snapshot.data);
-  const catalog = (needsSnapshot ? fallback : null) ?? liveCatalog ?? emptyResult;
-  const isReady =
-    (places.isEnabled && places.isReady) || (needsSnapshot && snapshot.isSuccess);
-  const readyToRefresh = needsSnapshot
-    ? snapshot.isSuccess
-    : live.every(query => query.isEnabled && query.isReady);
+  const catalog = (needsSnapshot ? fallback : null) ?? live.catalog ?? emptyResult;
+  const isReady = live.placesReady || (needsSnapshot && snapshot.isSuccess);
+  const readyToRefresh = needsSnapshot ? snapshot.isSuccess : live.ready;
 
   useRefreshSearch(catalog.places, readyToRefresh);
 
@@ -276,12 +233,71 @@ export function createTableReader<Input extends object, Row extends object>(
   };
 }
 
-function useCatalogRows<Input extends object, Row extends object>(
-  schema: ZodType<Row, Input>,
-  rows: Array<NoInfer<Input>> | undefined,
+function useLiveCatalog(collection: CatalogCollections | null | undefined) {
+  const live = {
+    places: useCatalogTable(collection?.places, tables.places.element),
+    tags: useCatalogTable(collection?.tags, tables.tags.element),
+    namespaces: useCatalogTable(collection?.namespaces, tables.namespaces.element),
+    place_tags: usePlaceTagRows(collection?.placeTags),
+    sources: useCatalogTable(collection?.sources, tables.sources.element),
+    place_sources: useCatalogTable(
+      collection?.placeSources,
+      tables.place_sources.element,
+    ),
+    users: useCatalogTable(collection?.users, tables.users.element),
+    place_saves: useCatalogTable(collection?.placeSaves, tables.place_saves.element),
+  };
+  const queries = Object.values(live).map(table => table.query);
+  const catalog = useCatalogPlaces({
+    places: live.places.rows,
+    tags: live.tags.rows,
+    namespaces: live.namespaces.rows,
+    place_tags: live.place_tags.rows,
+    sources: live.sources.rows,
+    place_sources: live.place_sources.rows,
+    users: live.users.rows,
+    place_saves: live.place_saves.rows,
+  });
+
+  return {
+    catalog,
+    placesReady: live.places.query.isEnabled && live.places.query.isReady,
+    ready: queries.every(query => query.isEnabled && query.isReady),
+    hasError: queries.some(query => query.isLoadingError || query.isSyncError),
+  };
+}
+
+function useCatalogTable<Row extends object>(
+  collection: Collection<Row> | undefined,
+  schema: ZodType<Row, object>,
 ) {
+  const query = useLiveQuery(() => collection);
   const read = useMemo(() => createTableReader(schema), [schema]);
-  return useMemo(() => read(rows), [read, rows]);
+  const rows = useMemo(() => read(query.data), [read, query.data]);
+
+  return {query, rows};
+}
+
+type PlaceTag = CatalogSnapshot['place_tags'][number];
+
+// Zod projects only assignment fields, so sync metadata changes leave the list alone.
+function selectPlaceTag({link}: {link: PlaceTag}) {
+  return {assignment: tables.place_tags.element.safeParse(link).data ?? null};
+}
+
+export function usePlaceTagRows<Row extends PlaceTag, Key extends string | number>(
+  collection: Collection<Row, Key> | undefined,
+) {
+  const query = useLiveQuery({
+    queryKey: [...catalogKey, collection?.id ?? null],
+    query: q => collection && q.from({link: collection}).fn.select(selectPlaceTag),
+  });
+  const rows = useMemo(() => {
+    const links = query.data?.map(row => row.assignment) ?? [];
+    return links.every(link => link !== null) ? links : null;
+  }, [query.data]);
+
+  return {query, rows};
 }
 
 type CatalogTables = {[K in keyof CatalogSnapshot]: CatalogSnapshot[K] | null};
