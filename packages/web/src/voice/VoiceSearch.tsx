@@ -68,7 +68,7 @@ function VoiceButton({voice}: {voice: VoiceSearch}) {
   return (
     <Button
       type="button"
-      className={styles.trigger}
+      className={styles.control}
       title={
         state === 'idle' ? 'Tap to record, then tap the checkmark to search' : undefined
       }
@@ -93,7 +93,7 @@ function VoiceButton({voice}: {voice: VoiceSearch}) {
 function CancelVoiceButton({onClick}: {onClick: () => void}) {
   return (
     <Button
-      className={styles.cancel}
+      className={styles.control}
       aria-label="Cancel voice search"
       title="Cancel voice search"
       onClick={onClick}
