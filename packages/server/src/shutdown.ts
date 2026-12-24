@@ -6,14 +6,10 @@ export async function closeServer(server: ServerType, sockets: WebSocketServer) 
   const drained = new Promise<void>(resolve => sockets.close(() => resolve()));
   const stopped = new Promise<void>(resolve => server.close(() => resolve()));
 
-  for (const client of sockets.clients) {
-    client.close(1001, 'Server shutting down');
-  }
+  sockets.clients.forEach(client => client.close(1001, 'Server shutting down'));
 
   const deadline = setTimeout(() => {
-    for (const client of sockets.clients) {
-      client.terminate();
-    }
+    sockets.clients.forEach(client => client.terminate());
   }, 2000).unref();
 
   await Promise.all([drained, stopped]);

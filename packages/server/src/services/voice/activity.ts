@@ -5,7 +5,10 @@ const quietFramesToPause = 4;
 type SpeechActivity = 'silent' | 'speaking' | 'paused';
 
 /**
- * Estimates whether the user is speaking from successive 40 ms PCM frames.
+ * Ignore transcripts until the microphone captures speech and defer spoken
+ * confirmation until the speaker pauses. A pause keeps the recording open.
+ *
+ * Each 40 ms PCM frame contributes one root mean square amplitude reading.
  * Three frames above the energy threshold indicate speech. Four consecutive
  * quiet frames reset the count, allowing brief gaps between syllables.
  */
