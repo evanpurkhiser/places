@@ -1,8 +1,9 @@
 import {z} from 'zod';
 
+import type {Argument} from '../../search/types.ts';
 import {defineValue, InvalidValueError} from '../definitions.ts';
 
-export type SaveDate =
+export type DateValue =
   | {kind: 'period'; start: Date; end: Date}
   | {kind: 'relative'; interval: string};
 
@@ -14,8 +15,8 @@ const units = new Map([
 
 const calendarDate = z.iso.date();
 
-export const saveDate = defineValue<SaveDate>()({
-  name: 'save date',
+export const date = defineValue<DateValue>()({
+  name: 'date',
   description:
     'UTC year, month, or day (YYYY, YYYY-MM, YYYY-MM-DD), or a relative cutoff such as -7d, -3mo, or -1y.',
   literals: true,
@@ -27,28 +28,28 @@ export const saveDate = defineValue<SaveDate>()({
       const unit = units.get(relative[2]!);
 
       if (!unit) {
-        throw new InvalidValueError('Expected d, mo, or y for a relative save date.');
+        throw new InvalidValueError('Expected d, mo, or y for a relative date.');
       }
 
       const amount = Number(relative[1]);
 
       if (amount > unit.max) {
-        throw new InvalidValueError('Relative save date is too far in the past.');
+        throw new InvalidValueError('Relative date is too far in the past.');
       }
 
       return {kind: 'relative', interval: `${amount} ${unit.name}`};
     }
 
     const [year, month, day, extra] = value.split('-');
-    const date = `${year}-${month ?? '01'}-${day ?? '01'}`;
+    const iso = `${year}-${month ?? '01'}-${day ?? '01'}`;
 
-    if (extra !== undefined || year === '0000' || !calendarDate.safeParse(date).success) {
+    if (extra !== undefined || year === '0000' || !calendarDate.safeParse(iso).success) {
       throw new InvalidValueError(
         'Expected YYYY, YYYY-MM, YYYY-MM-DD, or a relative cutoff such as -7d.',
       );
     }
 
-    const start = new Date(date);
+    const start = new Date(iso);
     const end = new Date(start);
 
     if (month === undefined) {
@@ -62,3 +63,15 @@ export const saveDate = defineValue<SaveDate>()({
     return {kind: 'period', start, end};
   },
 });
+
+export function validateDateComparison(argument: Argument) {
+  const {value, operator} = argument;
+
+  if (
+    value.type === 'string' &&
+    value.value.startsWith('-') &&
+    (operator === null || operator === '=')
+  ) {
+    return 'Relative dates require <, <=, >, or >=. Try >=-7d.';
+  }
+}

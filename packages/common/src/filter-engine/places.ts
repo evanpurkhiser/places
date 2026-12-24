@@ -13,6 +13,7 @@ import {point} from './functions/point.ts';
 import {radius} from './functions/radius.ts';
 import {rect} from './functions/rect.ts';
 import {sector} from './functions/sector.ts';
+import {date} from './values/date.ts';
 import {degrees} from './values/degrees.ts';
 import {distance} from './values/distance.ts';
 import {duration} from './values/duration.ts';
@@ -21,7 +22,6 @@ import {geographicPredicate} from './values/geographic-predicate.ts';
 import {latitude} from './values/latitude.ts';
 import {longitude} from './values/longitude.ts';
 import {property} from './values/property.ts';
-import {saveDate} from './values/save-date.ts';
 import {tagName} from './values/tag-name.ts';
 import {textLiteral} from './values/text-literal.ts';
 import {text} from './values/text.ts';
@@ -43,7 +43,7 @@ export const placeFilterEngineDefinition = defineFilterEngine({
     property,
     distance,
     duration,
-    saveDate,
+    date,
     time,
     degrees,
     longitude,

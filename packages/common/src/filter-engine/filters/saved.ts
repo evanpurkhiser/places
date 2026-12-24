@@ -1,6 +1,6 @@
 import {defineFilter} from '../definitions.ts';
 import {equality} from '../operators.ts';
-import {saveDate} from '../values/save-date.ts';
+import {date, validateDateComparison} from '../values/date.ts';
 import {textLiteral} from '../values/text-literal.ts';
 
 export const saved = defineFilter({
@@ -29,7 +29,7 @@ export const saved = defineFilter({
   parameters: {
     on: {
       description: 'UTC year, month, or day. Use <, <=, >, or >= for relative cutoffs.',
-      type: saveDate,
+      type: date,
       optional: true,
       operators: ['=', '<', '<=', '>', '>='],
     },
@@ -45,14 +45,8 @@ export const saved = defineFilter({
       return 'saved requires on or by';
     }
 
-    const date = args.find(arg => arg.name === 'on');
+    const on = args.find(arg => arg.name === 'on');
 
-    if (
-      date?.value.type === 'string' &&
-      date.value.value.startsWith('-') &&
-      (date.operator === null || date.operator === '=')
-    ) {
-      return 'Relative save dates require <, <=, >, or >=. Try saved[>=-7d].';
-    }
+    return on && validateDateComparison(on);
   },
 });
