@@ -5,9 +5,10 @@ import {Popover} from '@base-ui/react/popover';
 import {ChevronLeft, ChevronRight, Clock, ListFilter, Tag, X} from 'lucide-react';
 
 import {CatalogTagsContext, type Place} from './catalog.ts';
-import {appendFilter, appendTagFilter, countPlaceTags, sortTagsByUsage} from './query.ts';
+import {appendFilter, appendTagFilter} from './query.ts';
 import {useSearch} from './SearchContext.tsx';
 import styles from './SearchFilterMenu.module.css';
+import {countPlaceTags, sortTagsByUsage} from './tag-ranking.ts';
 import {TagPicker} from './TagPicker.tsx';
 
 const openingTimes = [

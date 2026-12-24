@@ -5,7 +5,7 @@ import type {CatalogTag} from '@places/common/contract/catalog';
 import {Check, Ellipsis, Tag as TagIcon} from 'lucide-react';
 
 import {CatalogTagsContext} from './catalog.ts';
-import {sortPlaceTags} from './query.ts';
+import {sortPlaceTags} from './tag-ranking.ts';
 import styles from './Tags.module.css';
 import {useCanHover} from './use-can-hover.ts';
 

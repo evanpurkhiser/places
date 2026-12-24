@@ -30,7 +30,6 @@ import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
 import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
 import {
-  countPlaceTags,
   parseSearch,
   hasFitTargets,
   placesInBounds,
@@ -41,6 +40,7 @@ import {
 import {rpc} from './rpc.ts';
 import {SearchProvider, useSearch} from './SearchContext.tsx';
 import {SearchFilterMenu} from './SearchFilterMenu.tsx';
+import {countPlaceTags} from './tag-ranking.ts';
 import {useVoiceSearch, VoiceControls} from './voice/index.ts';
 
 const emptyPlaces: Place[] = [];

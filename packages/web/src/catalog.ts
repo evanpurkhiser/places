@@ -22,8 +22,8 @@ import type {ZodType} from 'zod';
 
 import {decodeCatalogCoordinates} from './catalog-geography.ts';
 import {runCatalogMutation, type CatalogMutation} from './catalog-mutation.ts';
-import type {TagUsageCounts} from './query.ts';
 import {rpc} from './rpc.ts';
+import type {TagUsageCounts} from './tag-ranking.ts';
 
 const tables = catalogSnapshot.shape;
 const catalogKey = ['place-catalog'] as const;
