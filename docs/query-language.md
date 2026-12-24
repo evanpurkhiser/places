@@ -172,6 +172,10 @@ Styles apply after negation,
 so `!open[9am]{color:red, opacity:0.2}` dims places
 that don’t match `open[9am]`.
 
+In the place list, `color` adds a bar below the category icon.
+`opacity` dims both the icon and the bar while keeping the text readable.
+`icon` and `variant` apply only to map pins.
+
 Use six-digit hex colors such as `#ff9900` or red, orange, gold, yellow, green,
 teal, blue, purple, pink, black, white or gray.
 

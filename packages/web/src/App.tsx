@@ -25,7 +25,7 @@ import {
   type Place,
 } from './catalog.ts';
 import {MapView} from './Map.tsx';
-import {stylesByPlaceId} from './place-styles.ts';
+import {stylesByPlaceId, type PlaceStyles} from './place-styles.ts';
 import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
 import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
@@ -367,6 +367,7 @@ function PlacesApp({
           <SearchResultList
             listKey={`${debouncedSearch}:${ordering.sort}`}
             places={listPlaces}
+            placeStyles={placeStyles}
             hasSearch={Boolean(search)}
             invalidSearch={Boolean(parsedSearch.error)}
             pending={pending || result.isFetching}
@@ -544,6 +545,7 @@ function SearchResultsHeading({
 
 function SearchResultList({
   listKey,
+  placeStyles,
   places,
   hasSearch,
   invalidSearch,
@@ -554,6 +556,7 @@ function SearchResultList({
   onLocate,
 }: {
   listKey: string;
+  placeStyles: PlaceStyles;
   places: Place[];
   hasSearch: boolean;
   invalidSearch: boolean;
@@ -574,6 +577,7 @@ function SearchResultList({
       )}
       <PlaceList
         key={listKey}
+        placeStyles={placeStyles}
         places={places}
         pending={pending}
         onSelect={onSelect}

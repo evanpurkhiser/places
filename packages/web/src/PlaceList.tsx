@@ -6,6 +6,8 @@ import {Check, ClipboardCopy, ClipboardX, MapPin} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
+import {mapColor} from './map-color.ts';
+import type {PlaceStyles} from './place-styles.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import links from './PlaceLinks.module.css';
 import styles from './PlaceList.module.css';
@@ -38,12 +40,14 @@ function CopyPlaceReference({place}: {place: Place}) {
 
 export function PlaceList({
   places,
+  placeStyles,
   pending,
   onSelect,
   onLocate,
   children,
 }: {
   places: Place[];
+  placeStyles: PlaceStyles;
   pending: boolean;
   onSelect: (place: Place) => void;
   onLocate: (place: Place) => void;
@@ -76,6 +80,12 @@ export function PlaceList({
       >
         {virtualizer.getVirtualItems().map(item => {
           const place = places[item.index]!;
+          const style = placeStyles.get(place.id);
+          const rowStyle = {
+            transform: `translateY(${item.start}px)`,
+            '--place-color': style?.color ? mapColor(style.color) : undefined,
+            '--place-opacity': style?.opacity,
+          };
 
           return (
             <div
@@ -86,9 +96,7 @@ export function PlaceList({
               role="listitem"
               aria-posinset={item.index + 1}
               aria-setsize={places.length}
-              style={{
-                transform: `translateY(${item.start}px)`,
-              }}
+              style={rowStyle}
             >
               <span className={styles.category}>
                 <PlaceIcon place={place} size={18} />

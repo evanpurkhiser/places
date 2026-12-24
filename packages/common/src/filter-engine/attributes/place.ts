@@ -10,7 +10,8 @@ const color = defineAttribute({
   appliesTo: 'place',
   schema: mapColor,
   namedValues: mapColors.options,
-  description: 'Set the pin ring and tinted background using a named color or #RRGGBB.',
+  description:
+    'Set the map pin color and the bar below the list icon using a named color or #RRGGBB.',
   examples: [
     {query: 'tag[type.cafe]{color:red}', description: 'Color cafe pins red.'},
     {
@@ -48,7 +49,8 @@ const opacity = defineAttribute({
     .regex(new RegExp(`^${unsignedDecimal}$`))
     .transform(Number)
     .pipe(placeStyle.shape.opacity.unwrap()),
-  description: 'Set pin opacity from 0 (transparent) to 1 (opaque).',
+  description:
+    'Set the opacity of the map pin, list icon, and color bar from 0 (transparent) to 1 (opaque).',
   examples: [
     {
       query:
