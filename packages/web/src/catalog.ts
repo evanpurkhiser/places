@@ -41,7 +41,13 @@ const catalogSchemaVersions: Record<keyof CatalogSnapshot, number> = {
 
 export const CatalogTagsContext = createContext<{
   tags: CatalogTag[];
+  /**
+   * All saved places keyed by place ID, including those outside the viewport.
+   */
   places: ReadonlyMap<string, Place>;
+  /**
+   * Tag ID to the number of saved places carrying it. Missing IDs have zero uses.
+   */
   totalCounts: ReadonlyMap<string, number>;
 }>({tags: [], places: new Map(), totalCounts: new Map()});
 

@@ -149,6 +149,10 @@ interface TaggedPlace {
   tags: ReadonlyArray<Pick<CatalogTag, 'id'>>;
 }
 
+/**
+ * Maps each tag ID to the number of supplied places that have it. A missing
+ * ID means zero uses within that set of places (the viewport or full catalog).
+ */
 export function countPlaceTags(places: Iterable<TaggedPlace>) {
   const counts = new Map<string, number>();
 
@@ -161,6 +165,13 @@ export function countPlaceTags(places: Iterable<TaggedPlace>) {
   return counts;
 }
 
+/**
+ * Sorts by descending score, then catalog usage, then alphabetical name.
+ * Both maps use tag IDs as keys and treat missing entries as zero.
+ *
+ * @param scores Viewport counts for search or similarity scores for suggestions.
+ * @param totalCounts Number of places with each tag across the full catalog.
+ */
 export function sortTagsByUsage<T extends Pick<CatalogTag, 'id' | 'name'>>(
   tags: readonly T[],
   scores: ReadonlyMap<string, number>,
@@ -174,13 +185,24 @@ export function sortTagsByUsage<T extends Pick<CatalogTag, 'id' | 'name'>>(
   );
 }
 
+/**
+ * Scores candidate tags by their co-occurrence with the selected tags.
+ * Each place contributes the square of its summed matching weights to each
+ * unselected tag it carries. This rewards matching several selections at once.
+ *
+ * @param selected Tags already assigned to the place being edited.
+ * @param places Saved places whose tag combinations inform suggestions.
+ * @param totalCounts Tag ID to catalog-wide place count. A selected tag with
+ *   zero or unknown usage gets the same weight as one used once.
+ * @returns Unselected tag ID to accumulated score. Only tags that occur
+ *   alongside at least one selected tag have an entry.
+ */
 export function scoreTagSuggestions(
   selected: TaggedPlace['tags'],
   places: Iterable<TaggedPlace>,
   totalCounts: ReadonlyMap<string, number>,
 ) {
-  // Common tags carry less information. Squaring the overlap rewards places
-  // that match several selections while still counting partial matches.
+  // Rarer selections carry more weight when comparing places.
   const weights = new Map(
     selected.map(({id}) => [id, 1 / Math.sqrt(totalCounts.get(id) || 1)]),
   );
@@ -205,6 +227,12 @@ export function scoreTagSuggestions(
   return scores;
 }
 
+/**
+ * Pins selected tags first, ordered by catalog usage. Suggestions follow in
+ * score order. With no selection, all tags sort by catalog usage.
+ *
+ * @param totalCounts Tag ID to the number of places carrying it in the full catalog.
+ */
 export function sortPlaceTags<T extends Pick<CatalogTag, 'id' | 'name'>>(
   tags: readonly T[],
   selected: TaggedPlace['tags'],
