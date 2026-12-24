@@ -12,6 +12,7 @@ export default defineConfig(({mode}) => {
   const proxy = {
     '/rpc': backend,
     '/api/catalog': backend,
+    '/api/voice': {...backend, changeOrigin: false, ws: true},
   };
 
   return {
