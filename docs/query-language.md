@@ -9,6 +9,7 @@ Combine predicates with `AND`, `OR`, and `NOT`.
 | ---------- | ---------------------------------------------------------- |
 | `tag`      | Exact tag names and `*` wildcard patterns                  |
 | `source`   | Discovery source by provider type, ID, URL, or text        |
+| `saved`    | Earliest save date or a specific user’s save date          |
 | `savedBy`  | Exact Places username of any saver                         |
 | `name`     | Place name                                                 |
 | `address`  | Place address                                              |
@@ -60,6 +61,24 @@ source[text:coffee] source[text:cocktails]
 - Separate source predicates can match different attached sources.
 - `source[]` and `has[source]` require any attached source;
   `!source[...]` excludes places with a matching source.
+
+## Saved dates
+
+`saved` uses the earliest save by default.
+Use `by:` to compare one user's save.
+Calendar dates use UTC.
+Comparisons apply to the whole year, month, or day,
+so `saved[>2024]` starts on January 1, 2025.
+Relative cutoffs count back from the query time in days (`d`), calendar months
+(`mo`), or years (`y`).
+
+```text
+saved[2024]
+saved[2026-02]
+saved[2026-02-01, by:evan]
+saved[>=2025-06] saved[<2025-09]
+saved[>=-7d, by:vivian]
+```
 
 ## Saved-by filters
 

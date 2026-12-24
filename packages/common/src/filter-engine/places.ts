@@ -6,6 +6,7 @@ import {id} from './filters/id.ts';
 import {location} from './filters/location.ts';
 import {open} from './filters/open.ts';
 import {savedBy} from './filters/saved-by.ts';
+import {saved} from './filters/saved.ts';
 import {source} from './filters/source.ts';
 import {tag} from './filters/tag.ts';
 import {address, name, notes} from './filters/text.ts';
@@ -21,6 +22,7 @@ import {geographicPredicate} from './values/geographic-predicate.ts';
 import {latitude} from './values/latitude.ts';
 import {longitude} from './values/longitude.ts';
 import {property} from './values/property.ts';
+import {saveDate} from './values/save-date.ts';
 import {tagName} from './values/tag-name.ts';
 import {textLiteral} from './values/text-literal.ts';
 import {text} from './values/text.ts';
@@ -42,6 +44,7 @@ export const placeFilterEngineDefinition = defineFilterEngine({
     property,
     distance,
     duration,
+    saveDate,
     time,
     degrees,
     longitude,
@@ -49,7 +52,7 @@ export const placeFilterEngineDefinition = defineFilterEngine({
     geographicPoint,
     geographicPredicate,
   },
-  filters: {id, tag, source, savedBy, name, address, notes, has, location, open},
+  filters: {id, tag, source, saved, savedBy, name, address, notes, has, location, open},
   functions: {point, radius, rect, sector},
   attributes: {...pinAttributes, ...areaAttributes},
 } satisfies FilterEngineDefinition);

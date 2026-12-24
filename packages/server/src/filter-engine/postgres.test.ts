@@ -1,6 +1,6 @@
 import {eq, inArray, sql} from 'drizzle-orm';
 import {migrate} from 'drizzle-orm/node-postgres/migrator';
-import {afterAll, beforeAll, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest';
 
 import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
@@ -37,6 +37,7 @@ describe.skipIf(!testUrl)('filter engine with PostgreSQL', () => {
         {
           googlePlaceId: 'a',
           name: 'Cafe',
+          createdAt: new Date('2024-02-29T00:00:00Z'),
           formattedAddress: 'NYC',
           coordinates: 'SRID=4326;POINT(-74 40)',
           userNote: '100%_good',
@@ -44,6 +45,7 @@ describe.skipIf(!testUrl)('filter engine with PostgreSQL', () => {
         {
           googlePlaceId: 'b',
           name: 'Bar',
+          createdAt: new Date('2024-03-01T00:00:00Z'),
           formattedAddress: 'NYC',
           coordinates: 'SRID=4326;POINT(-74 40)',
           userNote: '',
@@ -51,6 +53,7 @@ describe.skipIf(!testUrl)('filter engine with PostgreSQL', () => {
         {
           googlePlaceId: 'c',
           name: 'Empty',
+          createdAt: new Date('2025-01-01T00:00:00Z'),
           formattedAddress: 'NYC',
           coordinates: 'SRID=4326;POINT(-74 40)',
           userNote: null,
@@ -62,9 +65,13 @@ describe.skipIf(!testUrl)('filter engine with PostgreSQL', () => {
       .values([{username: 'evan'}, {username: 'alice'}])
       .returning();
     await db.insert(placeSaves).values([
-      {placeId: saved[0]!.id, userId: savers[0]!.id},
-      {placeId: saved[0]!.id, userId: savers[1]!.id},
-      {placeId: saved[1]!.id, userId: savers[1]!.id},
+      {placeId: saved[0]!.id, userId: savers[0]!.id, savedAt: saved[0]!.createdAt},
+      {
+        placeId: saved[0]!.id,
+        userId: savers[1]!.id,
+        savedAt: new Date('2025-03-01T00:00:00Z'),
+      },
+      {placeId: saved[1]!.id, userId: savers[1]!.id, savedAt: saved[1]!.createdAt},
     ]);
 
     const assigned = await db
@@ -131,6 +138,20 @@ describe.skipIf(!testUrl)('filter engine with PostgreSQL', () => {
     return rows.map(row => row.name);
   }
 
+  it('counts back calendar months from the query instant, clamping to leap day', async () => {
+    const clock = vi
+      .spyOn(Date, 'now')
+      .mockReturnValue(Date.parse('2024-03-31T00:00:00Z'));
+
+    try {
+      expect(await names('saved[>=-1mo] saved[<-30d]')).toEqual(['Cafe']);
+      expect(await names('saved[>-1mo, by:alice]')).toEqual(['Bar', 'Cafe']);
+      expect(await names('saved[<=-1y]')).toEqual([]);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it.each([
     ['has[source]', ['Bar', 'Cafe']],
     ['source[]', ['Bar', 'Cafe']],
@@ -178,6 +199,16 @@ describe.skipIf(!testUrl)('filter engine with PostgreSQL', () => {
   });
 
   it.each([
+    ['saved[2024]', ['Bar', 'Cafe']],
+    ['saved[=2024-02]', ['Cafe']],
+    ['saved[2024-02-29]', ['Cafe']],
+    ['saved[>2024]', ['Empty']],
+    ['saved[<=2024-02]', ['Cafe']],
+    ['saved[>=2024-03] saved[<2025]', ['Bar']],
+    ['saved[2025, by:alice]', ['Cafe']],
+    ['saved[2024, by:alice]', ['Bar']],
+    ['saved[>=2024, by:evan]', ['Cafe']],
+    ['saved[2024, by:unknown]', []],
     ['savedBy[evan]', ['Cafe']],
     ['savedBy[username:alice]', ['Bar', 'Cafe']],
     ['savedBy[evan] savedBy[alice]', ['Cafe']],

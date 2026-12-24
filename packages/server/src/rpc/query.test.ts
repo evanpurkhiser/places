@@ -47,6 +47,7 @@ it('serves serializable documentation for the registered query capabilities', as
     'id',
     'tag',
     'source',
+    'saved',
     'savedBy',
     'name',
     'address',
