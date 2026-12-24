@@ -58,6 +58,30 @@ async function setup() {
   return {container, getVoice, onQuery, render, unmount};
 }
 
+it('disables the trigger while busy and keeps cancellation available', async () => {
+  mockRecording();
+  const {container, getVoice, unmount} = await setup();
+  await act(() => {
+    void getVoice().start();
+  });
+
+  const [options] = vi.mocked(createRecording).mock.calls[0];
+  for (const state of [
+    'starting',
+    'loading',
+    'activating',
+    'recording',
+    'processing',
+  ] as const) {
+    await act(() => options.onState(state));
+    const [trigger, cancel] = container.querySelectorAll('button');
+    expect(trigger.disabled).toBe(['starting', 'loading', 'processing'].includes(state));
+    expect(cancel.disabled).toBe(false);
+  }
+
+  await unmount();
+});
+
 it('keeps a replacement session active when an earlier cancellation settles', async () => {
   const first = mockRecording();
   const next = mockRecording();

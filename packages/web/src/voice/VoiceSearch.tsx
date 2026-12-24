@@ -1,7 +1,7 @@
 import {useRef, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
-import {LoaderCircle, Mic, Square, X} from 'lucide-react';
+import {Check, LoaderCircle, Mic, X} from 'lucide-react';
 
 import type {VoiceSearch} from './use-voice-search.ts';
 import styles from './VoiceSearch.module.css';
@@ -43,7 +43,7 @@ function VoiceIcon({state}: {state: State}) {
   }
 
   if (state === 'recording') {
-    return <Square size={17} fill="red" stroke="red" />;
+    return <Check size={18} />;
   }
 
   return <LoaderCircle size={18} className={styles.spinner} />;
@@ -51,6 +51,7 @@ function VoiceIcon({state}: {state: State}) {
 
 function VoiceButton({voice}: {voice: VoiceSearch}) {
   const {state} = voice;
+  const busy = voiceClickAction(state, null) === 'ignore';
   const pointerStart = useRef<State | null>(null);
 
   function handleClick() {
@@ -66,9 +67,12 @@ function VoiceButton({voice}: {voice: VoiceSearch}) {
     <Button
       type="button"
       className={styles.trigger}
-      title={state === 'idle' ? 'Tap to record, then tap stop to search' : undefined}
+      title={
+        state === 'idle' ? 'Tap to record, then tap the checkmark to search' : undefined
+      }
       aria-label={labels[state]}
-      aria-busy={state === 'starting' || state === 'loading' || state === 'processing'}
+      aria-busy={busy}
+      disabled={busy}
       onPointerDown={() => {
         pointerStart.current = state;
       }}
