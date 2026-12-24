@@ -5,7 +5,6 @@ import {has} from './filters/has.ts';
 import {id} from './filters/id.ts';
 import {location} from './filters/location.ts';
 import {open} from './filters/open.ts';
-import {savedBy} from './filters/saved-by.ts';
 import {saved} from './filters/saved.ts';
 import {source} from './filters/source.ts';
 import {tag} from './filters/tag.ts';
@@ -52,7 +51,7 @@ export const placeFilterEngineDefinition = defineFilterEngine({
     geographicPoint,
     geographicPredicate,
   },
-  filters: {id, tag, source, saved, savedBy, name, address, notes, has, location, open},
+  filters: {id, tag, source, saved, name, address, notes, has, location, open},
   functions: {point, radius, rect, sector},
   attributes: {...pinAttributes, ...areaAttributes},
 } satisfies FilterEngineDefinition);

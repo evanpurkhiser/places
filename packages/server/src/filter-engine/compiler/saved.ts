@@ -1,18 +1,18 @@
+import type {ResolvedArgument} from '@places/common/filter-engine';
 import type {saved as savedDefinition} from '@places/common/filter-engine/filters/saved';
 import type {SaveDate} from '@places/common/filter-engine/values/save-date';
-import type {Operator} from '@places/common/search';
-import {and, eq, gt, gte, lt, lte, sql} from 'drizzle-orm';
+import {and, eq, exists, gt, gte, lt, lte, sql} from 'drizzle-orm';
+import {QueryBuilder} from 'drizzle-orm/pg-core';
 
-import {places, placeSaves} from '../../db/schema.ts';
+import {places, placeSaves, users} from '../../db/schema.ts';
 import type {Context} from '../context.ts';
 import {match, type PlaceCompilerFor} from '../predicate.ts';
 
-import {savedByUser} from './saved-by.ts';
+const queryBuilder = new QueryBuilder();
 
 function compareDate(
   column: typeof places.createdAt | typeof placeSaves.savedAt,
-  date: SaveDate,
-  operator: Operator | null,
+  {value: date, operator}: ResolvedArgument<SaveDate>,
   now: number,
 ) {
   if (date.kind === 'relative') {
@@ -37,10 +37,22 @@ function compareDate(
 }
 
 export const savedCompiler = {
-  compile: ({date, by}, {now}: Context) => {
-    const column = by ? placeSaves.savedAt : places.createdAt;
-    const condition = compareDate(column, date.value, date.operator, now);
+  compile: ({on, by}, {now}: Context) => {
+    if (!by) {
+      return match(compareDate(places.createdAt, on!, now));
+    }
 
-    return by ? savedByUser(by.value, condition) : match(condition);
+    const condition = and(
+      eq(placeSaves.placeId, places.id),
+      eq(users.username, by.value),
+      on ? compareDate(placeSaves.savedAt, on, now) : undefined,
+    );
+    const matchingSaves = queryBuilder
+      .select({placeId: placeSaves.placeId})
+      .from(placeSaves)
+      .innerJoin(users, eq(users.id, placeSaves.userId))
+      .where(condition);
+
+    return match(exists(matchingSaves));
   },
 } satisfies PlaceCompilerFor<typeof savedDefinition>;
