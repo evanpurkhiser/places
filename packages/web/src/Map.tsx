@@ -38,11 +38,11 @@ import {
   focusedPinOffset,
   labelLayout,
   pinProperties,
-  pinStylesById,
   registerMapImages,
 } from './map-symbols.ts';
 import styles from './Map.module.css';
 import {placeEmoji} from './place-icon.ts';
+import type {PinStyles} from './place-styles.ts';
 import {hasFitTargets, resultBounds, type Bounds} from './query.ts';
 import {useCanHover} from './use-can-hover.ts';
 import {useColorScheme} from './use-color-scheme.ts';
@@ -70,6 +70,7 @@ const mapThemes = {
 interface Props {
   getMapInsetLeft: () => number;
   mapResult?: MapResult;
+  pinStyles: PinStyles;
   places: Place[];
   resultsStatus: 'pending' | 'error' | 'ready';
   selectedId: string | null;
@@ -353,6 +354,7 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
 export function MapView({
   places,
   mapResult,
+  pinStyles,
   resultsStatus,
   selectedId,
   selected,
@@ -389,10 +391,6 @@ export function MapView({
   const hoverTags = getHoverTags(hoveredPlace?.tags);
   const colorScheme = useColorScheme();
   const theme = mapThemes[colorScheme];
-  const pinStyles = useMemo(
-    () => pinStylesById(mapResult?.annotations ?? []),
-    [mapResult?.annotations],
-  );
   const data = useMemo(
     () => ({
       type: 'FeatureCollection' as const,

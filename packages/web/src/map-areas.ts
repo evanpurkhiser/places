@@ -1,6 +1,7 @@
 import type {AreaOverlay} from '@places/common/contract/area';
 
-import {hatchPrefix, mapColor} from './map-symbols.ts';
+import {mapColor} from './map-color.ts';
+import {hatchPrefix} from './map-symbols.ts';
 
 export function areaFeatures(overlay?: AreaOverlay | null) {
   const parts = overlay?.parts.length

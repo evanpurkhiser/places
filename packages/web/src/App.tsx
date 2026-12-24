@@ -25,6 +25,7 @@ import {
   type Place,
 } from './catalog.ts';
 import {MapView} from './Map.tsx';
+import {pinStylesById} from './place-styles.ts';
 import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
 import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
@@ -117,6 +118,10 @@ function usePlaceSearch(
   const catalogPlaces = useMemo(() => [...places.values()], [places]);
   const matches = query ? orderedPlaces : catalogPlaces;
   const mapResult = query ? result.data : undefined;
+  const pinStyles = useMemo(
+    () => pinStylesById(mapResult?.annotations ?? []),
+    [mapResult?.annotations],
+  );
   const listPlaces = useMemo(
     () => (bounds ? placesInBounds(orderedPlaces, bounds) : emptyPlaces),
     [bounds, orderedPlaces],
@@ -130,6 +135,7 @@ function usePlaceSearch(
     result,
     matches,
     mapResult,
+    pinStyles,
     listPlaces,
     visiblePlaces,
     mapFetching: Boolean(query) && result.isFetching,
@@ -217,14 +223,22 @@ function PlacesApp({
     selectedId ? 'middle' : 'peek',
   );
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
-  const {result, matches, mapResult, listPlaces, visiblePlaces, mapFetching, mapError} =
-    usePlaceSearch(
-      debouncedSearch.trim(),
-      ordering,
-      !parsedSearch.error && search === debouncedSearch,
-      catalog.places,
-      bounds,
-    );
+  const {
+    result,
+    matches,
+    mapResult,
+    pinStyles,
+    listPlaces,
+    visiblePlaces,
+    mapFetching,
+    mapError,
+  } = usePlaceSearch(
+    debouncedSearch.trim(),
+    ordering,
+    !parsedSearch.error && search === debouncedSearch,
+    catalog.places,
+    bounds,
+  );
   const select = useCallback(
     (place: Place) => {
       setSelectedId(place.id);
@@ -367,6 +381,7 @@ function PlacesApp({
         <MapView
           getMapInsetLeft={getMapInsetLeft}
           places={matches}
+          pinStyles={pinStyles}
           resultsStatus={resultsStatus}
           mapResult={mapResult}
           selectedId={selectedId}
