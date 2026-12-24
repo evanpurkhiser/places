@@ -13,11 +13,11 @@ function createTestContext() {
   };
 }
 
-async function compile(query: string) {
-  const predicate = await placeFilterEngine.execute(
-    placeFilterEngine.prepare(query),
-    createTestContext(),
-  );
+async function compile(query: string, now = Date.now()) {
+  const predicate = await placeFilterEngine.execute(placeFilterEngine.prepare(query), {
+    ...createTestContext(),
+    now,
+  });
 
   return new PgDialect().sqlToQuery(predicate.sql);
 }
@@ -55,6 +55,16 @@ describe('assembled Places filter engine', () => {
     ['name[!=coffee]', 'syntax'],
     ['tag[""]', 'invalid_value'],
     ['created[>=2026-09-01]', 'unknown_filter'],
+    ['saved[]', 'invalid_value'],
+    ['saved[2024, on:2025]', 'duplicate_argument'],
+    ['saved[2025-02-29]', 'invalid_value'],
+    ['saved[2025-13]', 'invalid_value'],
+    ['saved[-7d]', 'invalid_value'],
+    ['saved[=-7d]', 'invalid_value'],
+    ['saved[by:alice, on:-1mo]', 'invalid_value'],
+    ['saved[2025-01-01-02]', 'invalid_value'],
+    ['saved[>=-7weeks]', 'invalid_value'],
+    ['saved[2025, by:>evan]', 'invalid_operator'],
     ['hours[open(now)]', 'unknown_filter'],
   ])('validates the registered surface: %s', (query, code) => {
     try {
@@ -65,6 +75,24 @@ describe('assembled Places filter engine', () => {
       const searchError = error as SearchError;
       expect(searchError.diagnostics[0]).toMatchObject({code});
     }
+  });
+
+  it('compiles a calendar month with an exclusive upper bound', async () => {
+    const result = await compile('saved[2024-02, by:alice]');
+
+    expect(result.params).toEqual([
+      'alice',
+      '2024-02-01T00:00:00.000Z',
+      '2024-03-01T00:00:00.000Z',
+    ]);
+    expect(result.sql).toContain('"place_saves"."saved_at" <');
+  });
+
+  it('anchors relative cutoffs to the query clock', async () => {
+    const now = '2026-03-31T12:00:00.000Z';
+    const result = await compile('saved[>=-3mo] saved[<-7d]', Date.parse(now));
+
+    expect(result.params).toEqual([now, '3 months', now, '7 days']);
   });
 
   it('composes predicates and dispatches presence compilers', async () => {

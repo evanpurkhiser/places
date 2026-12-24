@@ -9,7 +9,7 @@ Combine predicates with `AND`, `OR`, and `NOT`.
 | ---------- | ---------------------------------------------------------- |
 | `tag`      | Exact tag names and `*` wildcard patterns                  |
 | `source`   | Discovery source by provider type, ID, URL, or text        |
-| `savedBy`  | Exact Places username of any saver                         |
+| `saved`    | Saver, save date, or both                                  |
 | `name`     | Place name                                                 |
 | `address`  | Place address                                              |
 | `notes`    | Place notes                                                |
@@ -61,16 +61,42 @@ source[text:coffee] source[text:cocktails]
 - `source[]` and `has[source]` require any attached source;
   `!source[...]` excludes places with a matching source.
 
-## Saved-by filters
+## Saver and save date
 
-`savedBy` matches places saved by the given Places username,
-including places with multiple savers.
+Use `saved[by:vivian]` to find places Vivian saved, including shared places.
 Usernames match exactly and are case-sensitive.
 
 ```text
-savedBy[evan] tag[favorite]
-savedBy[evan] OR savedBy[alice]
-!savedBy[evan]
+saved[by:evan] tag[favorite]
+saved[by:evan] saved[by:vivian]
+saved[by:evan] OR saved[by:vivian]
+!saved[by:evan]
+```
+
+Use `on:` for a date, or put the date first as in `saved[2024]`.
+A date alone matches the earliest save.
+Calendar dates use UTC.
+Comparisons apply to the whole year, month, or day,
+so `saved[>2024]` starts on January 1, 2025.
+Use `<`, `<=`, `>`, or `>=` with relative cutoffs to count back from the query
+time in days (`d`), calendar months (`mo`), or years (`y`).
+
+```text
+saved[2024]
+saved[2026-02]
+saved[on:2026-02-01]
+saved[>=2025-06] saved[<2025-09]
+saved[>=-3mo] tag[type.cafe]
+```
+
+Use `saved[by:evan, on:2025]` to find places Evan saved in 2025.
+Use `saved[by:evan] saved[2025]` to find places first saved by anyone in 2025
+that Evan also saved, even if he saved them later.
+For a personal date range, put `by:` on both bounds.
+
+```text
+saved[>=2025-06, by:evan] saved[<2025-09, by:evan]
+saved[by:vivian, on:>=-7d]
 ```
 
 ## Location filters
