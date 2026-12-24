@@ -2,6 +2,7 @@ import OpenAI from 'openai';
 
 import {loadConfig} from './config.ts';
 import {createDatabase} from './db/index.ts';
+import {createGoogleTagger} from './importers/google-tags.ts';
 import {registerImportWorker} from './jobs/gmaps-import.ts';
 import {registerSyncWorker} from './jobs/gmaps-sync.ts';
 import {startJobs} from './jobs/index.ts';
@@ -20,10 +21,15 @@ const jobs = await startJobs(config.database.url);
 
 const google = createGooglePlaces(config.google.apiKey);
 
-await registerImportWorker(jobs, {db, google}, config.workers['gmaps-import']);
+const openai = new OpenAI({apiKey: config.openai.key});
+
+const tagger = config.google.tagging
+  ? createGoogleTagger(db, openai, config.google.tagging)
+  : undefined;
+
+await registerImportWorker(jobs, {db, google, tagger}, config.workers['gmaps-import']);
 await registerSyncWorker(jobs, {db, google}, config.workers['gmaps-sync']);
 
-const openai = new OpenAI({apiKey: config.openai.key});
 const ffmpeg = createFFmpeg();
 
 await registerInstagramImportWorker(

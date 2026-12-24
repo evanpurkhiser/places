@@ -6,6 +6,7 @@ import {importRuns, places, placeSaves, placeSources, placeTags} from '../db/sch
 import {defaultUserId} from '../db/users.ts';
 import type {GooglePlaces} from '../services/google/index.ts';
 
+import type {GoogleTagger} from './google-tags.ts';
 import {lockImportSource} from './place-saves.ts';
 import type {ImportOptions} from './types.ts';
 
@@ -68,6 +69,33 @@ async function savePlace(
   return {...canonical, created: false};
 }
 
+async function hasPlace(db: Database, googlePlaceId: string) {
+  const [place] = await db
+    .select({id: places.id})
+    .from(places)
+    .where(eq(places.googlePlaceId, googlePlaceId));
+  return Boolean(place);
+}
+
+async function preparePlace(
+  db: Database,
+  google: GooglePlaces,
+  id: string,
+  tagger?: GoogleTagger,
+) {
+  if (await hasPlace(db, id)) {
+    return {tags: []};
+  }
+
+  const details = await google.getMetadata(id);
+
+  if (!tagger || (details.id !== id && (await hasPlace(db, details.id)))) {
+    return {details, tags: []};
+  }
+
+  return {details, tags: await tagger(details.googleMetadata)};
+}
+
 export async function importPlace(
   db: Database,
   google: GooglePlaces,
@@ -76,21 +104,22 @@ export async function importPlace(
   notes?: string,
   source?: PlaceSourceInput,
   userId?: string,
+  tagger?: GoogleTagger,
 ) {
-  // Fetch details before starting the transaction. Concurrent inserts are
-  // resolved by the unique Google place ID in savePlace.
-  const [existing] = await db
-    .select({id: places.id})
-    .from(places)
-    .where(eq(places.googlePlaceId, googlePlaceId));
-  const details = existing ? undefined : await google.getMetadata(googlePlaceId);
+  // Keep network calls outside the transaction. Only the winning insert applies tags.
+  const prepared = await preparePlace(
+    db,
+    google,
+    googlePlaceId,
+    source ? undefined : tagger,
+  );
 
   return db.transaction(async tx => {
     const {
       id: placeId,
       created,
       deletedAt,
-    } = await savePlace(tx, googlePlaceId, details, notes);
+    } = await savePlace(tx, googlePlaceId, prepared.details, notes);
 
     // Importing a source can discover several places. Keep deleted places hidden
     // until a direct Google Maps import targets the place for restoration.
@@ -126,7 +155,8 @@ export async function importPlace(
       .onConflictDoNothing();
 
     if (created) {
-      await applyInitialTags(tx, placeId, tags);
+      const initial = new Map([...prepared.tags, ...tags].map(tag => [tag.tagId, tag]));
+      await applyInitialTags(tx, placeId, [...initial.values()]);
     }
 
     if (source) {

@@ -41,6 +41,41 @@ Sync queues a Google metadata refresh for each matching place.
 The response reports `matched`, `queued`, `alreadyQueued`, and `jobIds`;
 status ends as `updated`, `unchanged`, `missing`, or `superseded`.
 
+## Google Maps import tagging
+
+Configure `google.tagging` to classify new direct imports.
+When enabled, the worker sends the full Google Place Details response,
+including reviews and photo metadata, and the eligible tag catalog to OpenAI.
+Personal notes and saved assignments stay local.
+Instagram supplies its own tags.
+Repeat imports, restores, and syncs preserve manual edits.
+
+The worker applies the configured automatic tags even when classification fails.
+Each tag in `google.tagging.alwaysApplyTags` must exist and be active.
+Use `[]` to skip automatic tags.
+Explicit tag notes take precedence over automatic assignments.
+
+Omit `google.tagging` to import with caller-supplied tags only.
+See [the example configuration](../packages/server/config.example.yaml)
+for a sample prompt.
+Use `excludedTags` and `excludedNamespaces` to restrict the choices available to
+the model.
+
+```yaml
+google:
+  apiKey: your-google-places-api-key
+  tagging:
+    alwaysApplyTags: [imported.needs-review]
+    excludedTags: []
+    excludedNamespaces: [rating]
+    requiredNamespaces: [type]
+    capture:
+      model: gpt-5.6-luna
+      reasoningEffort: medium
+      timeoutMs: 30000
+      instructions: Give explicit service details more weight than individual reviews.
+```
+
 ## Instagram ingestion
 
 Pasting an Instagram URL queues a job keyed by the post's shortcode.

@@ -3,6 +3,7 @@ import {RPCLink} from '@orpc/client/fetch';
 import type {Client} from '@places/common/contract';
 import {placeTag} from '@places/common/contract/place';
 import {migrate} from 'drizzle-orm/node-postgres/migrator';
+import OpenAI from 'openai';
 import {PgBoss} from 'pg-boss';
 import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -12,10 +13,20 @@ import {fileURLToPath} from 'node:url';
 import {createApp} from '../app.ts';
 import {hashToken} from '../auth.ts';
 import {configSchema} from '../config.ts';
-import {places, placeSources, placeTags, sources, tags, users} from '../db/schema.ts';
+import {googleTaggingConfig} from '../config/google.ts';
+import {
+  namespaces,
+  places,
+  placeSources,
+  placeTags,
+  sources,
+  tags,
+  users,
+} from '../db/schema.ts';
 import {withPlacesCli} from '../fixtures/cli.ts';
 import {testConfig} from '../fixtures/config.ts';
 import {temporaryDatabase} from '../fixtures/database.ts';
+import {createGoogleTagger, type GoogleTagger} from '../importers/google-tags.ts';
 import {importPlace} from '../importers/import-place.ts';
 import {importQueue, registerImportWorker} from '../jobs/gmaps-import.ts';
 import {syncPlace} from '../jobs/gmaps-sync.ts';
@@ -50,6 +61,7 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
     ...createGooglePlaces(),
     getMetadata: vi.fn().mockResolvedValue(details),
   };
+  const tagger = vi.fn<GoogleTagger>();
   const app = createApp({db, jobs, google, config});
   const client: Client = createORPCClient(
     new RPCLink({
@@ -67,13 +79,15 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
     await jobs.start();
     await jobs.createQueue(instagramQueue, instagramOptions);
     await jobs.createQueue(importQueue, {retryLimit: 1, retryDelay: 0});
-    await registerImportWorker(jobs, {db, google}, config.workers[importQueue]);
+    await registerImportWorker(jobs, {db, google, tagger}, config.workers[importQueue]);
   }, 30000);
 
   beforeEach(async () => {
     await db.delete(places);
     await db.delete(tags);
+    await db.delete(namespaces);
     await db.delete(sources);
+    tagger.mockReset().mockResolvedValue([]);
     google.getMetadata.mockReset().mockResolvedValue(details);
   });
 
@@ -93,6 +107,78 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
 
     return client.places.getImportRun({jobId});
   }
+
+  it.each([true, false])(
+    'saves review and explicit tags on new direct imports (model succeeds: %s)',
+    async success => {
+      const [type, imported] = await db
+        .insert(namespaces)
+        .values([{name: 'type'}, {name: 'imported'}])
+        .returning();
+      const [review, cafe, explicit] = await db
+        .insert(tags)
+        .values([
+          {name: 'imported.needs-review', namespaceId: imported!.id},
+          {name: 'type.cafe', namespaceId: type!.id},
+          {name: 'favorite'},
+          {name: 'type.archived', namespaceId: type!.id, archived: true},
+        ])
+        .returning();
+
+      const response = {
+        status: 'completed',
+        output: [
+          {
+            type: 'message',
+            role: 'assistant',
+            content: [{type: 'output_text', text: JSON.stringify({tags: ['type.cafe']})}],
+          },
+        ],
+      };
+      const fetch = vi.fn((_url: RequestInfo | URL, _init?: RequestInit) =>
+        Promise.resolve(
+          success ? Response.json(response) : new Response(null, {status: 503}),
+        ),
+      );
+      const openai = new OpenAI({apiKey: 'test', fetch});
+      const tagging = googleTaggingConfig.parse({
+        ...testConfig.instagram,
+        alwaysApplyTags: ['imported.needs-review'],
+        requiredNamespaces: ['type'],
+      });
+      tagger.mockImplementation(createGoogleTagger(db, openai, tagging));
+      const input = {
+        input: 'gmaps:ChIJtest',
+        tags: [{tag: explicit!.name, note: 'Keep this'}],
+      };
+      const first = await client.places.import(input);
+      const {placeIds} = await waitForState(first.jobId, 'completed');
+      const assignments = await db.select().from(placeTags);
+
+      expect(assignments).toHaveLength(success ? 3 : 2);
+      const explicitAssignment = expect.objectContaining({
+        tagId: explicit!.id,
+        note: 'Keep this',
+      });
+      expect(assignments).toContainEqual(expect.objectContaining({tagId: review!.id}));
+      expect(assignments).toContainEqual(explicitAssignment);
+      const body = String(fetch.mock.calls[0]![1]!.body);
+      expect(JSON.parse(body).input).toEqual(JSON.stringify(details.googleMetadata));
+      expect(body).not.toContain('type.archived');
+
+      if (success) {
+        expect(assignments).toContainEqual(expect.objectContaining({tagId: cafe!.id}));
+      }
+
+      await client.places.untag({placeId: placeIds[0]!, tag: review!.id});
+      const repeat = await client.places.import(input);
+      await waitForState(repeat.jobId, 'completed');
+
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(await db.select().from(placeTags)).toHaveLength(assignments.length - 1);
+    },
+    30000,
+  );
 
   it('lists each saver once and preserves their first save time', async () => {
     const token = 'second-saver-token';
@@ -161,6 +247,7 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
       });
       const status = await waitForState(jobId!, 'completed');
 
+      expect(tagger).not.toHaveBeenCalled();
       expect(await db.select().from(placeSources)).toMatchObject([
         {...recommendation, placeId: status.placeIds[0]},
       ]);

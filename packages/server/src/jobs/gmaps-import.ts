@@ -5,6 +5,7 @@ import {z} from 'zod';
 
 import type {WorkerQueueConfig} from '../config.ts';
 import type {Database} from '../db/index.ts';
+import type {GoogleTagger} from '../importers/google-tags.ts';
 import {importPlace} from '../importers/import-place.ts';
 import {
   withImportBatchEnqueue,
@@ -81,6 +82,7 @@ export function enqueuePlaceImports(
 interface WorkerDependencies {
   db: Database;
   google: GooglePlaces;
+  tagger?: GoogleTagger;
 }
 
 /**
@@ -88,7 +90,7 @@ interface WorkerDependencies {
  */
 export function registerImportWorker(
   jobs: PgBoss,
-  {db, google}: WorkerDependencies,
+  {db, google, tagger}: WorkerDependencies,
   options: WorkerQueueConfig,
 ) {
   return registerWorker(
@@ -106,6 +108,7 @@ export function registerImportWorker(
         notes,
         source,
         requestedByUserId,
+        tagger,
       );
     }),
   );
