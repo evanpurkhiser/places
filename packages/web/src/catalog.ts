@@ -22,6 +22,7 @@ import type {ZodType} from 'zod';
 
 import {decodeCatalogCoordinates} from './catalog-geography.ts';
 import {runCatalogMutation, type CatalogMutation} from './catalog-mutation.ts';
+import type {TagUsageCounts} from './query.ts';
 import {rpc} from './rpc.ts';
 
 const tables = catalogSnapshot.shape;
@@ -39,16 +40,18 @@ const catalogSchemaVersions: Record<keyof CatalogSnapshot, number> = {
   place_saves: 1,
 };
 
+type PlacesById = ReadonlyMap<Place['id'], Place>;
+
 export const CatalogTagsContext = createContext<{
   tags: CatalogTag[];
   /**
    * All saved places keyed by place ID, including those outside the viewport.
    */
-  places: ReadonlyMap<string, Place>;
+  places: PlacesById;
   /**
    * Tag ID to the number of saved places carrying it. Missing IDs have zero uses.
    */
-  totalCounts: ReadonlyMap<string, number>;
+  totalCounts: TagUsageCounts;
 }>({tags: [], places: new Map(), totalCounts: new Map()});
 
 export type CatalogCollections = Awaited<ReturnType<typeof openCatalog>>;
@@ -201,9 +204,9 @@ export function useCatalog() {
   };
 }
 
-function useRefreshSearch(rows: Map<string, Place>, readyToRefresh: boolean) {
+function useRefreshSearch(rows: PlacesById, readyToRefresh: boolean) {
   const queryClient = useQueryClient();
-  const previousRows = useRef<Map<string, Place> | null>(null);
+  const previousRows = useRef<PlacesById | null>(null);
 
   // Search runs on the server, so wait for optimistic edits to commit.
   const pending = useIsMutating({mutationKey: catalogKey});

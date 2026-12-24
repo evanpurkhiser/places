@@ -145,6 +145,16 @@ export function placesInBounds<T extends {coordinates: Point}>(
   );
 }
 
+/**
+ * Number of places carrying each tag, keyed by tag ID.
+ */
+export type TagUsageCounts = ReadonlyMap<CatalogTag['id'], number>;
+
+/**
+ * Accumulated similarity score for each suggested tag, keyed by tag ID.
+ */
+export type TagSuggestionScores = ReadonlyMap<CatalogTag['id'], number>;
+
 interface TaggedPlace {
   tags: ReadonlyArray<Pick<CatalogTag, 'id'>>;
 }
@@ -153,7 +163,7 @@ interface TaggedPlace {
  * Maps each tag ID to the number of supplied places that have it. A missing
  * ID means zero uses within that set of places (the viewport or full catalog).
  */
-export function countPlaceTags(places: Iterable<TaggedPlace>) {
+export function countPlaceTags(places: Iterable<TaggedPlace>): TagUsageCounts {
   const counts = new Map<string, number>();
 
   for (const place of places) {
@@ -174,8 +184,8 @@ export function countPlaceTags(places: Iterable<TaggedPlace>) {
  */
 export function sortTagsByUsage<T extends Pick<CatalogTag, 'id' | 'name'>>(
   tags: readonly T[],
-  scores: ReadonlyMap<string, number>,
-  totalCounts: ReadonlyMap<string, number>,
+  scores: TagUsageCounts | TagSuggestionScores,
+  totalCounts: TagUsageCounts,
 ) {
   return tags.toSorted(
     (a, b) =>
@@ -200,8 +210,8 @@ export function sortTagsByUsage<T extends Pick<CatalogTag, 'id' | 'name'>>(
 export function scoreTagSuggestions(
   selected: TaggedPlace['tags'],
   places: Iterable<TaggedPlace>,
-  totalCounts: ReadonlyMap<string, number>,
-) {
+  totalCounts: TagUsageCounts,
+): TagSuggestionScores {
   // Rarer selections carry more weight when comparing places.
   const weights = new Map(
     selected.map(({id}) => [id, 1 / Math.sqrt(totalCounts.get(id) || 1)]),
@@ -237,7 +247,7 @@ export function sortPlaceTags<T extends Pick<CatalogTag, 'id' | 'name'>>(
   tags: readonly T[],
   selected: TaggedPlace['tags'],
   places: Iterable<TaggedPlace>,
-  totalCounts: ReadonlyMap<string, number>,
+  totalCounts: TagUsageCounts,
 ) {
   if (!selected.length) {
     return sortTagsByUsage(tags, totalCounts, totalCounts);
