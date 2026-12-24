@@ -64,9 +64,9 @@ export function AnimatedWords({children}: {children: string}) {
         <Fragment key={keys[index]}>
           <motion.span
             style={{display: 'inline-block', maxWidth: '100%'}}
-            initial={{opacity: 0, y: -2, color: '#2563eb'}}
+            initial={{opacity: 0, y: -2, color: '#60a5fa'}}
             animate={{opacity: 1, y: 0, color: 'var(--text)'}}
-            transition={{duration: 0.1, ease: 'easeOut', color: {duration: 0.2}}}
+            transition={{duration: 0.18, ease: 'easeOut', color: {duration: 0.32}}}
           >
             {word.segment}
           </motion.span>
