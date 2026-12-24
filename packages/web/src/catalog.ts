@@ -2,7 +2,6 @@ import {createContext, useContext, useEffect, useMemo, useRef, useState} from 'r
 
 import {snakeCamelMapper} from '@electric-sql/client';
 import {
-  catalogPlace,
   catalogSnapshot,
   type CatalogSnapshot,
   type CatalogTag,
@@ -19,12 +18,13 @@ import {
   useQueryClient,
   useMutation,
 } from '@tanstack/react-query';
+import type {ZodType} from 'zod';
 
 import {decodeCatalogCoordinates} from './catalog-geography.ts';
 import {runCatalogMutation, type CatalogMutation} from './catalog-mutation.ts';
 import {rpc} from './rpc.ts';
 
-const relatedTables = catalogSnapshot.omit({places: true, place_tags: true});
+const tables = catalogSnapshot.shape;
 const catalogKey = ['place-catalog'] as const;
 
 // Bump a table's version when its persisted shape changes.
@@ -37,17 +37,6 @@ const catalogSchemaVersions: Record<keyof CatalogSnapshot, number> = {
   place_sources: 1,
   users: 1,
   place_saves: 1,
-};
-
-const emptyCatalog: CatalogSnapshot = {
-  places: [],
-  tags: [],
-  namespaces: [],
-  place_tags: [],
-  sources: [],
-  place_sources: [],
-  users: [],
-  place_saves: [],
 };
 
 export const CatalogTagsContext = createContext<CatalogTag[]>([]);
@@ -156,33 +145,16 @@ export function useCatalog() {
     users,
     placeSaves,
   ];
-  const relatedRows = useMemo(
-    () =>
-      relatedTables.safeParse({
-        tags: tags.data ?? emptyCatalog.tags,
-        namespaces: namespaces.data ?? emptyCatalog.namespaces,
-        sources: sources.data ?? emptyCatalog.sources,
-        place_sources: placeSources.data ?? emptyCatalog.place_sources,
-        users: users.data ?? emptyCatalog.users,
-        place_saves: placeSaves.data ?? emptyCatalog.place_saves,
-      }),
-    [
-      tags.data,
-      namespaces.data,
-      sources.data,
-      placeSources.data,
-      users.data,
-      placeSaves.data,
-    ],
-  );
-  const assignments = useMemo(
-    () =>
-      catalogSnapshot.shape.place_tags.safeParse(
-        placeTags.data ?? emptyCatalog.place_tags,
-      ),
-    [placeTags.data],
-  );
-  const liveCatalog = useCatalogPlaces(relatedRows.data, places.data, assignments.data);
+  const liveCatalog = useCatalogPlaces({
+    places: useCatalogRows(tables.places.element, places.data),
+    tags: useCatalogRows(tables.tags.element, tags.data),
+    namespaces: useCatalogRows(tables.namespaces.element, namespaces.data),
+    place_tags: useCatalogRows(tables.place_tags.element, placeTags.data),
+    sources: useCatalogRows(tables.sources.element, sources.data),
+    place_sources: useCatalogRows(tables.place_sources.element, placeSources.data),
+    users: useCatalogRows(tables.users.element, users.data),
+    place_saves: useCatalogRows(tables.place_saves.element, placeSaves.data),
+  });
   const needsSnapshot =
     collection === null ||
     !liveCatalog ||
@@ -200,11 +172,7 @@ export function useCatalog() {
       return catalogSnapshot.parse(await response.json());
     },
   });
-  const fallback = useCatalogPlaces(
-    snapshot.data,
-    snapshot.data?.places,
-    snapshot.data?.place_tags,
-  );
+  const fallback = useCatalogPlaces(snapshot.data);
   const catalog = (needsSnapshot ? fallback : null) ?? liveCatalog ?? emptyResult;
   const isReady =
     (places.isEnabled && places.isReady) || (needsSnapshot && snapshot.isSuccess);
@@ -273,38 +241,82 @@ type PlaceRow = CatalogSnapshot['places'][number];
 
 const emptyResult = {
   places: new Map<string, Place>(),
-  tags: emptyCatalog.tags,
-  namespaces: emptyCatalog.namespaces,
+  tags: [],
+  namespaces: [],
 };
 
-function useCatalogPlaces(
-  rows: CatalogRows | undefined,
-  places: PlaceRow[] = emptyCatalog.places,
-  links?: CatalogSnapshot['place_tags'],
+// TanStack DB preserves unchanged row identities across edits and table hydration.
+export function createTableReader<Input extends object, Row extends object>(
+  schema: ZodType<Row, Input>,
 ) {
-  const read = useMemo(() => rows && createCatalogReader(rows), [rows]);
-  return useMemo(() => links && read?.(places, links), [read, places, links]);
+  const validated = new WeakMap<Input, Row>();
+
+  return (rows: Input[] = []) => {
+    const result: Row[] = [];
+
+    for (const row of rows) {
+      const cached = validated.get(row);
+
+      if (cached) {
+        result.push(cached);
+        continue;
+      }
+
+      const parsed = schema.safeParse(row);
+
+      if (!parsed.success) {
+        return null;
+      }
+
+      validated.set(row, parsed.data);
+      result.push(parsed.data);
+    }
+
+    return result;
+  };
 }
 
-// TanStack DB preserves unchanged row identities. Validation is independent of
-// the related tables, which hydrate on their own schedules.
-const validated = new WeakMap<PlaceRow, PlaceRow>();
+function useCatalogRows<Input extends object, Row extends object>(
+  schema: ZodType<Row, Input>,
+  rows: Array<NoInfer<Input>> | undefined,
+) {
+  const read = useMemo(() => createTableReader(schema), [schema]);
+  return useMemo(() => read(rows), [read, rows]);
+}
 
-function validatePlace(row: PlaceRow) {
-  const cached = validated.get(row);
+type CatalogTables = {[K in keyof CatalogSnapshot]: CatalogSnapshot[K] | null};
 
-  if (cached) {
-    return cached;
-  }
+function useCatalogPlaces(tables: CatalogTables | undefined) {
+  const {
+    places,
+    tags,
+    namespaces,
+    place_tags,
+    sources,
+    place_sources,
+    users,
+    place_saves,
+  } = tables ?? {};
 
-  const parsed = catalogPlace.safeParse(row);
+  const read = useMemo(() => {
+    if (!tags || !namespaces || !sources || !place_sources || !users || !place_saves) {
+      return null;
+    }
 
-  if (!parsed.success) {
-    return null;
-  }
+    return createCatalogReader({
+      tags,
+      namespaces,
+      sources,
+      place_sources,
+      users,
+      place_saves,
+    });
+  }, [tags, namespaces, sources, place_sources, users, place_saves]);
 
-  validated.set(row, parsed.data);
-  return parsed.data;
+  return useMemo(
+    () => places && place_tags && read?.(places, place_tags),
+    [read, places, place_tags],
+  );
 }
 
 export function createCatalogReader(rows: CatalogRows) {
@@ -367,9 +379,9 @@ export function createCatalogReader(rows: CatalogRows) {
     const grouped = Map.groupBy(links, link => link.placeId);
     const places = new Map<string, Place>();
 
-    for (const row of input) {
-      const previous = cache.get(row);
-      const next = grouped.get(row.id) ?? [];
+    for (const place of input) {
+      const previous = cache.get(place);
+      const next = grouped.get(place.id) ?? [];
 
       if (
         previous &&
@@ -379,14 +391,8 @@ export function createCatalogReader(rows: CatalogRows) {
             previous.links[i]?.tagId === tagId && previous.links[i]?.note === note,
         )
       ) {
-        places.set(row.id, previous.place);
+        places.set(place.id, previous.place);
         continue;
-      }
-
-      const place = validatePlace(row);
-
-      if (!place) {
-        return null;
       }
 
       const coordinates = decodeCatalogCoordinates(place.coordinates);
@@ -396,7 +402,7 @@ export function createCatalogReader(rows: CatalogRows) {
       }
 
       const result = joinPlace(place, coordinates, next);
-      cache.set(row, {place: result, links: next});
+      cache.set(place, {place: result, links: next});
       places.set(place.id, result);
     }
 
