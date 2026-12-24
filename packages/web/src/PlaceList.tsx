@@ -6,6 +6,8 @@ import {Check, ClipboardCopy, ClipboardX, MapPin} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
 import {googleMapsUrl} from './google-maps.ts';
+import {mapColor} from './map-color.ts';
+import type {PlaceStyles} from './place-styles.ts';
 import {PlaceIcon} from './PlaceIcon.tsx';
 import links from './PlaceLinks.module.css';
 import styles from './PlaceList.module.css';
@@ -38,12 +40,14 @@ function CopyPlaceReference({place}: {place: Place}) {
 
 export function PlaceList({
   places,
+  placeStyles,
   pending,
   onSelect,
   onLocate,
   children,
 }: {
   places: Place[];
+  placeStyles: PlaceStyles;
   pending: boolean;
   onSelect: (place: Place) => void;
   onLocate: (place: Place) => void;
@@ -76,6 +80,7 @@ export function PlaceList({
       >
         {virtualizer.getVirtualItems().map(item => {
           const place = places[item.index]!;
+          const style = placeStyles.get(place.id);
 
           return (
             <div
@@ -90,8 +95,14 @@ export function PlaceList({
                 transform: `translateY(${item.start}px)`,
               }}
             >
-              <span className={styles.category}>
+              <span className={styles.category} style={{opacity: style?.opacity}}>
                 <PlaceIcon place={place} size={18} />
+                {style?.color && (
+                  <span
+                    className={styles.color}
+                    style={{backgroundColor: mapColor(style.color)}}
+                  />
+                )}
               </span>
               <span className={styles.text}>
                 <Button className={styles.open} {...getRowButtonProps(place)}>
