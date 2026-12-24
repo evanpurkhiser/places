@@ -3,6 +3,8 @@ import {useRef, type ReactNode} from 'react';
 import {Button} from '@base-ui/react/button';
 import {Check, LoaderCircle, Mic, X} from 'lucide-react';
 
+import {AnimatedWords} from '../AnimatedWords.tsx';
+
 import type {VoiceSearch} from './use-voice-search.ts';
 import styles from './VoiceSearch.module.css';
 
@@ -111,7 +113,9 @@ function VoiceStatus({voice}: {voice: VoiceSearch}) {
       )}
       {preview.text && (
         <span className={styles.transcript}>
-          <span>{preview.text}</span>
+          <span>
+            <AnimatedWords>{preview.text}</AnimatedWords>
+          </span>
         </span>
       )}
       {preview.query && (

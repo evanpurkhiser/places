@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import {act, createElement, useLayoutEffect} from 'react';
 
+import {MotionGlobalConfig} from 'motion/react';
 import {createRoot} from 'react-dom/client';
 import {afterEach, expect, it, vi} from 'vitest';
 
@@ -11,6 +12,7 @@ import {VoiceControls} from './VoiceSearch.tsx';
 vi.mock('./recording.ts', () => ({createRecording: vi.fn()}));
 
 afterEach(() => {
+  MotionGlobalConfig.skipAnimations = false;
   vi.unstubAllGlobals();
   vi.resetAllMocks();
 });
@@ -29,6 +31,7 @@ function mockRecording() {
 
 async function setup() {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  MotionGlobalConfig.skipAnimations = true;
   const container = document.createElement('div');
   const root = createRoot(container);
   const onQuery = vi.fn();
