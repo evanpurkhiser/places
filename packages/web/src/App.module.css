@@ -55,10 +55,9 @@
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 6px;
   min-height: 38px;
   max-height: 156px;
-  padding-inline-start: 7px;
+  padding: 0 8px 0 7px;
   border: 1px solid var(--border-control);
   border-radius: 12px;
   background: var(--surface-raised);
@@ -69,6 +68,17 @@
   &:focus-within {
     outline: 1px solid var(--accent);
     border-color: var(--accent);
+  }
+
+  > button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    aspect-ratio: 1;
+    margin-block: 4px;
+    padding: 0;
+    border-radius: 6px;
   }
 
   textarea {
@@ -101,7 +111,7 @@
   @media (width <= 640px) {
     align-items: center;
     height: var(--mobile-search-height);
-    padding: 0 10px;
+    padding: 0 18px 0 10px;
 
     textarea {
       max-height: calc(var(--mobile-search-height) - 8px);
