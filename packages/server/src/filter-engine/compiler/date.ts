@@ -1,6 +1,6 @@
-import type {ResolvedArgument} from '@places/common/filter-engine';
+import {InvalidValueError, type ResolvedArgument} from '@places/common/filter-engine';
 import type {DateValue} from '@places/common/filter-engine/values/date';
-import {and, eq, gt, gte, lt, lte, sql} from 'drizzle-orm';
+import {and, gt, gte, lt, lte, sql} from 'drizzle-orm';
 import type {AnyPgColumn} from 'drizzle-orm/pg-core';
 
 export function compareDate(
@@ -9,10 +9,14 @@ export function compareDate(
   now: number,
 ) {
   if (date.kind === 'relative') {
-    const cutoff = sql`((${new Date(now).toISOString()}::timestamptz at time zone 'UTC' - ${date.interval}::interval) at time zone 'UTC')`;
-    const compare = {'>': gt, '>=': gte, '<': lt, '<=': lte, '=': eq};
+    if (operator === null || operator === '=') {
+      throw new InvalidValueError('Relative dates require <, <=, >, or >=.');
+    }
 
-    return compare[operator ?? '='](column, cutoff);
+    const cutoff = sql`((${new Date(now).toISOString()}::timestamptz at time zone 'UTC' - ${date.interval}::interval) at time zone 'UTC')`;
+    const compare = {'>': gt, '>=': gte, '<': lt, '<=': lte};
+
+    return compare[operator](column, cutoff);
   }
 
   switch (operator) {
