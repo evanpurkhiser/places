@@ -1,9 +1,9 @@
-import type {PinAnnotation, PinStyle} from '@places/common/contract/pin';
+import type {PlaceAnnotation, PlaceStyle} from '@places/common/contract/place-style';
 
-export type PinStyles = ReadonlyMap<string, PinStyle>;
+export type PlaceStyles = ReadonlyMap<string, PlaceStyle>;
 
-export function pinStylesById(annotations: readonly PinAnnotation[]): PinStyles {
-  const styles = new Map<string, PinStyle>();
+export function stylesByPlaceId(annotations: readonly PlaceAnnotation[]): PlaceStyles {
+  const styles = new Map<string, PlaceStyle>();
 
   for (const {ids, style} of annotations) {
     for (const id of ids) {

@@ -25,7 +25,7 @@ import {match, type PlaceCompilerFor, type PlacePredicate} from './predicate.ts'
 import {geographicPointResolver} from './resolver/geographic-point.ts';
 import {tagNameResolver} from './resolver/tag-name.ts';
 import {timeResolver} from './resolver/time.ts';
-import {compilePins} from './styles.ts';
+import {compilePlaceStyle} from './styles.ts';
 
 function textCompiler(column: SQLWrapper): PlaceCompilerFor<typeof nameDefinition> {
   return {
@@ -125,8 +125,8 @@ export async function preparePlaceQuery(
   }
 
   const plan = {styles: prepared.attributes, getPredicate};
-  const pins = compilePins(prepared.query, plan);
+  const placeStyle = compilePlaceStyle(prepared.query, plan);
   const overlay = await loadOverlay(db, prepared.query, plan);
 
-  return {predicate: predicate.sql, pins, overlay, referencePoint};
+  return {predicate: predicate.sql, placeStyle, overlay, referencePoint};
 }

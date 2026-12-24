@@ -1,11 +1,11 @@
 import {expect, it} from 'vitest';
 
-import {pinStylesById} from './place-styles.ts';
+import {stylesByPlaceId} from './place-styles.ts';
 
-it('shares the resolved style across pins in each group', () => {
+it('shares the resolved style across places in each group', () => {
   const red = {color: 'red'};
   const blue = {color: 'blue'};
-  const styles = pinStylesById([
+  const styles = stylesByPlaceId([
     {ids: ['a', 'b'], style: red},
     {ids: ['c'], style: blue},
   ]);

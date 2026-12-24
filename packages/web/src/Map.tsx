@@ -42,7 +42,7 @@ import {
 } from './map-symbols.ts';
 import styles from './Map.module.css';
 import {placeEmoji} from './place-icon.ts';
-import type {PinStyles} from './place-styles.ts';
+import type {PlaceStyles} from './place-styles.ts';
 import {hasFitTargets, resultBounds, type Bounds} from './query.ts';
 import {useCanHover} from './use-can-hover.ts';
 import {useColorScheme} from './use-color-scheme.ts';
@@ -70,7 +70,7 @@ const mapThemes = {
 interface Props {
   getMapInsetLeft: () => number;
   mapResult?: MapResult;
-  pinStyles: PinStyles;
+  placeStyles: PlaceStyles;
   places: Place[];
   resultsStatus: 'pending' | 'error' | 'ready';
   selectedId: string | null;
@@ -354,7 +354,7 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
 export function MapView({
   places,
   mapResult,
-  pinStyles,
+  placeStyles,
   resultsStatus,
   selectedId,
   selected,
@@ -406,13 +406,13 @@ export function MapView({
           ...pinProperties(
             colorScheme,
             placeEmoji(place.tags),
-            pinStyles.get(place.id),
+            placeStyles.get(place.id),
             place.id === selectedId,
           ),
         },
       })),
     }),
-    [pinStyles, colorScheme, places, selectedId],
+    [placeStyles, colorScheme, places, selectedId],
   );
   const [error, setError] = useState('');
   const {locationError, userLocation, setFocusOnNextLocation} = useMapLocation(

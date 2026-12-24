@@ -179,7 +179,7 @@ describe.skipIf(!testUrl)('place filtering through API and CLI', () => {
       },
     );
 
-    it('clips differently styled areas to the intersection and keeps pin styles separate', async () => {
+    it('clips differently styled areas to the intersection and keeps place styles separate', async () => {
       const {overlay, annotations} = await client.places.searchMap({
         query: `(${circle}{overlay:blue} AND ${rectangle}){overlay:green,color:gold}`,
       });

@@ -25,7 +25,7 @@ import {
   type Place,
 } from './catalog.ts';
 import {MapView} from './Map.tsx';
-import {pinStylesById} from './place-styles.ts';
+import {stylesByPlaceId} from './place-styles.ts';
 import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
 import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
@@ -118,8 +118,8 @@ function usePlaceSearch(
   const catalogPlaces = useMemo(() => [...places.values()], [places]);
   const matches = query ? orderedPlaces : catalogPlaces;
   const mapResult = query ? result.data : undefined;
-  const pinStyles = useMemo(
-    () => pinStylesById(mapResult?.annotations ?? []),
+  const placeStyles = useMemo(
+    () => stylesByPlaceId(mapResult?.annotations ?? []),
     [mapResult?.annotations],
   );
   const listPlaces = useMemo(
@@ -135,7 +135,7 @@ function usePlaceSearch(
     result,
     matches,
     mapResult,
-    pinStyles,
+    placeStyles,
     listPlaces,
     visiblePlaces,
     mapFetching: Boolean(query) && result.isFetching,
@@ -227,7 +227,7 @@ function PlacesApp({
     result,
     matches,
     mapResult,
-    pinStyles,
+    placeStyles,
     listPlaces,
     visiblePlaces,
     mapFetching,
@@ -381,7 +381,7 @@ function PlacesApp({
         <MapView
           getMapInsetLeft={getMapInsetLeft}
           places={matches}
-          pinStyles={pinStyles}
+          placeStyles={placeStyles}
           resultsStatus={resultsStatus}
           mapResult={mapResult}
           selectedId={selectedId}

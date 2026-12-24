@@ -1,4 +1,4 @@
-import type {PinStyle} from '@places/common/contract/pin';
+import type {PlaceStyle} from '@places/common/contract/place-style';
 import type {Map as MapLibreMap, SymbolLayerSpecification} from 'maplibre-gl';
 
 import {mapColor} from './map-color.ts';
@@ -31,7 +31,7 @@ export const focusedPinOffset = -tipY * scales.focused;
 export function pinProperties(
   scheme: keyof typeof pinThemes,
   emoji = '',
-  style: PinStyle = {},
+  style: PlaceStyle = {},
   selected = false,
 ) {
   const {color = ''} = style;

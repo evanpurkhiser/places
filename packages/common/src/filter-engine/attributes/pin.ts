@@ -1,7 +1,7 @@
 import {z} from 'zod';
 
 import {mapColor, mapColors} from '../../contract/map-color.ts';
-import {pinStyle, pinVariants} from '../../contract/pin.ts';
+import {placeStyle, pinVariants} from '../../contract/place-style.ts';
 import {unsignedDecimal} from '../values/helpers/decimal.ts';
 
 import {defineAttribute} from './attribute.ts';
@@ -22,7 +22,7 @@ const color = defineAttribute({
 
 const icon = defineAttribute({
   appliesTo: 'pin',
-  schema: pinStyle.shape.icon.unwrap(),
+  schema: placeStyle.shape.icon.unwrap(),
   description: 'Override the pin icon with one emoji.',
   examples: [
     {
@@ -35,7 +35,7 @@ const icon = defineAttribute({
 
 const variant = defineAttribute({
   appliesTo: 'pin',
-  schema: pinStyle.shape.variant.unwrap(),
+  schema: placeStyle.shape.variant.unwrap(),
   allowedValues: pinVariants.options,
   description: 'Choose a pin variant. Defaults to normal.',
   examples: [{query: 'tag[favorite]{variant:large}'}],
@@ -47,7 +47,7 @@ const opacity = defineAttribute({
     .string()
     .regex(new RegExp(`^${unsignedDecimal}$`))
     .transform(Number)
-    .pipe(pinStyle.shape.opacity.unwrap()),
+    .pipe(placeStyle.shape.opacity.unwrap()),
   description: 'Set pin opacity from 0 (transparent) to 1 (opaque).',
   examples: [
     {
