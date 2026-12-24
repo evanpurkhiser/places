@@ -1,17 +1,11 @@
-import {namespace} from '@places/common/contract/namespace';
-import {tag} from '@places/common/contract/tag';
 import {z} from 'zod';
 
 import {instagramCaptureConfig, instagramConfig} from '../../config/instagram.ts';
+import type {CaptureCatalog} from '../tagging.ts';
 
 import {transcriptSegments} from './transcribing.ts';
 
-export const captureCatalog = z.object({
-  tags: z.array(tag.pick({id: true, name: true, namespaceId: true, description: true})),
-  namespaces: z.array(namespace.pick({id: true, name: true, description: true})),
-});
-
-export type CaptureCatalog = z.infer<typeof captureCatalog>;
+export {captureCatalog, type CaptureCatalog, assignableTags} from '../tagging.ts';
 
 const captureMedia = z.discriminatedUnion('kind', [
   z.object({
@@ -43,23 +37,6 @@ export const captureOptions = instagramCaptureConfig.extend({
 
 export type CaptureOptions = z.input<typeof captureOptions>;
 export type ParsedCaptureOptions = z.output<typeof captureOptions>;
-
-/**
- * Apply the caller's namespace and tag exclusions to the supplied catalog.
- */
-export function assignableTags(catalog: CaptureCatalog, options: ParsedCaptureOptions) {
-  const excludedIds = new Set(
-    catalog.namespaces
-      .filter(group => options.excludedNamespaces.includes(group.name))
-      .map(group => group.id),
-  );
-
-  return catalog.tags.filter(
-    item =>
-      !options.excludedTags.includes(item.name) &&
-      !excludedIds.has(item.namespaceId ?? ''),
-  );
-}
 
 /**
  * Build a structured-output schema restricted to the assignable tag names.
