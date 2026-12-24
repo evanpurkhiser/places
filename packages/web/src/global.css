@@ -54,10 +54,10 @@
     --text-secondary: #d3d5d8;
     --muted: #a2a5ab;
     --accent: #a7c49c;
-    --border: #2d2e32;
-    --border-subtle: #25262a;
+    --border: rgb(255 255 255 / 11%);
+    --border-subtle: rgb(255 255 255 / 7%);
     --border-control: #686b72;
-    --border-raised: #3c3e44;
+    --border-raised: rgb(255 255 255 / 15%);
     --tag-background: #222824;
     --tag-border: #323c34;
     --tag-hover: #2d3930;
