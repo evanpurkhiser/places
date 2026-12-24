@@ -1,4 +1,5 @@
-import {expect, it} from 'vitest';
+import {catalogPlaceTag} from '@places/common/contract/catalog';
+import {expect, it, vi} from 'vitest';
 
 import {createCatalogReader} from './catalog.ts';
 
@@ -18,7 +19,7 @@ const cafe = {
 const bakery = {...cafe, id: '00000000-0000-4000-8000-000000000002', name: 'Bakery'};
 
 const tag = {
-  id: 'coffee',
+  id: '00000000-0000-4000-8000-000000000003',
   name: 'coffee',
   icon: null,
   namespaceId: null,
@@ -65,4 +66,23 @@ it('reuses the other places when a place changes or disappears', () => {
   const remaining = read([bakery], [])!;
   expect([...remaining.places.keys()]).toEqual([bakery.id]);
   expect(remaining.places.get(bakery.id)).toBe(before.places.get(bakery.id));
+});
+
+it('validates only new or replaced tag assignments', () => {
+  const read = reader();
+  const rows = [cafe, bakery];
+  const first = {...link};
+  const second = {...link, placeId: bakery.id};
+  using parse = vi.spyOn(catalogPlaceTag, 'safeParse');
+
+  read(rows, [first]);
+  read(rows, [first, second]);
+  read(rows, [second]);
+  read(rows, [{...second, note: 'Espresso'}]);
+
+  expect(parse).toHaveBeenCalledTimes(3);
+});
+
+it('requests snapshot fallback for invalid assignments even before places load', () => {
+  expect(reader()([], [{...link, tagId: 'invalid'}])).toBeNull();
 });
