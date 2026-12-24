@@ -7,7 +7,8 @@ import {
   parseSearch,
   placesInBounds,
   resultBounds,
-  sortSearchTags,
+  sortPlaceTags,
+  sortTagsByUsage,
   withUserLocation,
 } from './query.ts';
 
@@ -182,9 +183,75 @@ describe('search tag ordering', () => {
     [30, 50, ['bar', 'bakery', 'cafe', 'gallery', 'park', 'arcade', 'zoo']],
   ])('ranks tags for viewport %d to %d', (west, east, expected) => {
     const visible = placesInBounds(places, {west, east, north: 10, south: -10});
-    const ranked = sortSearchTags(tags, countPlaceTags(visible), countPlaceTags(places));
+    const ranked = sortTagsByUsage(tags, countPlaceTags(visible), countPlaceTags(places));
 
     expect(ranked.map(tag => tag.name)).toEqual(expected);
+  });
+});
+
+describe('place tag suggestions', () => {
+  const tags = ['bakery', 'cafe', 'patio', 'wifi', 'brunch', 'bar'].map(id => ({
+    id,
+    name: id,
+  }));
+  const places = [
+    ['cafe', 'patio', 'wifi'],
+    ['cafe', 'patio', 'wifi', 'brunch'],
+    ['cafe', 'bakery'],
+    ['cafe', 'bakery'],
+    ['patio', 'bakery'],
+    ['bar'],
+  ].map(ids => ({tags: ids.map(id => ({id}))}));
+
+  function rank(...ids: string[]) {
+    const selected = ids.map(id => ({id}));
+    return sortPlaceTags(tags, selected, places, countPlaceTags(places)).map(
+      tag => tag.id,
+    );
+  }
+
+  it('pins checked tags and rewards overlap with multiple selections', () => {
+    expect(rank('patio', 'cafe')).toEqual([
+      'cafe',
+      'patio',
+      'wifi',
+      'brunch',
+      'bakery',
+      'bar',
+    ]);
+  });
+
+  it('ranks partial matches even when no place has the whole selection', () => {
+    expect(rank('wifi', 'bar')).toEqual([
+      'wifi',
+      'bar',
+      'cafe',
+      'patio',
+      'brunch',
+      'bakery',
+    ]);
+  });
+
+  it('gives more weight to overlap with a less common tag', () => {
+    const sample = [['cafe', 'bakery'], ['cafe'], ['cafe'], ['patio', 'wifi']].map(
+      ids => ({tags: ids.map(id => ({id}))}),
+    );
+    const ranked = sortPlaceTags(
+      tags,
+      [{id: 'cafe'}, {id: 'patio'}],
+      sample,
+      countPlaceTags(sample),
+    );
+
+    expect(ranked.map(tag => tag.id).slice(2, 4)).toEqual(['wifi', 'bakery']);
+  });
+
+  it('uses overall popularity when the selected tag has no companions', () => {
+    expect(rank('bar')).toEqual(['bar', 'cafe', 'bakery', 'patio', 'wifi', 'brunch']);
+  });
+
+  it('uses overall popularity for an untagged place', () => {
+    expect(rank()).toEqual(['cafe', 'bakery', 'patio', 'wifi', 'bar', 'brunch']);
   });
 });
 

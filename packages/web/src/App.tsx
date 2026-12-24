@@ -30,6 +30,7 @@ import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
 import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
 import {
+  countPlaceTags,
   parseSearch,
   hasFitTargets,
   placesInBounds,
@@ -50,6 +51,14 @@ export function App() {
     mapUrlParams.selectedId,
   );
   const catalog = useCatalog();
+  const tagCatalog = useMemo(
+    () => ({
+      tags: catalog.tags,
+      places: catalog.places,
+      totalCounts: countPlaceTags(catalog.places.values()),
+    }),
+    [catalog.tags, catalog.places],
+  );
   const selected = selectedId ? (catalog.places.get(selectedId) ?? null) : null;
   const clearSelection = useCallback(() => void setSelectedId(null), [setSelectedId]);
 
@@ -61,7 +70,7 @@ export function App() {
 
   return (
     <SearchProvider onTagAdded={clearSelection}>
-      <CatalogTagsContext value={catalog.tags}>
+      <CatalogTagsContext value={tagCatalog}>
         <CatalogCollectionsContext value={catalog.collections}>
           <PlacesApp
             catalog={catalog}
@@ -320,11 +329,7 @@ function PlacesApp({
             applySearchImmediately(value);
           }}
           filterMenu={
-            <SearchFilterMenu
-              visiblePlaces={visiblePlaces}
-              allPlaces={catalog.places}
-              onClear={resetFilters}
-            />
+            <SearchFilterMenu visiblePlaces={visiblePlaces} onClear={resetFilters} />
           }
           onChange={value => {
             clearSelection();

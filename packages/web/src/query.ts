@@ -145,9 +145,11 @@ export function placesInBounds<T extends {coordinates: Point}>(
   );
 }
 
-export function countPlaceTags(
-  places: Iterable<{tags: ReadonlyArray<Pick<CatalogTag, 'id'>>}>,
-) {
+interface TaggedPlace {
+  tags: ReadonlyArray<Pick<CatalogTag, 'id'>>;
+}
+
+export function countPlaceTags(places: Iterable<TaggedPlace>) {
   const counts = new Map<string, number>();
 
   for (const place of places) {
@@ -159,17 +161,56 @@ export function countPlaceTags(
   return counts;
 }
 
-export function sortSearchTags<T extends Pick<CatalogTag, 'id' | 'name'>>(
+export function sortTagsByUsage<T extends Pick<CatalogTag, 'id' | 'name'>>(
   tags: readonly T[],
-  visibleCounts: ReadonlyMap<string, number>,
+  scores: ReadonlyMap<string, number>,
   totalCounts: ReadonlyMap<string, number>,
 ) {
   return tags.toSorted(
     (a, b) =>
-      (visibleCounts.get(b.id) ?? 0) - (visibleCounts.get(a.id) ?? 0) ||
+      (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0) ||
       (totalCounts.get(b.id) ?? 0) - (totalCounts.get(a.id) ?? 0) ||
       a.name.localeCompare(b.name),
   );
+}
+
+export function sortPlaceTags<T extends Pick<CatalogTag, 'id' | 'name'>>(
+  tags: readonly T[],
+  selected: TaggedPlace['tags'],
+  places: Iterable<TaggedPlace>,
+  totalCounts: ReadonlyMap<string, number>,
+) {
+  if (!selected.length) {
+    return sortTagsByUsage(tags, totalCounts, totalCounts);
+  }
+
+  // Common tags carry less information. Squaring the overlap rewards places
+  // that match several selections while still counting partial matches.
+  const weights = new Map(
+    selected.map(({id}) => [id, 1 / Math.sqrt(totalCounts.get(id) || 1)]),
+  );
+  const scores = new Map<string, number>();
+
+  for (const place of places) {
+    const overlap = place.tags.reduce((sum, {id}) => sum + (weights.get(id) ?? 0), 0);
+
+    if (!overlap) {
+      continue;
+    }
+
+    for (const {id} of place.tags) {
+      if (!weights.has(id)) {
+        scores.set(id, (scores.get(id) ?? 0) + overlap ** 2);
+      }
+    }
+  }
+
+  const ranked = sortTagsByUsage(tags, scores, totalCounts);
+
+  return [
+    ...ranked.filter(tag => weights.has(tag.id)),
+    ...ranked.filter(tag => !weights.has(tag.id)),
+  ];
 }
 
 export function appendTagFilter(search: string, tag: string) {

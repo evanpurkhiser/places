@@ -39,7 +39,11 @@ const catalogSchemaVersions: Record<keyof CatalogSnapshot, number> = {
   place_saves: 1,
 };
 
-export const CatalogTagsContext = createContext<CatalogTag[]>([]);
+export const CatalogTagsContext = createContext<{
+  tags: CatalogTag[];
+  places: ReadonlyMap<string, Place>;
+  totalCounts: ReadonlyMap<string, number>;
+}>({tags: [], places: new Map(), totalCounts: new Map()});
 
 export type CatalogCollections = Awaited<ReturnType<typeof openCatalog>>;
 export const CatalogCollectionsContext = createContext<CatalogCollections | null>(null);
