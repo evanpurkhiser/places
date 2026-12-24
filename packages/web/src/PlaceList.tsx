@@ -81,6 +81,11 @@ export function PlaceList({
         {virtualizer.getVirtualItems().map(item => {
           const place = places[item.index]!;
           const style = placeStyles.get(place.id);
+          const rowStyle = {
+            transform: `translateY(${item.start}px)`,
+            '--place-color': style?.color ? mapColor(style.color) : undefined,
+            '--place-opacity': style?.opacity,
+          };
 
           return (
             <div
@@ -91,18 +96,10 @@ export function PlaceList({
               role="listitem"
               aria-posinset={item.index + 1}
               aria-setsize={places.length}
-              style={{
-                transform: `translateY(${item.start}px)`,
-              }}
+              style={rowStyle}
             >
-              <span className={styles.category} style={{opacity: style?.opacity}}>
+              <span className={styles.category}>
                 <PlaceIcon place={place} size={18} />
-                {style?.color && (
-                  <span
-                    className={styles.color}
-                    style={{backgroundColor: mapColor(style.color)}}
-                  />
-                )}
               </span>
               <span className={styles.text}>
                 <Button className={styles.open} {...getRowButtonProps(place)}>
