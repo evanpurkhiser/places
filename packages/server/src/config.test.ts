@@ -160,3 +160,11 @@ it('requires Instagram settings and a shared OpenAI key', () => {
     );
   }
 });
+
+it('enables Google tagging only with explicit tagging rules', () => {
+  const base = {...testConfig, database: {url: 'postgres://localhost/places'}};
+  expect(configSchema.parse(base).google.tagging).toBeUndefined();
+  const tagging = {...testConfig.instagram, alwaysApplyTags: ['review']};
+  const config = configSchema.parse({...base, google: {tagging}});
+  expect(config.google.tagging).toMatchObject(tagging);
+});

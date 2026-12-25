@@ -13,6 +13,16 @@ database:
 # Required for importing places and running the worker.
 # google:
 #   apiKey: your-google-places-api-key
+#   # Optional. Create the automatic tags before enabling classification.
+#   tagging:
+#     alwaysApplyTags: [imported.needs-review]
+#     excludedTags: []
+#     excludedNamespaces: [rating]
+#     requiredNamespaces: [type]
+#     capture:
+#       model: gpt-5.6-luna
+#       reasoningEffort: medium
+#       instructions: Give explicit service details more weight than individual reviews.
 
 # Per-queue settings; jobs in each batch run concurrently.
 workers:

@@ -4,6 +4,7 @@ import {z} from 'zod';
 import {readFile} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
 
+import {googleTaggingConfig} from './config/google.ts';
 import {instagramConfig} from './config/instagram.ts';
 
 /**
@@ -40,6 +41,7 @@ export type WorkerQueueConfig = z.infer<typeof workersConfig>['gmaps-sync'];
 export const configSchema = z.strictObject({
   google: z
     .strictObject({
+      tagging: googleTaggingConfig.optional(),
       apiKey: z
         .string()
         .trim()
@@ -58,7 +60,7 @@ export const configSchema = z.strictObject({
         .trim()
         .min(1)
         .describe(
-          'OpenAI API key shared by model integrations; required for Instagram ingestion.',
+          'OpenAI API key shared by Google Maps tagging and Instagram ingestion.',
         ),
     })
     .describe('OpenAI integration.'),
