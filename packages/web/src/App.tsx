@@ -1,12 +1,10 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 
 import {Button} from '@base-ui/react/button';
-import {ORPCError} from '@orpc/client';
-import type {PlaceSort, MapResult} from '@places/common/contract/place';
+import type {PlaceSort} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
 import {useHotkeys, useKeyHold} from '@tanstack/react-hotkeys';
-import {keepPreviousData, useQuery, type UseQueryResult} from '@tanstack/react-query';
 import {
   ChevronDown,
   LoaderCircle,
@@ -23,27 +21,22 @@ import {
   CatalogCollectionsContext,
   useCatalog,
   type Place,
-  type PlacesById,
 } from './catalog.ts';
 import {MapView} from './Map.tsx';
-import {stylesByPlaceId, type PlaceStyles} from './place-styles.ts';
 import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceList} from './PlaceList.tsx';
 import {PlacesDrawer, type DrawerSnapPoint} from './PlacesDrawer.tsx';
 import {
   parseSearch,
   hasFitTargets,
-  placesInBounds,
   withUserLocation,
   type Bounds,
   type PlacesOrdering,
 } from './query.ts';
-import {rpc} from './rpc.ts';
+import {ResultsContext, usePlaceSearch, useResults} from './ResultsContext.tsx';
 import {SearchProvider, useSearch} from './SearchContext.tsx';
 import {SearchFilterMenu} from './SearchFilterMenu.tsx';
 import {useVoiceSearch, VoiceControls} from './voice/index.ts';
-
-const emptyPlaces: Place[] = [];
 
 export function App() {
   const [selectedId, setSelectedId] = useQueryState(
@@ -86,62 +79,6 @@ function getResultsStatus(
   }
 
   return pending ? 'pending' : 'ready';
-}
-
-function usePlaceSearch(
-  query: string,
-  ordering: PlacesOrdering,
-  enabled: boolean,
-  places: PlacesById,
-  bounds: Bounds | null,
-) {
-  const {sort, referenceLocation} = ordering;
-
-  const searchOptions = rpc.places.searchMap.queryOptions({
-    input: {
-      query,
-      sort,
-      referenceLocation: referenceLocation
-        ? `point(${referenceLocation.longitude.toFixed(8)}, ${referenceLocation.latitude.toFixed(8)})`
-        : undefined,
-    },
-    enabled,
-    placeholderData: keepPreviousData,
-    retry: (count, error) =>
-      !(error instanceof ORPCError && error.code === 'BAD_REQUEST') && count < 1,
-  });
-
-  const result = useQuery(searchOptions);
-  const orderedPlaces = useMemo(
-    () => result.data?.ids.flatMap(id => places.get(id) ?? []) ?? emptyPlaces,
-    [places, result.data],
-  );
-  const catalogPlaces = useMemo(() => [...places.values()], [places]);
-  const matches = query ? orderedPlaces : catalogPlaces;
-  const mapResult = query ? result.data : undefined;
-  const placeStyles = useMemo(
-    () => stylesByPlaceId(mapResult?.annotations ?? []),
-    [mapResult?.annotations],
-  );
-  const listPlaces = useMemo(
-    () => (bounds ? placesInBounds(orderedPlaces, bounds) : emptyPlaces),
-    [bounds, orderedPlaces],
-  );
-  const visiblePlaces = useMemo(
-    () => (query || !bounds ? listPlaces : placesInBounds(catalogPlaces, bounds)),
-    [bounds, catalogPlaces, listPlaces, query],
-  );
-
-  return {
-    result,
-    matches,
-    mapResult,
-    placeStyles,
-    listPlaces,
-    visiblePlaces,
-    mapFetching: Boolean(query) && result.isFetching,
-    mapError: query ? result.error : null,
-  };
 }
 
 function useSearchInput() {
@@ -224,22 +161,15 @@ function PlacesApp({
     selectedId ? 'middle' : 'peek',
   );
   const [ordering, setOrdering] = useState<PlacesOrdering>({sort: 'name'});
-  const {
-    result,
-    matches,
-    mapResult,
-    placeStyles,
-    listPlaces,
-    visiblePlaces,
-    mapFetching,
-    mapError,
-  } = usePlaceSearch(
+  const results = usePlaceSearch(
     debouncedSearch.trim(),
     ordering,
     !parsedSearch.error && search === debouncedSearch,
     catalog.data.places,
     bounds,
   );
+  const {matches, mapResult, placeStyles, mapFetching, mapError} = results;
+
   const select = useCallback(
     (place: Place) => {
       setSelectedId(place.id);
@@ -305,93 +235,89 @@ function PlacesApp({
   }, []);
 
   return (
-    <main className={styles.workspace}>
-      <aside
-        ref={panel}
-        className={styles.placesPanel}
-        data-sidebar-collapsed={collapsed || undefined}
-        aria-label="Places"
-      >
-        <PlaceSearch
-          search={search}
-          referencePoint={ordering.referenceLocation}
-          error={parsedSearch.error?.message}
-          onVoice={value => {
-            clearSelection();
-            applySearchImmediately(value);
-          }}
-          filterMenu={
-            <SearchFilterMenu visiblePlaces={visiblePlaces} onClear={resetFilters} />
-          }
-          onChange={value => {
-            clearSelection();
-            setSearch(value);
-          }}
-        />
-        <PlacesDrawer
-          snapPoint={snapPoint}
-          onSnapPointChange={setSnapPoint}
-          activeDetails={
-            selected
-              ? {
-                  id: selected.id,
-                  content: <PlaceDetails place={selected} onClose={clearSelection} />,
-                  onClose: clearSelection,
-                }
-              : undefined
-          }
+    <ResultsContext value={results}>
+      <main className={styles.workspace}>
+        <aside
+          ref={panel}
+          className={styles.placesPanel}
+          data-sidebar-collapsed={collapsed || undefined}
+          aria-label="Places"
         >
-          <SearchResultsHeading
-            count={visiblePlaces.length}
-            canZoom={
-              resultsStatus === 'ready' && hasFitTargets(matches.length, mapResult)
+          <PlaceSearch
+            search={search}
+            referencePoint={ordering.referenceLocation}
+            error={parsedSearch.error?.message}
+            onVoice={value => {
+              clearSelection();
+              applySearchImmediately(value);
+            }}
+            filterMenu={<SearchFilterMenu onClear={resetFilters} />}
+            onChange={value => {
+              clearSelection();
+              setSearch(value);
+            }}
+          />
+          <PlacesDrawer
+            snapPoint={snapPoint}
+            onSnapPointChange={setSnapPoint}
+            activeDetails={
+              selected
+                ? {
+                    id: selected.id,
+                    content: <PlaceDetails place={selected} onClose={clearSelection} />,
+                    onClose: clearSelection,
+                  }
+                : undefined
             }
-            onZoom={zoomToFilter}
-            hasBounds={Boolean(bounds)}
-            hasSearch={Boolean(search)}
-            invalidSearch={Boolean(parsedSearch.error)}
-            ordering={ordering}
-            pending={pending}
-            onReset={resetFilters}
-            onSortChange={updateSort}
-          />
-          {catalog.error && (
-            <div className={styles.queryError} role="alert">
-              <p>{catalog.error.message}</p>
-              <Button onClick={() => void catalog.retry()}>Try again</Button>
-            </div>
-          )}
-          <SearchResultList
-            listKey={`${debouncedSearch}:${ordering.sort}`}
-            places={listPlaces}
+          >
+            <SearchResultsHeading
+              canZoom={
+                resultsStatus === 'ready' && hasFitTargets(matches.length, mapResult)
+              }
+              onZoom={zoomToFilter}
+              hasBounds={Boolean(bounds)}
+              hasSearch={Boolean(search)}
+              invalidSearch={Boolean(parsedSearch.error)}
+              ordering={ordering}
+              pending={pending}
+              onReset={resetFilters}
+              onSortChange={updateSort}
+            />
+            {catalog.error && (
+              <div className={styles.queryError} role="alert">
+                <p>{catalog.error.message}</p>
+                <Button onClick={() => void catalog.retry()}>Try again</Button>
+              </div>
+            )}
+            <SearchResultList
+              listKey={`${debouncedSearch}:${ordering.sort}`}
+              hasSearch={Boolean(search)}
+              invalidSearch={Boolean(parsedSearch.error)}
+              pending={pending}
+              onReset={resetFilters}
+              onSelect={select}
+              onLocate={showOnMap}
+            />
+          </PlacesDrawer>
+        </aside>
+        <section className={styles.mapPane} aria-label="Map of saved places">
+          <MapView
+            getMapInsetLeft={getMapInsetLeft}
+            places={matches}
             placeStyles={placeStyles}
-            hasSearch={Boolean(search)}
-            invalidSearch={Boolean(parsedSearch.error)}
-            pending={pending || result.isFetching}
-            result={result}
-            onReset={resetFilters}
+            resultsStatus={resultsStatus}
+            mapResult={mapResult}
+            selectedId={selectedId}
+            selected={selected}
+            target={mapTarget}
             onSelect={select}
-            onLocate={showOnMap}
+            onDeselect={() => setSelectedId(null)}
+            onBoundsChange={setBounds}
+            onUserLocationChange={updateUserLocation}
           />
-        </PlacesDrawer>
-      </aside>
-      <section className={styles.mapPane} aria-label="Map of saved places">
-        <MapView
-          getMapInsetLeft={getMapInsetLeft}
-          places={matches}
-          placeStyles={placeStyles}
-          resultsStatus={resultsStatus}
-          mapResult={mapResult}
-          selectedId={selectedId}
-          selected={selected}
-          target={mapTarget}
-          onSelect={select}
-          onDeselect={() => setSelectedId(null)}
-          onBoundsChange={setBounds}
-          onUserLocationChange={updateUserLocation}
-        />
-      </section>
-    </main>
+        </section>
+      </main>
+    </ResultsContext>
   );
 }
 
@@ -452,7 +378,6 @@ function PlaceSearch({
 }
 
 function SearchResultsHeading({
-  count,
   canZoom,
   onZoom,
   hasBounds,
@@ -463,7 +388,6 @@ function SearchResultsHeading({
   onReset,
   onSortChange,
 }: {
-  count: number;
   canZoom: boolean;
   onZoom: () => void;
   hasBounds: boolean;
@@ -474,6 +398,8 @@ function SearchResultsHeading({
   onReset: () => void;
   onSortChange: (sort: PlaceSort) => void;
 }) {
+  const {visiblePlaces} = useResults();
+
   return (
     <div className={styles.resultsHeading} role="status">
       <span className={styles.resultCount}>
@@ -491,7 +417,7 @@ function SearchResultsHeading({
             ) : (
               <MapPin size={14} role="img" aria-label="Places" />
             )}
-            <strong>{count}</strong>
+            <strong>{visiblePlaces.length}</strong>
           </>
         ) : (
           'Waiting for map…'
@@ -542,27 +468,24 @@ function SearchResultsHeading({
 
 function SearchResultList({
   listKey,
-  placeStyles,
-  places,
   hasSearch,
   invalidSearch,
-  pending,
-  result,
+  pending: searchPending,
   onReset,
   onSelect,
   onLocate,
 }: {
   listKey: string;
-  placeStyles: PlaceStyles;
-  places: Place[];
   hasSearch: boolean;
   invalidSearch: boolean;
   pending: boolean;
-  result: UseQueryResult<MapResult>;
   onReset: () => void;
   onSelect: (place: Place) => void;
   onLocate: (place: Place) => void;
 }) {
+  const {result, listPlaces, placeStyles} = useResults();
+  const pending = searchPending || result.isFetching;
+
   return (
     <>
       {result.isError && !invalidSearch && (
@@ -575,12 +498,12 @@ function SearchResultList({
       <PlaceList
         key={listKey}
         placeStyles={placeStyles}
-        places={places}
+        places={listPlaces}
         pending={pending}
         onSelect={onSelect}
         onLocate={onLocate}
       >
-        {result.isSuccess && !invalidSearch && !pending && !places.length && (
+        {result.isSuccess && !invalidSearch && !pending && !listPlaces.length && (
           <div className={styles.empty}>
             <Search size={26} />
             <h2>No places here yet</h2>
