@@ -4,7 +4,7 @@ import {Button} from '@base-ui/react/button';
 import {Popover} from '@base-ui/react/popover';
 import {ChevronLeft, ChevronRight, Clock, ListFilter, Tag, X} from 'lucide-react';
 
-import {CatalogTagsContext, type Place} from './catalog.ts';
+import {CatalogContext, type Place} from './catalog.ts';
 import {appendFilter, appendTagFilter} from './query.ts';
 import {useSearch} from './SearchContext.tsx';
 import styles from './SearchFilterMenu.module.css';
@@ -35,10 +35,10 @@ export function SearchFilterMenu({
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState<Page>('filters');
   const popup = useRef<HTMLDivElement>(null);
-  const {tags: catalogTags, totalCounts} = useContext(CatalogTagsContext);
+  const {tags: catalogTags, tagCounts} = useContext(CatalogContext);
   const tags = useMemo(
-    () => sortTagsByUsage(catalogTags, countPlaceTags(visiblePlaces), totalCounts),
-    [catalogTags, visiblePlaces, totalCounts],
+    () => sortTagsByUsage(catalogTags, countPlaceTags(visiblePlaces), tagCounts),
+    [catalogTags, visiblePlaces, tagCounts],
   );
 
   return (

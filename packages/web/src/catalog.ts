@@ -23,7 +23,7 @@ import type {ZodType} from 'zod';
 import {decodeCatalogCoordinates} from './catalog-geography.ts';
 import {runCatalogMutation, type CatalogMutation} from './catalog-mutation.ts';
 import {rpc} from './rpc.ts';
-import type {TagUsageCounts} from './tag-ranking.ts';
+import {countPlaceTags, type TagUsageCounts} from './tag-ranking.ts';
 
 const tables = catalogSnapshot.shape;
 const catalogKey = ['place-catalog'] as const;
@@ -40,9 +40,10 @@ const catalogSchemaVersions: Record<keyof CatalogSnapshot, number> = {
   place_saves: 1,
 };
 
-type PlacesById = ReadonlyMap<Place['id'], Place>;
+export type PlacesById = ReadonlyMap<Place['id'], Place>;
 
-export const CatalogTagsContext = createContext<{
+export const CatalogContext = createContext<{
+  namespaces: CatalogSnapshot['namespaces'];
   tags: CatalogTag[];
   /**
    * All saved places keyed by place ID, including those outside the viewport.
@@ -51,8 +52,8 @@ export const CatalogTagsContext = createContext<{
   /**
    * Tag ID to the number of saved places carrying it. Missing IDs have zero uses.
    */
-  totalCounts: TagUsageCounts;
-}>({tags: [], places: new Map(), totalCounts: new Map()});
+  tagCounts: TagUsageCounts;
+}>({namespaces: [], tags: [], places: new Map(), tagCounts: new Map()});
 
 export type CatalogCollections = Awaited<ReturnType<typeof openCatalog>>;
 export const CatalogCollectionsContext = createContext<CatalogCollections | null>(null);
@@ -187,6 +188,10 @@ export function useCatalog() {
   });
   const fallback = useCatalogPlaces(snapshot.data);
   const catalog = (needsSnapshot ? fallback : null) ?? liveCatalog ?? emptyResult;
+  const data = useMemo(
+    () => ({...catalog, tagCounts: countPlaceTags(catalog.places.values())}),
+    [catalog],
+  );
   const isReady =
     (places.isEnabled && places.isReady) || (needsSnapshot && snapshot.isSuccess);
   const readyToRefresh = needsSnapshot
@@ -196,7 +201,7 @@ export function useCatalog() {
   useRefreshSearch(catalog.places, readyToRefresh);
 
   return {
-    ...catalog,
+    data,
     collections: needsSnapshot ? null : (collection ?? null),
     isReady,
     error: needsSnapshot ? snapshot.error : null,

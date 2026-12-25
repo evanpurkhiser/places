@@ -19,10 +19,11 @@ import {useQueryState} from 'nuqs';
 
 import styles from './App.module.css';
 import {
-  CatalogTagsContext,
+  CatalogContext,
   CatalogCollectionsContext,
   useCatalog,
   type Place,
+  type PlacesById,
 } from './catalog.ts';
 import {MapView} from './Map.tsx';
 import {stylesByPlaceId, type PlaceStyles} from './place-styles.ts';
@@ -40,7 +41,6 @@ import {
 import {rpc} from './rpc.ts';
 import {SearchProvider, useSearch} from './SearchContext.tsx';
 import {SearchFilterMenu} from './SearchFilterMenu.tsx';
-import {countPlaceTags} from './tag-ranking.ts';
 import {useVoiceSearch, VoiceControls} from './voice/index.ts';
 
 const emptyPlaces: Place[] = [];
@@ -51,15 +51,7 @@ export function App() {
     mapUrlParams.selectedId,
   );
   const catalog = useCatalog();
-  const tagCatalog = useMemo(
-    () => ({
-      tags: catalog.tags,
-      places: catalog.places,
-      totalCounts: countPlaceTags(catalog.places.values()),
-    }),
-    [catalog.tags, catalog.places],
-  );
-  const selected = selectedId ? (catalog.places.get(selectedId) ?? null) : null;
+  const selected = selectedId ? (catalog.data.places.get(selectedId) ?? null) : null;
   const clearSelection = useCallback(() => void setSelectedId(null), [setSelectedId]);
 
   useEffect(() => {
@@ -70,7 +62,7 @@ export function App() {
 
   return (
     <SearchProvider onTagAdded={clearSelection}>
-      <CatalogTagsContext value={tagCatalog}>
+      <CatalogContext value={catalog.data}>
         <CatalogCollectionsContext value={catalog.collections}>
           <PlacesApp
             catalog={catalog}
@@ -80,7 +72,7 @@ export function App() {
             clearSelection={clearSelection}
           />
         </CatalogCollectionsContext>
-      </CatalogTagsContext>
+      </CatalogContext>
     </SearchProvider>
   );
 }
@@ -100,7 +92,7 @@ function usePlaceSearch(
   query: string,
   ordering: PlacesOrdering,
   enabled: boolean,
-  places: ReturnType<typeof useCatalog>['places'],
+  places: PlacesById,
   bounds: Bounds | null,
 ) {
   const {sort, referenceLocation} = ordering;
@@ -245,7 +237,7 @@ function PlacesApp({
     debouncedSearch.trim(),
     ordering,
     !parsedSearch.error && search === debouncedSearch,
-    catalog.places,
+    catalog.data.places,
     bounds,
   );
   const select = useCallback(
