@@ -163,6 +163,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
+  nuqs@2.10.1: 294502c378d1eee00974b3ef9c0584293370540a62ad5244e100b11bb018bb60
   orpc-mcp@0.1.3: 25ebe444b9a979aa1d63483b536815ff4a48fee58b215b6b632def1073f6e41e
 
 importers:
@@ -226,7 +227,7 @@ importers:
         version: 2.0.0-beta.43
       nuqs:
         specifier: ^2.10.1
-        version: 2.10.1(react@19.3.0)
+        version: 2.10.1(patch_hash=294502c378d1eee00974b3ef9c0584293370540a62ad5244e100b11bb018bb60)(react@19.3.0)
       orpc-mcp:
         specifier: 0.1.3
         version: 0.1.3(patch_hash=25ebe444b9a979aa1d63483b536815ff4a48fee58b215b6b632def1073f6e41e)(@orpc/client@2.0.0-beta.43)(@orpc/contract@2.0.0-beta.43)(@orpc/json-schema@2.0.0-beta.43)(@orpc/server@2.0.0-beta.43)(@orpc/shared@2.0.0-beta.43)
@@ -372,7 +373,7 @@ importers:
         version: 14.14.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       nuqs:
         specifier: ^2.10.1
-        version: 2.10.1(react@19.3.0)
+        version: 2.10.1(patch_hash=294502c378d1eee00974b3ef9c0584293370540a62ad5244e100b11bb018bb60)(react@19.3.0)
       react:
         specifier: ^19.3.0
         version: 19.3.0
@@ -5878,7 +5879,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  nuqs@2.10.1(react@19.3.0):
+  nuqs@2.10.1(patch_hash=294502c378d1eee00974b3ef9c0584293370540a62ad5244e100b11bb018bb60)(react@19.3.0):
     dependencies:
       '@standard-schema/spec': 1.1.0
       react: 19.3.0
