@@ -4,7 +4,12 @@ import {zodTextFormat} from 'openai/helpers/zod';
 import {z} from 'zod';
 
 import type {GoogleTaggingConfig} from '../../config/google.ts';
-import {assignableTags, buildTagPrompt, type CaptureCatalog} from '../tagging.ts';
+import {
+  assignableTags,
+  buildTagPrompt,
+  missingRequiredNamespace,
+  type CaptureCatalog,
+} from '../tagging.ts';
 
 const prelude = `Choose tags for one place using the catalog names and descriptions.
 
@@ -36,6 +41,14 @@ export function prepareGoogleTags(catalog: CaptureCatalog, config: GoogleTagging
     tag => tag.namespaceId !== null,
   );
 
+  const missing = missingRequiredNamespace(catalog, allowed, options.requiredNamespaces);
+
+  if (missing !== undefined) {
+    throw new Error(
+      `Required Google Maps tag namespace has no assignable tags: ${missing}`,
+    );
+  }
+
   const instructions = [
     prelude,
     buildTagPrompt({...catalog, tags: allowed}, options),
@@ -43,11 +56,8 @@ export function prepareGoogleTags(catalog: CaptureCatalog, config: GoogleTagging
 
   async function predict(client: OpenAI, metadata: GoogleMetadata) {
     const names = allowed.map(tag => tag.name);
-    const required = options.requiredNamespaces;
-    const missingGroup = (values: string[]) =>
-      required.some(ns => !values.some(name => name.startsWith(`${ns}.`)));
 
-    if (!names.length || missingGroup(names)) {
+    if (!names.length) {
       return [];
     }
 
@@ -72,11 +82,16 @@ export function prepareGoogleTags(catalog: CaptureCatalog, config: GoogleTagging
 
     const {tags} = response.output_parsed;
 
-    if (missingGroup(tags)) {
+    const predicted = allowed.filter(tag => tags.includes(tag.name));
+
+    if (
+      missingRequiredNamespace(catalog, predicted, options.requiredNamespaces) !==
+      undefined
+    ) {
       return [];
     }
 
-    return allowed.filter(tag => tags.includes(tag.name));
+    return predicted;
   }
 
   return {automatic, predict};

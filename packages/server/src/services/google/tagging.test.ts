@@ -88,3 +88,21 @@ it('requires configured automatic tags to exist', () => {
     'imported.needs-review',
   );
 });
+
+it.each([
+  {requiredNamespaces: ['unknown'], missing: 'unknown'},
+  {requiredNamespaces: ['type'], missing: 'type'},
+])(
+  'reports an unavailable required namespace ($missing) before prediction',
+  ({requiredNamespaces, missing}) => {
+    const rules = {...config, requiredNamespaces, excludedTags: ['type.cafe']};
+    expect(() => prepareGoogleTags(catalog, rules)).toThrow(
+      `Required Google Maps tag namespace has no assignable tags: ${missing}`,
+    );
+  },
+);
+
+it('accepts an empty prediction with a valid catalog', async () => {
+  const {client} = setup([]);
+  expect(await prepareGoogleTags(catalog, config).predict(client, {})).toEqual([]);
+});
