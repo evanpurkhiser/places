@@ -49,7 +49,7 @@ export function PlaceSources({place}: {place: Place}) {
   }
 
   return (
-    <Popover.Root>
+    <Popover.Root modal={!canHover}>
       <Popover.Trigger
         className={links.action}
         openOnHover={canHover}
