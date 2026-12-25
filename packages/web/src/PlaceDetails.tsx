@@ -10,12 +10,15 @@ import {PlaceId} from './PlaceId.tsx';
 import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
+import {useRetainPlace} from './ResultsContext.tsx';
 import {useOpenHours} from './use-open-hours.ts';
 
 const savedDateFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'long'});
 const savedByFormat = new Intl.ListFormat(undefined, {type: 'conjunction'});
 
 export function PlaceDetails({place, onClose}: {place: Place; onClose: () => void}) {
+  useRetainPlace(place.id);
+
   const getOpeningStatus = useOpenHours();
   const savedAt = place.savedBy[0]?.savedAt ?? place.createdAt;
   const saverNames = place.savedBy.map(({username}) =>

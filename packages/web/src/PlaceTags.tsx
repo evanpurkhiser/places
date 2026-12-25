@@ -11,7 +11,7 @@ export const PlaceTags = memo(function PlaceTags({place}: {place: Place}) {
   return (
     <>
       <TagList
-        tags={place.tags}
+        place={place}
         onAdd={tag => mutation.mutate({placeId: place.id, tagId: tag.id, assigned: true})}
         onRemove={tag =>
           mutation.mutate({placeId: place.id, tagId: tag.id, assigned: false})
