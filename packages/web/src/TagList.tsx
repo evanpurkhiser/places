@@ -6,16 +6,16 @@ import {TagPicker} from './TagPicker.tsx';
 import styles from './Tags.module.css';
 
 interface Props {
-  tags: Place['tags'];
+  place: Place;
   onAdd: (tag: CatalogTag) => void;
   onRemove: (tag: CatalogTag) => void;
   disabled?: boolean;
 }
 
-export function TagList({tags, onAdd, onRemove, disabled}: Props) {
+export function TagList({place, onAdd, onRemove, disabled}: Props) {
   return (
     <span className={styles.tags}>
-      {tags
+      {place.tags
         .toSorted((a, b) => a.name.localeCompare(b.name))
         .map(tag => (
           <TagChip
@@ -25,12 +25,7 @@ export function TagList({tags, onAdd, onRemove, disabled}: Props) {
             removing={disabled}
           />
         ))}
-      <TagPicker
-        selected={tags}
-        onRemove={onRemove}
-        onSelect={onAdd}
-        disabled={disabled}
-      />
+      <TagPicker place={place} onRemove={onRemove} onSelect={onAdd} disabled={disabled} />
     </span>
   );
 }

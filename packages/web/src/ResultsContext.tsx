@@ -1,4 +1,4 @@
-import {createContext, use, useMemo} from 'react';
+import {createContext, use, useEffect, useEffectEvent, useMemo, useState} from 'react';
 
 import {ORPCError} from '@orpc/client';
 import {keepPreviousData, useQuery} from '@tanstack/react-query';
@@ -59,14 +59,16 @@ export function usePlaceSearch(
     () => stylesByPlaceId(mapResult?.annotations ?? []),
     [mapResult?.annotations],
   );
-  const listPlaces = useMemo(
+  const filteredPlaces = useMemo(
     () => (bounds ? placesInBounds(orderedPlaces, bounds) : emptyPlaces),
     [bounds, orderedPlaces],
   );
   const visiblePlaces = useMemo(
-    () => (query || !bounds ? listPlaces : placesInBounds(catalogPlaces, bounds)),
-    [bounds, catalogPlaces, listPlaces, query],
+    () => (query || !bounds ? filteredPlaces : placesInBounds(catalogPlaces, bounds)),
+    [bounds, catalogPlaces, filteredPlaces, query],
   );
+
+  const {listPlaces, retainPlace} = usePlaceRetention(filteredPlaces, places);
 
   return {
     result,
@@ -74,8 +76,58 @@ export function usePlaceSearch(
     mapResult,
     placeStyles,
     listPlaces,
+    retainPlace,
     visiblePlaces,
     mapFetching: Boolean(query) && result.isFetching,
     mapError: query ? result.error : null,
   };
+}
+
+export function useRetainPlace(id: string | undefined) {
+  const results = id ? use(ResultsContext) : null;
+  // Capture the row position once, even as the search results refresh.
+  const start = useEffectEvent((placeId: string) => results?.retainPlace(placeId));
+
+  useEffect(() => {
+    if (id) {
+      return start(id);
+    }
+  }, [id]);
+}
+
+interface RetainedPlace {
+  id: string;
+  index: number;
+}
+
+function usePlaceRetention(matches: Place[], catalog: PlacesById) {
+  const [retained, setRetained] = useState<RetainedPlace[]>([]);
+
+  function retainPlace(id: string) {
+    const index = matches.findIndex(place => place.id === id);
+    const entry = {id, index: Math.max(0, index)};
+
+    // Details and the tag picker can independently retain the same place.
+    setRetained(current => [...current, entry]);
+
+    return () => {
+      setRetained(current => current.filter(item => item !== entry));
+    };
+  }
+
+  const listPlaces = useMemo(
+    () =>
+      retained.reduce((rows, {id, index}) => {
+        const place = catalog.get(id);
+
+        if (!place || rows.some(row => row.id === id)) {
+          return rows;
+        }
+
+        return rows.toSpliced(index, 0, place);
+      }, matches),
+    [matches, catalog, retained],
+  );
+
+  return {listPlaces, retainPlace};
 }

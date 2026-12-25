@@ -4,35 +4,31 @@ import {Combobox} from '@base-ui/react/combobox';
 import type {CatalogTag} from '@places/common/contract/catalog';
 import {Check, Ellipsis, Tag as TagIcon} from 'lucide-react';
 
-import {CatalogContext} from './catalog.ts';
+import {CatalogContext, type Place} from './catalog.ts';
+import {useRetainPlace} from './ResultsContext.tsx';
 import {sortPlaceTags} from './tag-ranking.ts';
 import styles from './Tags.module.css';
 import {useCanHover} from './use-can-hover.ts';
 
-interface Props {
-  tags?: CatalogTag[];
-  selected?: CatalogTag[];
-  onRemove?: (tag: CatalogTag) => void;
-  inline?: boolean;
+type Props = {
   onSelect: (tag: CatalogTag) => void;
   disabled?: boolean;
-}
+} & (
+  | {inline: true; tags: CatalogTag[]}
+  | {inline?: false; place: Place; onRemove: (tag: CatalogTag) => void}
+);
 
-export function TagPicker({
-  tags,
-  selected = [],
-  onRemove,
-  inline,
-  onSelect,
-  disabled,
-}: Props) {
+export function TagPicker(props: Props) {
+  const {inline, onSelect, disabled} = props;
+  const selected = inline ? null : props.place.tags;
+  const tags = inline ? props.tags : null;
   const canHover = useCanHover();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const catalog = open ? use(CatalogContext) : null;
   const items = useMemo(
     () =>
-      catalog
+      catalog && selected
         ? sortPlaceTags(
             catalog.tags,
             selected,
@@ -42,6 +38,8 @@ export function TagPicker({
         : (tags ?? []),
     [catalog, selected, tags],
   );
+
+  useRetainPlace(open && !inline ? props.place.id : undefined);
 
   const options = (
     <>
@@ -88,7 +86,7 @@ export function TagPicker({
       items={items}
       highlightItemOnHover={canHover}
       multiple={!inline}
-      value={inline ? null : selected}
+      value={selected}
       isItemEqualToValue={(a, b) => a.id === b.id}
       inline={inline}
       open={inline || open}
@@ -115,11 +113,15 @@ export function TagPicker({
           return;
         }
 
+        if (inline || !selected) {
+          return;
+        }
+
         const removed = selected.find(tag => !next.some(item => item.id === tag.id));
         const added = next.find(tag => !selected.some(item => item.id === tag.id));
 
         if (removed) {
-          onRemove?.(removed);
+          props.onRemove(removed);
         } else if (added) {
           onSelect(added);
         }
