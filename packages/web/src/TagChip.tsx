@@ -1,5 +1,6 @@
 import {Button} from '@base-ui/react/button';
 import {Tooltip} from '@base-ui/react/tooltip';
+import {AlignLeft} from 'lucide-react';
 
 import type {Place} from './catalog.ts';
 import {Note} from './Note.tsx';
@@ -28,6 +29,7 @@ export function TagChip({
     >
       {tag.icon?.emoji && <span aria-hidden="true">{tag.icon.emoji}</span>}
       {tag.name}
+      {note && <AlignLeft size={8} strokeWidth={2.3} opacity={0.85} aria-hidden="true" />}
     </Button>
   );
 
