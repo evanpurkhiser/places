@@ -99,6 +99,11 @@ export const configSchema = z.strictObject({
     .optional(),
 });
 
+// YAML resolves aliases before validation. Each setting validates its own value.
+const configFileSchema = configSchema.extend({
+  anchors: z.record(z.string(), z.unknown()).optional(),
+});
+
 export type Config = z.infer<typeof configSchema>;
 
 export async function loadConfig(args = process.argv.slice(2)): Promise<Config> {
@@ -110,7 +115,7 @@ export async function loadConfig(args = process.argv.slice(2)): Promise<Config> 
 }
 
 export async function readConfig(path = 'config.yaml'): Promise<Config> {
-  const result = configSchema.safeParse(
+  const result = configFileSchema.safeParse(
     parse(await readFile(path, 'utf8'), {prettyErrors: false}),
   );
 
@@ -123,5 +128,6 @@ export async function readConfig(path = 'config.yaml'): Promise<Config> {
     );
   }
 
+  delete result.data.anchors;
   return result.data;
 }

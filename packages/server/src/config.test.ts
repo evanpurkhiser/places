@@ -168,3 +168,40 @@ it('enables Google tagging only with explicit tagging rules', () => {
   const config = configSchema.parse({...base, google: {tagging}});
   expect(config.google.tagging).toMatchObject(tagging);
 });
+
+it('shares YAML anchors across importers and validates aliases at each use', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'places-config-'));
+  const path = join(directory, 'config.yaml');
+  const settings = `
+server: {publicUrl: https://maps.example.org/}
+database: {url: postgres://localhost/places}
+openai: {key: test}
+instagram:
+  alwaysApplyTags: []
+  excludedTags: []
+  excludedNamespaces: *excluded
+  requiredNamespaces: []
+  capture: {model: test}
+google:
+  tagging:
+    alwaysApplyTags: []
+    excludedTags: []
+    excludedNamespaces: *excluded
+    requiredNamespaces: []
+    capture: {model: test}
+`;
+
+  try {
+    await writeFile(path, `anchors:\n  groups: &excluded [rating, trip]\n${settings}`);
+    const config = await loadConfig(['--config', path]);
+    expect(config.google.tagging?.excludedNamespaces).toEqual(['rating', 'trip']);
+    expect(config.instagram.excludedNamespaces).toEqual(['rating', 'trip']);
+
+    await writeFile(path, `anchors:\n  groups: &excluded 42\n${settings}`);
+    await expect(loadConfig(['--config', path])).rejects.toThrow(
+      'google.tagging.excludedNamespaces',
+    );
+  } finally {
+    await rm(directory, {recursive: true});
+  }
+});

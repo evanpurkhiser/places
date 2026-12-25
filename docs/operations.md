@@ -1,5 +1,22 @@
 # Operations
 
+## Shared YAML settings
+
+Define reusable values under `anchors` before referencing them.
+Each setting validates the value it receives.
+
+```yaml
+anchors:
+  excludedNamespaces: &excluded_namespaces [rating, trip]
+
+google:
+  tagging:
+    excludedNamespaces: *excluded_namespaces
+
+instagram:
+  excludedNamespaces: *excluded_namespaces
+```
+
 ## Background jobs
 
 pg-boss runs three queues: `instagram-import`, `gmaps-import`, and `gmaps-sync`.
