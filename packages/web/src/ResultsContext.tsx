@@ -84,12 +84,13 @@ export function usePlaceSearch(
 }
 
 export function useRetainPlace(id: string | undefined) {
-  const {retainPlace} = useResults();
+  const retain =
+    id === undefined ? undefined : use(ResultsContext)?.retainPlace.bind(null, id);
 
   // Capture the row position once, even as the search results refresh.
-  const start = useEffectEvent(retainPlace);
+  const start = useEffectEvent(() => retain?.());
 
-  useEffect(() => start(id), [id]);
+  useEffect(() => start(), [id]);
 }
 
 interface RetainedPlace {
@@ -100,11 +101,7 @@ interface RetainedPlace {
 function usePlaceRetention(matches: Place[], catalog: PlacesById) {
   const [retained, setRetained] = useState<RetainedPlace[]>([]);
 
-  function retainPlace(id: string | undefined) {
-    if (id === undefined) {
-      return;
-    }
-
+  function retainPlace(id: string) {
     const index = matches.findIndex(place => place.id === id);
     const entry = {id, index: Math.max(0, index)};
 
