@@ -4,8 +4,9 @@ import {Button} from '@base-ui/react/button';
 import {Popover} from '@base-ui/react/popover';
 import {ChevronLeft, ChevronRight, Clock, ListFilter, Tag, X} from 'lucide-react';
 
-import {CatalogContext, type Place} from './catalog.ts';
+import {CatalogContext} from './catalog.ts';
 import {appendFilter, appendTagFilter} from './query.ts';
+import {useResults} from './ResultsContext.tsx';
 import {useSearch} from './SearchContext.tsx';
 import styles from './SearchFilterMenu.module.css';
 import {countPlaceTags, sortTagsByUsage} from './tag-ranking.ts';
@@ -25,13 +26,8 @@ function focusBack(button: HTMLButtonElement | null) {
   button?.focus();
 }
 
-export function SearchFilterMenu({
-  visiblePlaces,
-  onClear,
-}: {
-  visiblePlaces: Place[];
-  onClear: () => void;
-}) {
+export function SearchFilterMenu({onClear}: {onClear: () => void}) {
+  const {visiblePlaces} = useResults();
   const {search, setSearch} = useSearch();
   const canHover = useCanHover();
   const [open, setOpen] = useState(false);
