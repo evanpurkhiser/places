@@ -32,6 +32,17 @@ export function assignableTags(catalog: CaptureCatalog, options: TagOptions) {
   );
 }
 
+export function missingRequiredNamespace(
+  catalog: CaptureCatalog,
+  tags: CaptureCatalog['tags'],
+  required: string[],
+) {
+  return required.find(name => {
+    const group = catalog.namespaces.find(item => item.name === name);
+    return !group || !tags.some(tag => tag.namespaceId === group.id);
+  });
+}
+
 export function buildTagPrompt(catalog: CaptureCatalog, options: TagOptions) {
   const allowed = assignableTags(catalog, options);
 

@@ -13,6 +13,7 @@ import type OpenAI from 'openai';
 import type {z} from 'zod';
 
 import type {GooglePlaces} from '../google/index.ts';
+import {missingRequiredNamespace} from '../tagging.ts';
 
 import {CaptureError} from './errors.ts';
 import type {InstagramPost} from './media.ts';
@@ -40,12 +41,9 @@ interface CaptureDependencies {
 function resolveAssignableTags(catalog: CaptureCatalog, options: ParsedCaptureOptions) {
   const allowed = assignableTags(catalog, options);
 
-  const missingGroup = options.requiredNamespaces.some(name => {
-    const group = catalog.namespaces.find(item => item.name === name);
-    return !group || !allowed.some(item => item.namespaceId === group.id);
-  });
-
-  if (missingGroup) {
+  if (
+    missingRequiredNamespace(catalog, allowed, options.requiredNamespaces) !== undefined
+  ) {
     throw new CaptureError(
       'invalid_configuration',
       'Each required tag group must contain an assignable tag.',
@@ -107,12 +105,9 @@ function resolveResult(
     const tags = [...new Set(item.tags)].map(
       name => catalog.tags.find(tag => tag.name === name)!,
     );
-    const missingGroup = options.requiredNamespaces.some(name => {
-      const group = catalog.namespaces.find(namespace => namespace.name === name)!;
-      return !tags.some(tag => tag.namespaceId === group.id);
-    });
-
-    if (missingGroup) {
+    if (
+      missingRequiredNamespace(catalog, tags, options.requiredNamespaces) !== undefined
+    ) {
       throw new CaptureError(
         'invalid_output',
         'A captured place is missing a required tag group.',
