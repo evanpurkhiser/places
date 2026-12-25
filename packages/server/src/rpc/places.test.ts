@@ -519,12 +519,24 @@ describe.skipIf(!testUrl)('place import with PostgreSQL and pg-boss', () => {
       expect(await names('recently-saved')).toEqual(['Gamma', 'Alpha', 'Beta']);
       expect(await names('recently-saved-asc')).toEqual(['Alpha', 'Beta', 'Gamma']);
       expect(await names('recently-saved-desc')).toEqual(['Gamma', 'Alpha', 'Beta']);
-      expect(await names('recently-recommended')).toEqual(['Gamma', 'Alpha', 'Beta']);
-      expect(await names('recently-recommended-asc')).toEqual(['Alpha', 'Beta', 'Gamma']);
-      expect(await names('recently-recommended-desc')).toEqual([
-        'Gamma',
+
+      await db.insert(places).values({
+        googlePlaceId: 'delta',
+        name: 'Delta',
+        formattedAddress: '',
+        coordinates: 'SRID=4326;POINT(-74 40)',
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+      });
+
+      const newestFirst = ['Alpha', 'Beta', 'Gamma', 'Delta'];
+
+      expect(await names('recently-recommended')).toEqual(newestFirst);
+      expect(await names('recently-recommended-desc')).toEqual(newestFirst);
+      expect(await names('recently-recommended-asc')).toEqual([
         'Alpha',
         'Beta',
+        'Delta',
+        'Gamma',
       ]);
     });
   });

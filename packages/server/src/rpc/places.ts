@@ -290,11 +290,10 @@ export const placeRouter = api.router({
   ),
 });
 
-const latestRecommendation = sql<Date>`coalesce(
-  (select max(${placeSources.createdAt})
-   from ${placeSources}
-   where ${placeSources.placeId} = ${places.id}),
-  ${places.createdAt}
+const latestRecommendation = sql<Date | null>`(
+  select max(${placeSources.createdAt})
+  from ${placeSources}
+  where ${placeSources.placeId} = ${places.id}
 )`;
 
 function placeOrder(sort: PlaceSort, referencePoint?: Point) {
@@ -325,7 +324,12 @@ function placeOrder(sort: PlaceSort, referencePoint?: Point) {
   }
 
   if (field === 'recently-recommended') {
-    return [order(latestRecommendation), asc(places.name), asc(places.id)];
+    return [
+      sql`${order(latestRecommendation)} nulls last`,
+      order(sql`case when ${latestRecommendation} is null then ${places.createdAt} end`),
+      asc(places.name),
+      asc(places.id),
+    ];
   }
 
   return [order(places.createdAt), asc(places.name), asc(places.id)];
