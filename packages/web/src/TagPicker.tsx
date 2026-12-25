@@ -84,6 +84,7 @@ export function TagPicker({
 
   return (
     <Combobox.Root
+      modal={!inline && !canHover}
       items={items}
       highlightItemOnHover={canHover}
       multiple={!inline}

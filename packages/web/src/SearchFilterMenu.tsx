@@ -10,6 +10,7 @@ import {useSearch} from './SearchContext.tsx';
 import styles from './SearchFilterMenu.module.css';
 import {countPlaceTags, sortTagsByUsage} from './tag-ranking.ts';
 import {TagPicker} from './TagPicker.tsx';
+import {useCanHover} from './use-can-hover.ts';
 
 const openingTimes = [
   {label: 'Now', filter: 'open[@now]'},
@@ -32,6 +33,7 @@ export function SearchFilterMenu({
   onClear: () => void;
 }) {
   const {search, setSearch} = useSearch();
+  const canHover = useCanHover();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState<Page>('filters');
   const popup = useRef<HTMLDivElement>(null);
@@ -43,6 +45,7 @@ export function SearchFilterMenu({
 
   return (
     <Popover.Root
+      modal={!canHover}
       open={open}
       onOpenChange={value => {
         if (value) {
