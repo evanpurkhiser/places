@@ -10,6 +10,7 @@ import {PlaceDetails} from './PlaceDetails.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
 import {ResultsContext, usePlaceSearch, useResults} from './ResultsContext.tsx';
 import {rpc} from './rpc.ts';
+import * as tagPicker from './TagPicker.tsx';
 
 const cafe: Place = {
   id: 'cafe',
@@ -94,6 +95,21 @@ function setup() {
 
   return {element, render};
 }
+
+it('skips closed pickers when other search results change', async () => {
+  const {render} = setup();
+  const picker = vi.spyOn(tagPicker, 'TagPicker');
+  onTestFinished(() => {
+    picker.mockRestore();
+  });
+
+  await render([cafe, bakery]);
+  expect(picker).toHaveBeenCalled();
+  picker.mockClear();
+
+  await render([cafe]);
+  expect(picker).not.toHaveBeenCalled();
+});
 
 it('retains a place from details through opening and closing its picker', async () => {
   const {element, render} = setup();

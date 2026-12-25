@@ -5,7 +5,7 @@ import type {CatalogTag} from '@places/common/contract/catalog';
 import {Check, Ellipsis, Tag as TagIcon} from 'lucide-react';
 
 import {CatalogContext, type Place} from './catalog.ts';
-import {useRetainPlace} from './ResultsContext.tsx';
+import {RetainPlace} from './ResultsContext.tsx';
 import {sortPlaceTags} from './tag-ranking.ts';
 import styles from './Tags.module.css';
 import {useCanHover} from './use-can-hover.ts';
@@ -38,8 +38,6 @@ export function TagPicker(props: Props) {
         : (tags ?? []),
     [catalog, selected, tags],
   );
-
-  useRetainPlace(open && !inline ? props.place.id : undefined);
 
   const options = (
     <>
@@ -131,6 +129,7 @@ export function TagPicker(props: Props) {
         options
       ) : (
         <>
+          {open && <RetainPlace id={props.place.id} />}
           <Combobox.Trigger
             className={`${styles.tag} ${styles.trigger}`}
             aria-label="Edit tags"
