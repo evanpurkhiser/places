@@ -1,5 +1,6 @@
+import {buildTagPrompt} from '../tagging.ts';
+
 import type {CaptureCatalog, ParsedCaptureOptions} from './schema.ts';
-import {assignableTags} from './schema.ts';
 
 const prelude = `You identify physical places recommended in an Instagram Reel or post.
 Use the caption, location hint, video transcripts, and supplied images together to extract
@@ -42,42 +43,5 @@ export function buildCapturePrompt(
   catalog: CaptureCatalog,
   options: ParsedCaptureOptions,
 ) {
-  const allowed = assignableTags(catalog, options);
-
-  /**
-   * Format a namespace and its tags with descriptions and stable ordering.
-   */
-  const group = (
-    name: string,
-    description: string | null,
-    tags: CaptureCatalog['tags'],
-  ) =>
-    [
-      `## ${name}${description ? ` — ${description}` : ''}`,
-      ...tags
-        .toSorted((a, b) => a.name.localeCompare(b.name))
-        .map(
-          item => `  - ${item.name}${item.description ? ` — ${item.description}` : ''}`,
-        ),
-    ].join('\n');
-  const groups = catalog.namespaces
-    .filter(item => allowed.some(tag => tag.namespaceId === item.id))
-    .toSorted((a, b) => a.name.localeCompare(b.name))
-    .map(item =>
-      group(
-        item.name,
-        item.description,
-        allowed.filter(tag => tag.namespaceId === item.id),
-      ),
-    );
-  const ungrouped = allowed.filter(item => item.namespaceId === null);
-
-  return [
-    prelude,
-    `Required tag groups: ${options.requiredNamespaces.join(', ') || 'none'}.`,
-    `User preferences:\n${options.instructions || 'Use only evidence-supported tags.'}`,
-    'Available tag catalog:',
-    ...groups,
-    ...(ungrouped.length > 0 ? [group('Ungrouped', null, ungrouped)] : []),
-  ].join('\n\n');
+  return [prelude, buildTagPrompt(catalog, options)].join('\n\n');
 }
