@@ -83,14 +83,17 @@ export function usePlaceSearch(
   };
 }
 
-export function RetainPlace({id}: {id: Place['id']}) {
-  const {retainPlace} = useResults();
+export function useRetainPlace(id: Place['id'] | undefined) {
+  const results = id ? use(ResultsContext) : null;
 
   // Capture the row position once, even as the search results refresh.
-  const start = useEffectEvent(retainPlace);
-  useEffect(() => start(id), [id]);
+  const start = useEffectEvent((placeId: string) => results?.retainPlace(placeId));
 
-  return null;
+  useEffect(() => {
+    if (id) {
+      return start(id);
+    }
+  }, [id]);
 }
 
 interface RetainedPlace {
