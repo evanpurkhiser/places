@@ -19,10 +19,11 @@ import {useQueryState} from 'nuqs';
 
 import styles from './App.module.css';
 import {
-  CatalogTagsContext,
+  CatalogContext,
   CatalogCollectionsContext,
   useCatalog,
   type Place,
+  type PlacesById,
 } from './catalog.ts';
 import {MapView} from './Map.tsx';
 import {stylesByPlaceId, type PlaceStyles} from './place-styles.ts';
@@ -50,7 +51,7 @@ export function App() {
     mapUrlParams.selectedId,
   );
   const catalog = useCatalog();
-  const selected = selectedId ? (catalog.places.get(selectedId) ?? null) : null;
+  const selected = selectedId ? (catalog.data.places.get(selectedId) ?? null) : null;
   const clearSelection = useCallback(() => void setSelectedId(null), [setSelectedId]);
 
   useEffect(() => {
@@ -61,7 +62,7 @@ export function App() {
 
   return (
     <SearchProvider onTagAdded={clearSelection}>
-      <CatalogTagsContext value={catalog.tags}>
+      <CatalogContext value={catalog.data}>
         <CatalogCollectionsContext value={catalog.collections}>
           <PlacesApp
             catalog={catalog}
@@ -71,7 +72,7 @@ export function App() {
             clearSelection={clearSelection}
           />
         </CatalogCollectionsContext>
-      </CatalogTagsContext>
+      </CatalogContext>
     </SearchProvider>
   );
 }
@@ -91,7 +92,7 @@ function usePlaceSearch(
   query: string,
   ordering: PlacesOrdering,
   enabled: boolean,
-  places: ReturnType<typeof useCatalog>['places'],
+  places: PlacesById,
   bounds: Bounds | null,
 ) {
   const {sort, referenceLocation} = ordering;
@@ -236,7 +237,7 @@ function PlacesApp({
     debouncedSearch.trim(),
     ordering,
     !parsedSearch.error && search === debouncedSearch,
-    catalog.places,
+    catalog.data.places,
     bounds,
   );
   const select = useCallback(
@@ -320,11 +321,7 @@ function PlacesApp({
             applySearchImmediately(value);
           }}
           filterMenu={
-            <SearchFilterMenu
-              visiblePlaces={visiblePlaces}
-              allPlaces={catalog.places}
-              onClear={resetFilters}
-            />
+            <SearchFilterMenu visiblePlaces={visiblePlaces} onClear={resetFilters} />
           }
           onChange={value => {
             clearSelection();

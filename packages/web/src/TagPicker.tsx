@@ -4,7 +4,8 @@ import {Combobox} from '@base-ui/react/combobox';
 import type {CatalogTag} from '@places/common/contract/catalog';
 import {Check, Ellipsis, Tag as TagIcon} from 'lucide-react';
 
-import {CatalogTagsContext} from './catalog.ts';
+import {CatalogContext} from './catalog.ts';
+import {sortPlaceTags} from './tag-ranking.ts';
 import styles from './Tags.module.css';
 import {useCanHover} from './use-can-hover.ts';
 
@@ -28,18 +29,19 @@ export function TagPicker({
   const canHover = useCanHover();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const catalogTags = open ? use(CatalogTagsContext) : null;
-  const items = useMemo(() => {
-    if (!catalogTags) {
-      return tags ?? [];
-    }
-
-    const checked = new Set(selected.map(tag => tag.id));
-    return [
-      ...catalogTags.filter(tag => checked.has(tag.id)),
-      ...catalogTags.filter(tag => !checked.has(tag.id)),
-    ];
-  }, [catalogTags, selected, tags]);
+  const catalog = open ? use(CatalogContext) : null;
+  const items = useMemo(
+    () =>
+      catalog
+        ? sortPlaceTags(
+            catalog.tags,
+            selected,
+            catalog.places.values(),
+            catalog.tagCounts,
+          )
+        : (tags ?? []),
+    [catalog, selected, tags],
+  );
 
   const options = (
     <>
