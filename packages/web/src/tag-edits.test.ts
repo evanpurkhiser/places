@@ -48,7 +48,7 @@ it('keeps an added tag visible until Electric acknowledges its transaction', asy
   await vi.waitFor(() => expect(tags.utils.awaitTxId).toHaveBeenCalledWith(42));
   expect(tags.get('a:b')).toMatchObject({...row, note: null});
   sync.resolve(true);
-  await pending;
+  await expect(pending).resolves.toBe('synced');
 });
 
 it('restores the tag and its note when removal fails', async () => {
@@ -59,4 +59,14 @@ it('restores the tag and its note when removal fails', async () => {
   expect(tags.has('a:b')).toBe(false);
   await expect(pending).rejects.toThrow('Save failed');
   expect(tags.get('a:b')).toMatchObject(row);
+});
+
+it('reports a committed removal as saved when Electric times out', async () => {
+  const tags = collection([row]);
+  vi.mocked(rpc.places.untag.call).mockResolvedValue({...row, removed: true, txid: 42});
+  vi.mocked(tags.utils.awaitTxId).mockRejectedValue(new Error('Sync timeout'));
+
+  await expect(
+    runCatalogMutation(tags, editTag, {...row, assigned: false}),
+  ).resolves.toBe('sync-delayed');
 });
