@@ -23,17 +23,20 @@ async function findPlace(db: Pick<Database, 'select'>, googlePlaceId: string) {
 
 async function savePlace(
   db: Pick<Database, 'select' | 'insert'>,
-  google: GooglePlaces,
   googlePlaceId: string,
+  details: Awaited<ReturnType<GooglePlaces['getMetadata']>> | undefined,
   notes?: string,
 ) {
-  const existing = await findPlace(db, googlePlaceId);
+  if (!details) {
+    const existing = await findPlace(db, googlePlaceId);
 
-  if (existing) {
+    if (!existing) {
+      throw new Error('Place disappeared during import. Retry the import.');
+    }
+
     return {...existing, created: false};
   }
 
-  const details = await google.getMetadata(googlePlaceId);
   const [inserted] = await db
     .insert(places)
     .values({
@@ -65,7 +68,7 @@ async function savePlace(
   return {...canonical, created: false};
 }
 
-export function importPlace(
+export async function importPlace(
   db: Database,
   google: GooglePlaces,
   googlePlaceId: string,
@@ -74,12 +77,20 @@ export function importPlace(
   source?: PlaceSourceInput,
   userId?: string,
 ) {
+  // Fetch details before starting the transaction. Concurrent inserts are
+  // resolved by the unique Google place ID in savePlace.
+  const [existing] = await db
+    .select({id: places.id})
+    .from(places)
+    .where(eq(places.googlePlaceId, googlePlaceId));
+  const details = existing ? undefined : await google.getMetadata(googlePlaceId);
+
   return db.transaction(async tx => {
     const {
       id: placeId,
       created,
       deletedAt,
-    } = await savePlace(tx, google, googlePlaceId, notes);
+    } = await savePlace(tx, googlePlaceId, details, notes);
 
     // Importing a source can discover several places. Keep deleted places hidden
     // until a direct Google Maps import targets the place for restoration.
