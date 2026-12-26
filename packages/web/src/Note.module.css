@@ -1,24 +1,174 @@
 .note {
+  line-height: 1.54;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 
-  img {
-    max-width: 100%;
-    height: auto;
+  a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
   }
 
-  > * {
+  img {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  & :where(p, ul, ol, pre, blockquote, aside, hr, h1, h2, h3, h4, h5, h6) {
     margin: 0;
   }
 
-  > * + * {
-    margin-top: 0.6em;
+  & > * + :is(p, ul, ol, pre, blockquote, aside, hr, table, section),
+  & :is(blockquote, aside, li) > * + * {
+    margin-block-start: calc(5lh / 6);
+  }
+
+  & :where(h1, h2, h3, h4, h5, h6) {
+    /* Keep one body line per heading line at every level. */
+    line-height: 1lh;
+    font-size: inherit;
+    font-weight: 650;
+    text-wrap: balance;
+
+    &:not(:first-child) {
+      margin-block-start: 1.45em;
+    }
+
+    & + :is(p, ul, ol, pre, blockquote, aside, table) {
+      margin-block-start: 0.35lh;
+    }
+  }
+
+  h1 {
+    font-size: 1.25em;
+  }
+
+  h2 {
+    font-size: 1.125em;
+  }
+
+  :is(h5, h6) {
+    color: var(--muted);
+  }
+
+  h6 {
+    font-style: italic;
   }
 
   & :is(ul, ol) {
-    padding-left: 1.5em;
+    padding-inline-start: 1.5em;
+  }
+
+  li + li,
+  li > :is(ul, ol) {
+    margin-block-start: 0.35lh;
+  }
+
+  :global(.task-list-item) {
+    list-style: none;
+    margin-inline-start: -1.5em;
+
+    input {
+      margin: 0;
+      vertical-align: middle;
+    }
+  }
+
+  li > ul:has(> :global(.task-list-item)) {
+    margin-inline-start: 1.5em;
+  }
+
+  :is(blockquote, aside) {
+    border-inline-start: 2px solid var(--accent);
+    padding-inline-start: 0.5lh;
+    color: var(--text-secondary);
+  }
+
+  hr {
+    border: 0;
+    border-block-start: 1px solid var(--border);
   }
 
   :is(p, pre) {
     white-space: pre-wrap;
+  }
+
+  code,
+  pre {
+    border-radius: 3px;
+    background: var(--surface-hover);
+  }
+
+  :not(pre) > code {
+    padding-inline: 0.25em;
+  }
+
+  pre {
+    padding: 0.5lh;
+  }
+
+  table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    text-align: start;
+  }
+
+  :is(td, th) {
+    padding: 0.25lh 0.35lh;
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  th:not([align]) {
+    text-align: start;
+  }
+
+  [data-footnotes] {
+    border-block-start: 1px solid var(--border);
+    font-size: calc(11em / 12);
+  }
+}
+
+.note :global(.markdown-alert) {
+  border-inline-start-color: var(--tone);
+
+  > :global(.markdown-alert-title) + * {
+    margin-block-start: 0.35lh;
+  }
+
+  &:global(.markdown-alert-note) {
+    --tone: light-dark(#145aa6, #86bdff);
+  }
+
+  &:global(.markdown-alert-tip) {
+    --tone: light-dark(#306538, #99cf97);
+  }
+
+  &:global(.markdown-alert-important) {
+    --tone: light-dark(#6e40a6, #c5a6ff);
+  }
+
+  &:global(.markdown-alert-warning) {
+    --tone: light-dark(#855200, #f4be69);
+  }
+
+  &:global(.markdown-alert-caution) {
+    --tone: light-dark(#a32e30, #ff9995);
+  }
+}
+
+.note :global(.markdown-alert-title) {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--tone);
+  font-size: calc(11em / 12);
+  letter-spacing: 0.04em;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
   }
 }
