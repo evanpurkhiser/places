@@ -13,12 +13,12 @@ import {tag, tagReference} from './tag.ts';
 export const placeTagNote = z
   .string()
   .nullable()
-  .describe('Tag assignment note, or null when unset.');
+  .describe('Markdown note for this tag assignment, or null when unset.');
 
 export const placeUserNote = z
   .string()
   .nullable()
-  .describe('User-authored note for the place, or null when unset.');
+  .describe('User-authored Markdown note for the place, or null when unset.');
 
 export const placeTag = z.object({
   placeId,
@@ -189,7 +189,7 @@ export const importTag = z.object({
   note: placeTagNote
     .unwrap()
     .optional()
-    .describe('Assignment note for this tag. An empty string clears the note.'),
+    .describe('Markdown note for this tag assignment. An empty string clears the note.'),
 });
 
 export type ImportTag = z.infer<typeof importTag>;
@@ -255,7 +255,7 @@ const updatePlaceInput = place
       .unwrap()
       .optional()
       .describe(
-        'Replacement for the general place note. Pass an empty string to clear it.',
+        'General place note in Markdown. Replaces the existing note. Pass an empty string to clear it.',
       ),
   })
   .refine(input => input.notes !== undefined, {
@@ -267,7 +267,7 @@ const tagPlaceInput = assignmentInput.extend({
     .unwrap()
     .optional()
     .describe(
-      'Assignment note. Omit to preserve the existing note; pass an empty string to clear it.',
+      'Markdown note for this tag assignment. Omit to preserve it. Pass an empty string to clear it.',
     ),
 });
 
@@ -310,7 +310,7 @@ const importPlaceInput = z.object({
   notes: placeUserNote
     .unwrap()
     .optional()
-    .describe('User note for the imported place. An empty string clears the note.'),
+    .describe('Markdown note for the imported place. An empty string clears the note.'),
 });
 
 const importPlaceResult = z.object({

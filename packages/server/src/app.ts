@@ -22,7 +22,8 @@ export function createApp(context: Context, options: AppOptions = {}) {
   const rpc = new RPCHandler(router);
   const mcp = new MCPHandler(router, {
     serverInfo: {name: 'places', version: '0.0.0'},
-    instructions: 'Search and manage saved places, tags, and tag namespaces.',
+    instructions:
+      'Search and manage saved places, tags, and tag namespaces. Place notes and tag assignment notes support Markdown. Use descriptive links and lists where helpful. Preserve existing formatting when editing notes.',
     converters: [new ZodToJsonSchemaConverter()],
   });
   const webRoot = options.webRoot ?? defaultWebRoot;
