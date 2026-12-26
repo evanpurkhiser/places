@@ -15,12 +15,12 @@
     block-size: auto;
   }
 
-  & :where(p, ul, ol, pre, blockquote, hr, h1, h2, h3, h4, h5, h6) {
+  & :where(p, ul, ol, pre, blockquote, aside, hr, h1, h2, h3, h4, h5, h6) {
     margin: 0;
   }
 
-  & > * + :is(p, ul, ol, pre, blockquote, hr, table, section),
-  & :is(blockquote, li) > * + * {
+  & > * + :is(p, ul, ol, pre, blockquote, aside, hr, table, section),
+  & :is(blockquote, aside, li) > * + * {
     margin-block-start: calc(5lh / 6);
   }
 
@@ -35,7 +35,7 @@
       margin-block-start: 1.45em;
     }
 
-    & + :is(p, ul, ol, pre, blockquote, table) {
+    & + :is(p, ul, ol, pre, blockquote, aside, table) {
       margin-block-start: 0.35lh;
     }
   }
@@ -79,7 +79,7 @@
     margin-inline-start: 1.5em;
   }
 
-  blockquote {
+  :is(blockquote, aside) {
     border-inline-start: 2px solid var(--accent);
     padding-inline-start: 0.5lh;
     color: var(--text-secondary);

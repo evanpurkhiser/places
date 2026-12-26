@@ -26,6 +26,7 @@ it.each(['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'])(
       `> [!${name}]\n> **Book ahead**\n>\n> See [hours](/hours).`,
     );
 
+    expect(html).toContain('<aside ');
     expect(html).toContain(`markdown-alert-${name.toLowerCase()}`);
     expect(html).toContain(`</svg>${name}</p>`);
     expect(html).toContain('<p><strong>Book ahead</strong></p>');
@@ -40,6 +41,9 @@ it('keeps text on the alert marker line', async () => {
 it.each(['A [!NOTE] in the middle', '[!OTHER]', 'An ordinary quote'])(
   'preserves quoted text %s',
   async text => {
-    expect(await renderNote(`> ${text}`)).toContain(`<p>${text}</p>`);
+    const html = await renderNote(`> ${text}`);
+
+    expect(html).toContain('<blockquote>');
+    expect(html).toContain(`<p>${text}</p>`);
   },
 );

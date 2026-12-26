@@ -7,7 +7,7 @@ export default function Markdown(props: Options) {
   return (
     <ReactMarkdown
       {...props}
-      remarkPlugins={[remarkGfm, [remarkAlert, {tagName: 'blockquote'}]]}
+      remarkPlugins={[remarkGfm, [remarkAlert, {tagName: 'aside'}]]}
     />
   );
 }
