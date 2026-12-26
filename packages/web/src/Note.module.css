@@ -129,39 +129,46 @@
   }
 }
 
-.note blockquote.alert {
+.note :global(.markdown-alert) {
   border-inline-start-color: var(--tone);
 
-  > .label + * {
+  > :global(.markdown-alert-title) + * {
     margin-block-start: 0.35lh;
   }
 
-  &[data-alert='NOTE'] {
+  &:global(.markdown-alert-note) {
     --tone: light-dark(#145aa6, #86bdff);
   }
 
-  &[data-alert='TIP'] {
+  &:global(.markdown-alert-tip) {
     --tone: light-dark(#306538, #99cf97);
   }
 
-  &[data-alert='IMPORTANT'] {
+  &:global(.markdown-alert-important) {
     --tone: light-dark(#6e40a6, #c5a6ff);
   }
 
-  &[data-alert='WARNING'] {
+  &:global(.markdown-alert-warning) {
     --tone: light-dark(#855200, #f4be69);
   }
 
-  &[data-alert='CAUTION'] {
+  &:global(.markdown-alert-caution) {
     --tone: light-dark(#a32e30, #ff9995);
   }
 }
 
-.label {
+.note :global(.markdown-alert-title) {
+  font-weight: 700;
   display: flex;
   align-items: center;
   gap: 0.4em;
   color: var(--tone);
   font-size: calc(11em / 12);
   letter-spacing: 0.04em;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+  }
 }
