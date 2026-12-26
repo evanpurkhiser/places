@@ -3,6 +3,7 @@ import {Popover} from '@base-ui/react/popover';
 import type {Place} from './catalog.ts';
 import {
   type formatOpeningStatus,
+  formatPlaceClock,
   schedulePosition,
   weeklyHours,
 } from './opening-status.ts';
@@ -79,51 +80,56 @@ function WeeklyHours({schedule, timeZone}: WeeklyHoursProps) {
   const {days, min, max} = weeklyHours(schedule);
   const position = (minute: number) => `${(100 * (minute - min)) / (max - min)}%`;
   const guides = hourGuides.filter(({minute}) => minute > min && minute < max);
-  const current = schedulePosition(days, timeZone, useCurrentMinute());
+  const now = useCurrentMinute();
+  const current = schedulePosition(days, timeZone, now);
+  const clock = current && timeZone ? formatPlaceClock(timeZone, now) : null;
   const marker =
     current && current.minute >= min && current.minute < max
       ? position(current.minute)
       : null;
 
   return (
-    <dl className={styles.week}>
-      {days.map(({day, shifts}) => (
-        <div
-          className={styles.day}
-          key={day}
-          aria-current={current?.day === day ? true : undefined}
-        >
-          <dt>{day}</dt>
-          <dd className={styles.track} aria-hidden="true">
-            {guides.map(({minute, label}) => (
-              <span
-                className={styles.guide}
-                data-hour={label}
-                key={minute}
-                style={{left: position(minute)}}
-              />
-            ))}
-            {shifts.map(({start, end}) => (
-              <span
-                className={styles.shift}
-                key={start}
-                style={{
-                  left: position(start),
-                  width: `${(100 * (end - start)) / (max - min)}%`,
-                }}
-              />
-            ))}
-            {marker && <span className={styles.now} style={{left: marker}} />}
-          </dd>
-          <dd className={styles.times}>
-            {shifts.length ? (
-              shifts.map(({start, label}) => <span key={start}>{label}</span>)
-            ) : (
-              <span className={styles.closed}>Closed</span>
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      {clock && <div className={styles.clock}>{clock}</div>}
+      <dl className={styles.week}>
+        {days.map(({day, shifts}) => (
+          <div
+            className={styles.day}
+            key={day}
+            aria-current={current?.day === day ? true : undefined}
+          >
+            <dt>{day}</dt>
+            <dd className={styles.track} aria-hidden="true">
+              {guides.map(({minute, label}) => (
+                <span
+                  className={styles.guide}
+                  data-hour={label}
+                  key={minute}
+                  style={{left: position(minute)}}
+                />
+              ))}
+              {shifts.map(({start, end}) => (
+                <span
+                  className={styles.shift}
+                  key={start}
+                  style={{
+                    left: position(start),
+                    width: `${(100 * (end - start)) / (max - min)}%`,
+                  }}
+                />
+              ))}
+              {marker && <span className={styles.now} style={{left: marker}} />}
+            </dd>
+            <dd className={styles.times}>
+              {shifts.length ? (
+                shifts.map(({start, label}) => <span key={start}>{label}</span>)
+              ) : (
+                <span className={styles.closed}>Closed</span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }

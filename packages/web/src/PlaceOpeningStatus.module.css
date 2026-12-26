@@ -46,7 +46,7 @@ button.status {
   column-gap: 10px;
   margin: 0;
 
-  &:has(.guide) {
+  &:has(.guide):first-child {
     padding-top: 13px;
   }
 }
@@ -122,6 +122,15 @@ button.status {
   bottom: 100%;
   left: 50%;
   transform: translateX(-50%);
+}
+
+.clock {
+  text-align: right;
+  padding-inline: 8px;
+}
+
+.clock,
+.day:first-child .guide::before {
   font-size: 10px;
   line-height: 13px;
   font-weight: 400;

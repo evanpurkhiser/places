@@ -286,3 +286,26 @@ export function schedulePosition(
     ? {day: previous.day, minute: overnightMinute}
     : {day: weekday, minute};
 }
+
+export function formatPlaceClock(
+  timeZone: string,
+  now: number,
+  viewerZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+) {
+  if (timeZone === viewerZone) {
+    return null;
+  }
+
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    timeZoneName: 'short',
+    hourCycle: 'h23',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  const parts = Object.fromEntries(
+    formatter.formatToParts(now).map(part => [part.type, part.value]),
+  );
+
+  return `${parts.timeZoneName} (${Number(parts.hour)}:${parts.minute})`;
+}
