@@ -16,3 +16,81 @@
   font-weight: 600;
   color: var(--hours-soon);
 }
+
+.status[tabindex] {
+  justify-self: start;
+  cursor: help;
+}
+
+.positioner {
+  z-index: 20;
+}
+
+.popup {
+  width: min(304px, var(--available-width));
+  max-height: var(--available-height);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-raised);
+  box-shadow: 0 4px 16px var(--shadow);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  column-gap: 10px;
+  margin: 0;
+}
+
+.day {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+  padding: 4px 8px;
+  border-radius: 4px;
+
+  dd {
+    margin: 0;
+  }
+
+  &[aria-current] {
+    background: color-mix(in srgb, var(--hours-open) 13%, transparent);
+    color: var(--hours-open);
+    font-weight: 600;
+
+    .track span {
+      background: currentColor;
+    }
+  }
+}
+
+.track {
+  position: relative;
+  top: 6px;
+  height: 6px;
+  background: var(--border);
+  border-radius: 2px;
+
+  span {
+    position: absolute;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--muted);
+  }
+}
+
+.times {
+  display: grid;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.day:has(.closed) {
+  color: var(--muted);
+}

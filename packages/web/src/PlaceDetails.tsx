@@ -40,7 +40,7 @@ export function PlaceDetails({place, onClose}: {place: Place; onClose: () => voi
         </span>
         <h1>{place.name}</h1>
         <PlaceSources place={place} />
-        <PlaceOpeningStatus status={getOpeningStatus(place)} />
+        <PlaceOpeningStatus place={place} status={getOpeningStatus(place)} />
       </div>
       <div className={styles.content}>
         <div>

@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {formatOpeningStatus} from './opening-status.ts';
+import {formatOpeningStatus, weeklyHours, localWeekday} from './opening-status.ts';
 
 type StatusInput = Parameters<typeof formatOpeningStatus>[0];
 
@@ -108,5 +108,40 @@ describe('formatOpeningStatus', () => {
     expect(formatOpeningStatus(place, Date.parse('2026-12-07T16:00:00Z'))).toEqual(
       status,
     );
+  });
+});
+
+describe('weeklyHours', () => {
+  it('keeps split shifts and Saturday overnight hours on the opening day', () => {
+    const {days, min, max} = weeklyHours([
+      [0, 120],
+      [9360, 9540],
+      [9660, 10080],
+    ]);
+    expect(days[5]).toEqual({
+      day: 'Saturday',
+      shifts: [
+        {start: 720, end: 900, label: '12:00 – 15:00'},
+        {start: 1020, end: 1560, label: '17:00 – 26:00'},
+      ],
+    });
+    expect(days[6]).toEqual({day: 'Sunday', shifts: []});
+    expect([min, max]).toEqual([720, 1560]);
+  });
+
+  it('shows full days within continuous stretches', () => {
+    const {days} = weeklyHours([[1440 + 540, 4 * 1440 - 60]]);
+    expect(days.slice(0, 3).map(day => day.shifts[0]?.label)).toEqual([
+      '09:00 – 24:00',
+      'Open 24 hours',
+      '00:00 – 23:00',
+    ]);
+    expect(weeklyHours([[0, 10080]]).days.map(day => day.shifts[0]?.label)).toEqual(
+      Array.from({length: 7}, () => 'Open 24 hours'),
+    );
+  });
+
+  it('uses the local weekday for the highlight', () => {
+    expect(localWeekday('Asia/Tokyo', Date.parse('2026-12-06T18:00:00Z'))).toBe('Monday');
   });
 });

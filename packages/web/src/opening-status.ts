@@ -196,3 +196,60 @@ export function formatOpeningStatus(
     ? {kind: 'opens-soon', label: 'Opens soon', detail: at}
     : {kind: 'closed', label: 'Closed', detail: `opens ${at}`};
 }
+
+const minutesPerDay = hoursPerDay * minutesPerHour;
+const minutesPerWeek = weekdays.length * minutesPerDay;
+
+function clockTime(minutes: number) {
+  const hour = Math.floor(minutes / minutesPerHour);
+  const minute = minutes % minutesPerHour;
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+}
+
+export function weeklyHours(schedule: Schedule) {
+  // Rejoin Saturday nights split at the Sunday storage boundary.
+  const last = schedule.at(-1);
+  const periods =
+    schedule.length > 1 && schedule[0]![0] === 0 && last?.[1] === minutesPerWeek
+      ? [...schedule.slice(1, -1), [last[0], minutesPerWeek + schedule[0]![1]] as const]
+      : schedule;
+
+  const days = weekdays.map(day => ({
+    day,
+    shifts: new Array<{start: number; end: number; label: string}>(),
+  }));
+
+  for (const [start, end] of periods) {
+    // Keep overnight shifts together. Longer stretches use calendar days.
+    for (let cursor = start; cursor < end; ) {
+      const day = Math.floor(cursor / minutesPerDay);
+      const offset = day * minutesPerDay;
+      const until =
+        end - start <= minutesPerDay ? end : Math.min(end, offset + minutesPerDay);
+      const from = cursor - offset;
+      const to = until - offset;
+
+      days[day % weekdays.length]!.shifts.push({
+        start: from,
+        end: to,
+        label:
+          from === 0 && to === minutesPerDay
+            ? 'Open 24 hours'
+            : `${clockTime(from)} – ${clockTime(to)}`,
+      });
+
+      cursor = until;
+    }
+  }
+
+  const shifts = days.flatMap(day => day.shifts.sort((a, b) => a.start - b.start));
+  const min = Math.min(...shifts.map(shift => shift.start));
+  const max = Math.max(...shifts.map(shift => shift.end));
+
+  return {days: [...days.slice(1), days[0]!], min, max};
+}
+
+export function localWeekday(timeZone: Place['timeZone'], now: number) {
+  const formatter = timeZone && localWeekFormatter(timeZone);
+  return formatter ? localTime(formatter, now).weekday : null;
+}
