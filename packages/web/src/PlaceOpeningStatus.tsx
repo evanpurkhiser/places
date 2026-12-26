@@ -3,7 +3,7 @@ import {Popover} from '@base-ui/react/popover';
 import type {Place} from './catalog.ts';
 import {
   type formatOpeningStatus,
-  highlightedWeekday,
+  schedulePosition,
   weeklyHours,
 } from './opening-status.ts';
 import styles from './PlaceOpeningStatus.module.css';
@@ -79,7 +79,11 @@ function WeeklyHours({schedule, timeZone}: WeeklyHoursProps) {
   const {days, min, max} = weeklyHours(schedule);
   const position = (minute: number) => `${(100 * (minute - min)) / (max - min)}%`;
   const guides = hourGuides.filter(({minute}) => minute > min && minute < max);
-  const highlighted = highlightedWeekday(days, timeZone, useCurrentMinute());
+  const current = schedulePosition(days, timeZone, useCurrentMinute());
+  const marker =
+    current && current.minute >= min && current.minute < max
+      ? position(current.minute)
+      : null;
 
   return (
     <dl className={styles.week}>
@@ -87,7 +91,7 @@ function WeeklyHours({schedule, timeZone}: WeeklyHoursProps) {
         <div
           className={styles.day}
           key={day}
-          aria-current={highlighted === day ? true : undefined}
+          aria-current={current?.day === day ? true : undefined}
         >
           <dt>{day}</dt>
           <dd className={styles.track} aria-hidden="true">
@@ -109,6 +113,7 @@ function WeeklyHours({schedule, timeZone}: WeeklyHoursProps) {
                 }}
               />
             ))}
+            {marker && <span className={styles.now} style={{left: marker}} />}
           </dd>
           <dd className={styles.times}>
             {shifts.length ? (

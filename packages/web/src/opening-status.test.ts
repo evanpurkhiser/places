@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {formatOpeningStatus, highlightedWeekday, weeklyHours} from './opening-status.ts';
+import {formatOpeningStatus, schedulePosition, weeklyHours} from './opening-status.ts';
 
 type StatusInput = Parameters<typeof formatOpeningStatus>[0];
 
@@ -147,20 +147,26 @@ describe('weeklyHours', () => {
       [9660, 10080],
     ]);
     const highlight = (instant: string) =>
-      highlightedWeekday(days, 'Asia/Tokyo', Date.parse(instant));
+      schedulePosition(days, 'Asia/Tokyo', Date.parse(instant));
 
-    expect(highlight('2026-12-06T01:00:00+09:00')).toBe('Saturday');
-    expect(highlight('2026-12-06T01:59:59+09:00')).toBe('Saturday');
-    expect(highlight('2026-12-06T02:00:00+09:00')).toBe('Sunday');
+    expect(highlight('2026-12-06T01:00:00+09:00')).toEqual({
+      day: 'Saturday',
+      minute: 25 * 60,
+    });
+    expect(highlight('2026-12-06T01:59:59+09:00')).toEqual({
+      day: 'Saturday',
+      minute: 26 * 60 - 1,
+    });
+    expect(highlight('2026-12-06T02:00:00+09:00')).toEqual({day: 'Sunday', minute: 120});
   });
 
   it('wraps from Monday to Sunday using the local time', () => {
     const {days} = weeklyHours([[1020, 1560]]);
     expect(
-      highlightedWeekday(days, 'Asia/Tokyo', Date.parse('2026-12-06T16:00:00Z')),
-    ).toBe('Sunday');
+      schedulePosition(days, 'Asia/Tokyo', Date.parse('2026-12-06T16:00:00Z')),
+    ).toEqual({day: 'Sunday', minute: 25 * 60});
     expect(
-      highlightedWeekday(days, 'Asia/Tokyo', Date.parse('2026-12-06T18:00:00Z')),
-    ).toBe('Monday');
+      schedulePosition(days, 'Asia/Tokyo', Date.parse('2026-12-06T18:00:00Z')),
+    ).toEqual({day: 'Monday', minute: 180});
   });
 });

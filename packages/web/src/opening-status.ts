@@ -264,7 +264,7 @@ export function weeklyHours(schedule: Schedule) {
   };
 }
 
-export function highlightedWeekday(
+export function schedulePosition(
   days: ReturnType<typeof weeklyHours>['days'],
   timeZone: Place['timeZone'],
   now: number,
@@ -279,6 +279,10 @@ export function highlightedWeekday(
   const previous = days.at(days.findIndex(day => day.day === weekday) - 1)!;
 
   // On the previous row's clock, 01:00 is 25:00. Closing times are exclusive.
-  const minute = minutesPerDay + (weekTime % millisecondsPerDay) / millisecondsPerMinute;
-  return previous.shifts.some(shift => minute < shift.end) ? previous.day : weekday;
+  const minute = Math.floor((weekTime % millisecondsPerDay) / millisecondsPerMinute);
+  const overnightMinute = minutesPerDay + minute;
+
+  return previous.shifts.some(shift => overnightMinute < shift.end)
+    ? {day: previous.day, minute: overnightMinute}
+    : {day: weekday, minute};
 }

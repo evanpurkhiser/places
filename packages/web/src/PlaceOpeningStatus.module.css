@@ -101,10 +101,18 @@ button.status {
   background: var(--muted);
 }
 
-.guide {
+.guide,
+.now {
   position: absolute;
   inset-block: calc(-1 * var(--row-padding));
   width: 1px;
+}
+
+.now {
+  background: var(--danger-text);
+}
+
+.guide {
   background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 
