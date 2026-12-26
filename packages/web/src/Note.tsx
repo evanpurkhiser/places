@@ -4,7 +4,7 @@ import type {Options} from 'react-markdown';
 import styles from './Note.module.css';
 
 const Markdown = lazy(() =>
-  import('react-markdown').catch(() => ({
+  import('./Markdown.tsx').catch(() => ({
     default: ({children}: Options) => <>{children}</>,
   })),
 );

@@ -1,6 +1,12 @@
 .note {
   overflow-wrap: anywhere;
 
+  a {
+    color: light-dark(#155aba, #8ac4ff);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
   img {
     max-width: 100%;
     height: auto;
