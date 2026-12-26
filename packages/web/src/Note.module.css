@@ -2,7 +2,7 @@
   overflow-wrap: anywhere;
 
   a {
-    color: light-dark(#155aba, #8ac4ff);
+    color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 0.15em;
   }
