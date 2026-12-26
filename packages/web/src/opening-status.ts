@@ -207,7 +207,8 @@ function clockTime(minutes: number) {
 }
 
 function continuousPeriods(schedule: Schedule) {
-  // Rejoin Saturday nights split at the Sunday storage boundary.
+  // Storage splits periods at Sunday 00:00. Add a week to the Sunday end
+  // so a Saturday night shift has one continuous range of minutes.
   const last = schedule.at(-1);
   return schedule.length > 1 && schedule[0]![0] === 0 && last?.[1] === minutesPerWeek
     ? [...schedule.slice(1, -1), [last[0], minutesPerWeek + schedule[0]![1]] as const]
@@ -216,8 +217,13 @@ function continuousPeriods(schedule: Schedule) {
 
 function dailyShifts([start, end]: readonly [number, number]) {
   const firstDay = Math.floor(start / minutesPerDay);
-  // Keep overnight shifts together. Longer stretches use calendar days.
+
+  // Shifts up to 24 hours belong to the opening day. Measuring from that
+  // midnight lets a 02:00 close the next morning display as 26:00.
   const singleShift = end - start <= minutesPerDay;
+
+  // Longer periods use calendar days. The end is exclusive, so a midnight
+  // close belongs to the preceding day and adds no row for the next one.
   const length = singleShift ? 1 : Math.ceil(end / minutesPerDay) - firstDay;
 
   return Array.from({length}, (_, index) => {
@@ -240,6 +246,7 @@ function dailyShifts([start, end]: readonly [number, number]) {
   });
 }
 
+// All bars share one scale measured in minutes since midnight on the opening day.
 export function weeklyHours(schedule: Schedule) {
   const shifts = continuousPeriods(schedule)
     .flatMap(dailyShifts)
