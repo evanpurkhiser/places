@@ -64,8 +64,7 @@ export const mcpTools = {
   places: {
     update: mcp.tool({
       name: 'places_update',
-      description:
-        'Update a saved place by UUID. Supports replacing or clearing its general note.',
+      description: 'Replace or clear the general Markdown note on a saved place by UUID.',
       annotations: {...write, idempotentHint: true},
     }),
     delete: mcp.tool({
@@ -81,7 +80,8 @@ export const mcpTools = {
     }),
     tag: mcp.tool({
       name: 'places_tag',
-      description: 'Apply a tag to a saved place, optionally setting an assignment note.',
+      description:
+        'Apply a tag to a saved place, optionally setting a Markdown note for that assignment.',
       annotations: {...write, idempotentHint: true},
     }),
     untag: mcp.tool({
@@ -107,7 +107,8 @@ export const mcpTools = {
     }),
     import: mcp.tool({
       name: 'places_import',
-      description: 'Queue a place import from a Google Maps or Instagram input.',
+      description:
+        'Queue a Google Maps or Instagram import. Place notes and tag assignment notes support Markdown.',
       annotations: {...write, openWorldHint: true},
     }),
     getImportRun: mcp.tool({

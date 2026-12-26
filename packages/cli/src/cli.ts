@@ -143,7 +143,7 @@ const jobListOptions = or(
 );
 
 const placeNotesOption = option('--notes', string({metavar: 'TEXT'}), {
-  description: message`Notes for the place. Replaces existing notes; an empty string clears them.`,
+  description: message`Markdown note for the place. Replaces the existing note. An empty string clears it.`,
 });
 
 const placeTagOption = option(
@@ -156,7 +156,7 @@ const placeTagOption = option(
 
 const placeTagNoteOptions = seq(
   option('--tag-note', zod(tagReference, {metavar: 'NAME_OR_ID', placeholder: ''}), {
-    description: message`Apply an existing tag with a note. Repeat for multiple tags; an empty note clears it.`,
+    description: message`Apply an existing tag with a Markdown note. Repeat for multiple tags. An empty note clears it.`,
   }),
   argument(string({metavar: 'NOTE'}), {
     description: message`Note for the preceding --tag-note tag. An empty string clears it.`,
@@ -164,7 +164,7 @@ const placeTagNoteOptions = seq(
 );
 
 const assignmentNotesOption = option('--notes', string({metavar: 'TEXT'}), {
-  description: message`Note for this tag assignment. Omit to preserve it; an empty string clears it.`,
+  description: message`Markdown note for this tag assignment. Omit to preserve it. An empty string clears it.`,
 });
 
 const placeSortOption = option(
