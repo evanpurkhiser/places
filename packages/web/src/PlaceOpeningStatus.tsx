@@ -1,6 +1,4 @@
-import {useId} from 'react';
-
-import {Tooltip} from '@base-ui/react/tooltip';
+import {Popover} from '@base-ui/react/popover';
 
 import type {Place} from './catalog.ts';
 import {type formatOpeningStatus, localWeekday, weeklyHours} from './opening-status.ts';
@@ -14,17 +12,15 @@ export function PlaceOpeningStatus({
   status: ReturnType<typeof formatOpeningStatus>;
   place?: Place;
 }) {
-  const tooltipId = useId();
-
   if (!status) {
     return null;
   }
 
   const summary = (
-    <span className={styles.status} data-status={status.kind}>
+    <>
       <span className={styles.label}>{status.label}</span>
       {status.detail && ` · ${status.detail}`}
-    </span>
+    </>
   );
 
   if (
@@ -32,35 +28,45 @@ export function PlaceOpeningStatus({
     place.businessStatus === 'CLOSED_TEMPORARILY' ||
     place.businessStatus === 'CLOSED_PERMANENTLY'
   ) {
-    return summary;
+    return (
+      <span className={styles.status} data-status={status.kind}>
+        {summary}
+      </span>
+    );
   }
 
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger aria-describedby={tooltipId} render={summary} tabIndex={0} />
-      <Tooltip.Portal>
-        <Tooltip.Positioner
+    <Popover.Root>
+      <Popover.Trigger
+        data-status={status.kind}
+        className={styles.status}
+        openOnHover
+        closeDelay={150}
+      >
+        {summary}
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner
           className={styles.positioner}
           side="bottom"
           align="start"
           sideOffset={5}
         >
-          <Tooltip.Popup id={tooltipId} role="tooltip" className={styles.popup}>
+          <Popover.Popup aria-label="Weekly hours" className={styles.popup}>
             <WeeklyHours schedule={place.hoursWeeklyOpen} timeZone={place.timeZone} />
-          </Tooltip.Popup>
-        </Tooltip.Positioner>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
-function WeeklyHours({
-  schedule,
-  timeZone,
-}: {
+interface WeeklyHoursProps {
   schedule: NonNullable<Place['hoursWeeklyOpen']>;
   timeZone: Place['timeZone'];
-}) {
+}
+
+function WeeklyHours({schedule, timeZone}: WeeklyHoursProps) {
   const {days, min, max} = weeklyHours(schedule);
   const today = localWeekday(timeZone, useCurrentMinute());
 

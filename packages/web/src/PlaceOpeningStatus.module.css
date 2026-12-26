@@ -17,9 +17,14 @@
   color: var(--hours-soon);
 }
 
-.status[tabindex] {
+button.status {
   justify-self: start;
-  cursor: help;
+  padding: 0;
+  text-align: start;
+
+  @media (pointer: coarse) {
+    min-height: 32px;
+  }
 }
 
 .positioner {
