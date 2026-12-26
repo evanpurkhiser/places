@@ -52,7 +52,8 @@ button.status {
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: start;
-  padding: 4px 8px;
+  --row-padding: 4px;
+  padding: var(--row-padding) 8px;
   border-radius: 4px;
 
   dd {
@@ -67,7 +68,7 @@ button.status {
       font-weight: 600;
     }
 
-    .track span {
+    .shift {
       background: currentColor;
     }
   }
@@ -75,17 +76,33 @@ button.status {
 
 .track {
   position: relative;
-  top: 6px;
-  height: 6px;
-  background: var(--border);
-  border-radius: 2px;
+  align-self: stretch;
 
-  span {
-    position: absolute;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--muted);
+  &::before {
+    content: '';
+    inset-inline: 0;
+    background: var(--border);
   }
+
+  &::before,
+  .shift {
+    position: absolute;
+    top: 6px;
+    height: 6px;
+    border-radius: 2px;
+  }
+}
+
+.shift {
+  background: var(--muted);
+}
+
+.guide {
+  position: absolute;
+  inset-block: calc(-1 * var(--row-padding));
+  width: 1px;
+  background: var(--text);
+  opacity: 0.1;
 }
 
 .times {
