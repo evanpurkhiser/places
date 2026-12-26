@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {formatOpeningStatus, weeklyHours, localWeekday} from './opening-status.ts';
+import {formatOpeningStatus, highlightedWeekday, weeklyHours} from './opening-status.ts';
 
 type StatusInput = Parameters<typeof formatOpeningStatus>[0];
 
@@ -141,7 +141,26 @@ describe('weeklyHours', () => {
     );
   });
 
-  it('uses the local weekday for the highlight', () => {
-    expect(localWeekday('Asia/Tokyo', Date.parse('2026-12-06T18:00:00Z'))).toBe('Monday');
+  it('highlights the opening day until the overnight shift closes across the week boundary', () => {
+    const {days} = weeklyHours([
+      [0, 120],
+      [9660, 10080],
+    ]);
+    const highlight = (instant: string) =>
+      highlightedWeekday(days, 'Asia/Tokyo', Date.parse(instant));
+
+    expect(highlight('2026-12-06T01:00:00+09:00')).toBe('Saturday');
+    expect(highlight('2026-12-06T01:59:59+09:00')).toBe('Saturday');
+    expect(highlight('2026-12-06T02:00:00+09:00')).toBe('Sunday');
+  });
+
+  it('wraps from Monday to Sunday using the local time', () => {
+    const {days} = weeklyHours([[1020, 1560]]);
+    expect(
+      highlightedWeekday(days, 'Asia/Tokyo', Date.parse('2026-12-06T16:00:00Z')),
+    ).toBe('Sunday');
+    expect(
+      highlightedWeekday(days, 'Asia/Tokyo', Date.parse('2026-12-06T18:00:00Z')),
+    ).toBe('Monday');
   });
 });

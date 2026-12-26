@@ -1,7 +1,11 @@
 import {Popover} from '@base-ui/react/popover';
 
 import type {Place} from './catalog.ts';
-import {type formatOpeningStatus, localWeekday, weeklyHours} from './opening-status.ts';
+import {
+  type formatOpeningStatus,
+  highlightedWeekday,
+  weeklyHours,
+} from './opening-status.ts';
 import styles from './PlaceOpeningStatus.module.css';
 import {useCurrentMinute} from './use-open-hours.ts';
 
@@ -68,7 +72,7 @@ interface WeeklyHoursProps {
 
 function WeeklyHours({schedule, timeZone}: WeeklyHoursProps) {
   const {days, min, max} = weeklyHours(schedule);
-  const today = localWeekday(timeZone, useCurrentMinute());
+  const highlighted = highlightedWeekday(days, timeZone, useCurrentMinute());
 
   return (
     <dl className={styles.week}>
@@ -76,7 +80,7 @@ function WeeklyHours({schedule, timeZone}: WeeklyHoursProps) {
         <div
           className={styles.day}
           key={day}
-          aria-current={today === day ? 'date' : undefined}
+          aria-current={highlighted === day ? true : undefined}
         >
           <dt>{day}</dt>
           <dd className={styles.track} aria-hidden="true">

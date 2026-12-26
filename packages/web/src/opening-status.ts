@@ -264,7 +264,21 @@ export function weeklyHours(schedule: Schedule) {
   };
 }
 
-export function localWeekday(timeZone: Place['timeZone'], now: number) {
+export function highlightedWeekday(
+  days: ReturnType<typeof weeklyHours>['days'],
+  timeZone: Place['timeZone'],
+  now: number,
+) {
   const formatter = timeZone && localWeekFormatter(timeZone);
-  return formatter ? localTime(formatter, now).weekday : null;
+
+  if (!formatter) {
+    return null;
+  }
+
+  const {weekday, weekTime} = localTime(formatter, now);
+  const previous = days.at(days.findIndex(day => day.day === weekday) - 1)!;
+
+  // On the previous row's clock, 01:00 is 25:00. Closing times are exclusive.
+  const minute = minutesPerDay + (weekTime % millisecondsPerDay) / millisecondsPerMinute;
+  return previous.shifts.some(shift => minute < shift.end) ? previous.day : weekday;
 }
