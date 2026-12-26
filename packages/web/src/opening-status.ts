@@ -206,47 +206,55 @@ function clockTime(minutes: number) {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-export function weeklyHours(schedule: Schedule) {
+function continuousPeriods(schedule: Schedule) {
   // Rejoin Saturday nights split at the Sunday storage boundary.
   const last = schedule.at(-1);
-  const periods =
-    schedule.length > 1 && schedule[0]![0] === 0 && last?.[1] === minutesPerWeek
-      ? [...schedule.slice(1, -1), [last[0], minutesPerWeek + schedule[0]![1]] as const]
-      : schedule;
+  return schedule.length > 1 && schedule[0]![0] === 0 && last?.[1] === minutesPerWeek
+    ? [...schedule.slice(1, -1), [last[0], minutesPerWeek + schedule[0]![1]] as const]
+    : schedule;
+}
 
-  const days = weekdays.map(day => ({
-    day,
-    shifts: new Array<{start: number; end: number; label: string}>(),
-  }));
+function dailyShifts([start, end]: readonly [number, number]) {
+  const firstDay = Math.floor(start / minutesPerDay);
+  // Keep overnight shifts together. Longer stretches use calendar days.
+  const singleShift = end - start <= minutesPerDay;
+  const length = singleShift ? 1 : Math.ceil(end / minutesPerDay) - firstDay;
 
-  for (const [start, end] of periods) {
-    // Keep overnight shifts together. Longer stretches use calendar days.
-    for (let cursor = start; cursor < end; ) {
-      const day = Math.floor(cursor / minutesPerDay);
-      const offset = day * minutesPerDay;
-      const until =
-        end - start <= minutesPerDay ? end : Math.min(end, offset + minutesPerDay);
-      const from = cursor - offset;
-      const to = until - offset;
+  return Array.from({length}, (_, index) => {
+    const day = firstDay + index;
+    const offset = day * minutesPerDay;
+    const from = Math.max(0, start - offset);
+    const to = singleShift ? end - offset : Math.min(minutesPerDay, end - offset);
 
-      days[day % weekdays.length]!.shifts.push({
+    return {
+      day: weekdays[day % weekdays.length]!,
+      shift: {
         start: from,
         end: to,
         label:
           from === 0 && to === minutesPerDay
             ? 'Open 24 hours'
             : `${clockTime(from)} – ${clockTime(to)}`,
-      });
+      },
+    };
+  });
+}
 
-      cursor = until;
-    }
-  }
+export function weeklyHours(schedule: Schedule) {
+  const shifts = continuousPeriods(schedule)
+    .flatMap(dailyShifts)
+    .toSorted((a, b) => a.shift.start - b.shift.start);
+  const byDay = Map.groupBy(shifts, entry => entry.day);
+  const days = [...weekdays.slice(1), weekdays[0]!].map(day => ({
+    day,
+    shifts: byDay.get(day)?.map(entry => entry.shift) ?? [],
+  }));
 
-  const shifts = days.flatMap(day => day.shifts.sort((a, b) => a.start - b.start));
-  const min = Math.min(...shifts.map(shift => shift.start));
-  const max = Math.max(...shifts.map(shift => shift.end));
-
-  return {days: [...days.slice(1), days[0]!], min, max};
+  return {
+    days,
+    min: Math.min(...shifts.map(({shift}) => shift.start)),
+    max: Math.max(...shifts.map(({shift}) => shift.end)),
+  };
 }
 
 export function localWeekday(timeZone: Place['timeZone'], now: number) {
