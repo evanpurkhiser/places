@@ -16,3 +16,135 @@
   font-weight: 600;
   color: var(--hours-soon);
 }
+
+button.status {
+  justify-self: start;
+  padding: 0;
+  text-align: start;
+}
+
+.positioner {
+  z-index: 20;
+}
+
+.popup {
+  width: min(304px, var(--available-width));
+  max-height: var(--available-height);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface-raised);
+  box-shadow: 0 4px 16px var(--shadow);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  column-gap: 10px;
+  margin: 0;
+
+  &:has(.guide):first-child {
+    padding-top: 13px;
+  }
+}
+
+.day {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+  --row-padding: 4px;
+  padding: var(--row-padding) 8px;
+  border-radius: 4px;
+
+  dd {
+    margin: 0;
+  }
+
+  &[aria-current] {
+    background: color-mix(in srgb, var(--hours-open) 13%, transparent);
+    color: var(--hours-open);
+
+    dt {
+      font-weight: 600;
+    }
+
+    .shift {
+      background: currentColor;
+    }
+  }
+}
+
+.track {
+  position: relative;
+  align-self: stretch;
+
+  &::before {
+    content: '';
+    inset-inline: 0;
+    background: var(--border);
+  }
+
+  &::before,
+  .shift {
+    position: absolute;
+    top: 6px;
+    height: 6px;
+    border-radius: 2px;
+  }
+}
+
+.shift {
+  background: var(--muted);
+}
+
+.guide,
+.now {
+  position: absolute;
+  inset-block: calc(-1 * var(--row-padding));
+  width: 1px;
+}
+
+.now {
+  background: var(--danger-text);
+}
+
+.guide {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.day:first-child .guide::before {
+  content: attr(data-hour);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.clock {
+  text-align: right;
+  padding-inline: 8px;
+}
+
+.clock,
+.day:first-child .guide::before {
+  font-size: 10px;
+  line-height: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.times {
+  display: grid;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.day:has(.closed) {
+  color: var(--muted);
+}

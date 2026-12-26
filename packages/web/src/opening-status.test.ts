@@ -1,6 +1,11 @@
 import {describe, expect, it} from 'vitest';
 
-import {formatOpeningStatus} from './opening-status.ts';
+import {
+  formatOpeningStatus,
+  formatPlaceClock,
+  schedulePosition,
+  weeklyHours,
+} from './opening-status.ts';
 
 type StatusInput = Parameters<typeof formatOpeningStatus>[0];
 
@@ -108,5 +113,77 @@ describe('formatOpeningStatus', () => {
     expect(formatOpeningStatus(place, Date.parse('2026-12-07T16:00:00Z'))).toEqual(
       status,
     );
+  });
+});
+
+describe('weeklyHours', () => {
+  it('keeps split shifts and Saturday overnight hours on the opening day', () => {
+    const {days, min, max} = weeklyHours([
+      [0, 120],
+      [9360, 9540],
+      [9660, 10080],
+    ]);
+    expect(days[5]).toEqual({
+      day: 'Saturday',
+      shifts: [
+        {start: 720, end: 900, label: '12:00 – 15:00'},
+        {start: 1020, end: 1560, label: '17:00 – 26:00'},
+      ],
+    });
+    expect(days[6]).toEqual({day: 'Sunday', shifts: []});
+    expect([min, max]).toEqual([720, 1560]);
+  });
+
+  it('shows full days within continuous stretches', () => {
+    const {days} = weeklyHours([[1440 + 540, 4 * 1440 - 60]]);
+    expect(days.slice(0, 3).map(day => day.shifts[0]?.label)).toEqual([
+      '09:00 – 24:00',
+      'Open 24 hours',
+      '00:00 – 23:00',
+    ]);
+    expect(weeklyHours([[0, 10080]]).days.map(day => day.shifts[0]?.label)).toEqual(
+      Array.from({length: 7}, () => 'Open 24 hours'),
+    );
+  });
+
+  it('highlights the opening day until the overnight shift closes across the week boundary', () => {
+    const {days} = weeklyHours([
+      [0, 120],
+      [9660, 10080],
+    ]);
+    const highlight = (instant: string) =>
+      schedulePosition(days, 'Asia/Tokyo', Date.parse(instant));
+
+    expect(highlight('2026-12-06T01:00:00+09:00')).toEqual({
+      day: 'Saturday',
+      minute: 25 * 60,
+    });
+    expect(highlight('2026-12-06T01:59:59+09:00')).toEqual({
+      day: 'Saturday',
+      minute: 26 * 60 - 1,
+    });
+    expect(highlight('2026-12-06T02:00:00+09:00')).toEqual({day: 'Sunday', minute: 120});
+  });
+
+  it('wraps from Monday to Sunday using the local time', () => {
+    const {days} = weeklyHours([[1020, 1560]]);
+    expect(
+      schedulePosition(days, 'Asia/Tokyo', Date.parse('2026-12-06T16:00:00Z')),
+    ).toEqual({day: 'Sunday', minute: 25 * 60});
+    expect(
+      schedulePosition(days, 'Asia/Tokyo', Date.parse('2026-12-06T18:00:00Z')),
+    ).toEqual({day: 'Monday', minute: 180});
+  });
+});
+
+describe('formatPlaceClock', () => {
+  const now = Date.parse('2026-12-06T15:34:00Z');
+
+  it('shows the local clock after midnight in another time zone', () => {
+    expect(formatPlaceClock('Asia/Tokyo', now, 'America/New_York')).toBe('GMT+9 (0:34)');
+  });
+
+  it('omits the clock in the viewer’s time zone', () => {
+    expect(formatPlaceClock('Asia/Tokyo', now, 'Asia/Tokyo')).toBeNull();
   });
 });
