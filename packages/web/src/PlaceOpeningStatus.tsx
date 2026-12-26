@@ -70,12 +70,15 @@ interface WeeklyHoursProps {
   timeZone: Place['timeZone'];
 }
 
-const guideMinutes = [4, 8, 12, 16, 20].map(hour => hour * 60);
+const hourGuides = [4, 8, 12, 16, 20].map(hour => ({
+  minute: hour * 60,
+  label: String(hour).padStart(2, '0'),
+}));
 
 function WeeklyHours({schedule, timeZone}: WeeklyHoursProps) {
   const {days, min, max} = weeklyHours(schedule);
   const position = (minute: number) => `${(100 * (minute - min)) / (max - min)}%`;
-  const guides = guideMinutes.filter(minute => minute > min && minute < max);
+  const guides = hourGuides.filter(({minute}) => minute > min && minute < max);
   const highlighted = highlightedWeekday(days, timeZone, useCurrentMinute());
 
   return (
@@ -88,9 +91,10 @@ function WeeklyHours({schedule, timeZone}: WeeklyHoursProps) {
         >
           <dt>{day}</dt>
           <dd className={styles.track} aria-hidden="true">
-            {guides.map(minute => (
+            {guides.map(({minute, label}) => (
               <span
                 className={styles.guide}
+                data-hour={label}
                 key={minute}
                 style={{left: position(minute)}}
               />

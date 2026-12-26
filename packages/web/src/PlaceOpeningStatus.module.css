@@ -45,6 +45,10 @@ button.status {
   grid-template-columns: max-content minmax(0, 1fr) max-content;
   column-gap: 10px;
   margin: 0;
+
+  &:has(.guide) {
+    padding-top: 13px;
+  }
 }
 
 .day {
@@ -101,8 +105,20 @@ button.status {
   position: absolute;
   inset-block: calc(-1 * var(--row-padding));
   width: 1px;
-  background: var(--text);
-  opacity: 0.1;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.day:first-child .guide::before {
+  content: attr(data-hour);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  line-height: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
 }
 
 .times {
