@@ -21,10 +21,6 @@ button.status {
   justify-self: start;
   padding: 0;
   text-align: start;
-
-  @media (pointer: coarse) {
-    min-height: 32px;
-  }
 }
 
 .positioner {
@@ -66,7 +62,10 @@ button.status {
   &[aria-current] {
     background: color-mix(in srgb, var(--hours-open) 13%, transparent);
     color: var(--hours-open);
-    font-weight: 600;
+
+    dt {
+      font-weight: 600;
+    }
 
     .track span {
       background: currentColor;
