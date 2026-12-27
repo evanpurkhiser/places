@@ -1,10 +1,8 @@
 import {useEffect, useState} from 'react';
 
-import {formatOpeningStatus} from './opening-status.ts';
-
 const refreshIntervalMs = 60_000;
 
-export function useOpenHours() {
+export function useCurrentMinute() {
   const [now, setNow] = useState(Date.now);
 
   useEffect(() => {
@@ -21,6 +19,5 @@ export function useOpenHours() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  return (place: Parameters<typeof formatOpeningStatus>[0]) =>
-    formatOpeningStatus(place, now);
+  return now;
 }

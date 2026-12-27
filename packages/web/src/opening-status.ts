@@ -137,29 +137,33 @@ function localWeekFormatter(timeZone: string) {
   }
 }
 
-export function formatOpeningStatus(
-  {
-    businessStatus,
-    timeZone,
-    hoursWeeklyOpen,
-  }: Pick<Place, 'businessStatus' | 'timeZone' | 'hoursWeeklyOpen'>,
+export type PlaceHours = Pick<Place, 'businessStatus' | 'timeZone' | 'hoursWeeklyOpen'>;
+
+export function openingHours(
+  {businessStatus, timeZone, hoursWeeklyOpen}: PlaceHours,
   now: number,
-): OpeningStatus | null {
+): {status: OpeningStatus; schedule: Schedule | null} | null {
   if (
     businessStatus === 'CLOSED_TEMPORARILY' ||
-    businessStatus === 'CLOSED_PERMANENTLY'
+    businessStatus === 'CLOSED_PERMANENTLY' ||
+    hoursWeeklyOpen?.length === 0
   ) {
-    return {kind: 'closed', label: 'Closed'};
+    return {status: {kind: 'closed', label: 'Closed'}, schedule: null};
   }
 
   if (!hoursWeeklyOpen) {
     return null;
   }
 
-  if (hoursWeeklyOpen.length === 0) {
-    return {kind: 'closed', label: 'Closed'};
-  }
+  const status = formatOpeningStatus(hoursWeeklyOpen, timeZone, now);
+  return status && {status, schedule: hoursWeeklyOpen};
+}
 
+function formatOpeningStatus(
+  hoursWeeklyOpen: Schedule,
+  timeZone: Place['timeZone'],
+  now: number,
+): OpeningStatus | null {
   if (
     hoursWeeklyOpen.length === 1 &&
     hoursWeeklyOpen[0]![0] === 0 &&

@@ -1,14 +1,14 @@
-import type {formatOpeningStatus} from './opening-status.ts';
+import {openingHours, type PlaceHours} from './opening-status.ts';
 import styles from './PlaceOpeningStatus.module.css';
 
-export function PlaceOpeningStatus({
-  status,
-}: {
-  status: ReturnType<typeof formatOpeningStatus>;
-}) {
-  if (!status) {
+export function PlaceOpeningStatus({place, now}: {place: PlaceHours; now: number}) {
+  const hours = openingHours(place, now);
+
+  if (!hours) {
     return null;
   }
+
+  const {status} = hours;
 
   return (
     <span className={styles.status} data-status={status.kind}>

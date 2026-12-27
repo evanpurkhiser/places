@@ -11,7 +11,7 @@ import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
 import {useRetainPlace} from './ResultsContext.tsx';
-import {useOpenHours} from './use-open-hours.ts';
+import {useCurrentMinute} from './use-current-minute.ts';
 
 const savedDateFormat = new Intl.DateTimeFormat(undefined, {dateStyle: 'long'});
 const savedByFormat = new Intl.ListFormat(undefined, {type: 'conjunction'});
@@ -19,7 +19,7 @@ const savedByFormat = new Intl.ListFormat(undefined, {type: 'conjunction'});
 export function PlaceDetails({place, onClose}: {place: Place; onClose: () => void}) {
   useRetainPlace(place.id);
 
-  const getOpeningStatus = useOpenHours();
+  const now = useCurrentMinute();
   const savedAt = place.savedBy[0]?.savedAt ?? place.createdAt;
   const saverNames = place.savedBy.map(({username}) =>
     username.replace(/^\p{L}/u, initial => initial.toLocaleUpperCase()),
@@ -40,7 +40,7 @@ export function PlaceDetails({place, onClose}: {place: Place; onClose: () => voi
         </span>
         <h1>{place.name}</h1>
         <PlaceSources place={place} />
-        <PlaceOpeningStatus status={getOpeningStatus(place)} />
+        <PlaceOpeningStatus place={place} now={now} />
       </div>
       <div className={styles.content}>
         <div>
