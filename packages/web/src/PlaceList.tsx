@@ -15,7 +15,7 @@ import {PlaceOpeningStatus} from './PlaceOpeningStatus.tsx';
 import {PlaceSources} from './PlaceSources.tsx';
 import {PlaceTags} from './PlaceTags.tsx';
 import {useCopyText} from './use-copy-text.ts';
-import {useOpenHours} from './use-open-hours.ts';
+import {useCurrentMinute} from './use-current-minute.ts';
 import {usePlaceRowActions} from './use-place-row-actions.ts';
 
 function CopyPlaceReference({place}: {place: Place}) {
@@ -53,7 +53,7 @@ export function PlaceList({
   onLocate: (place: Place) => void;
   children: ReactNode;
 }) {
-  const getOpeningStatus = useOpenHours();
+  const now = useCurrentMinute();
   const scrollElement = useRef<HTMLDivElement>(null);
   const {cancelHold, getRowButtonProps} = usePlaceRowActions({onSelect, onLocate});
   const getItemKey = useCallback((index: number) => places[index]!.id, [places]);
@@ -105,7 +105,7 @@ export function PlaceList({
                 <Button className={styles.open} {...getRowButtonProps(place)}>
                   <strong>{place.name}</strong>
                 </Button>
-                <PlaceOpeningStatus status={getOpeningStatus(place)} />
+                <PlaceOpeningStatus place={place} now={now} />
                 <PlaceTags place={place} />
               </span>
               <div className={links.group}>
