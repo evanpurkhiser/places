@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 
 import {
+  formatPlaceClock,
   openingHours,
   type PlaceHours,
   schedulePosition,
@@ -182,5 +183,17 @@ describe('weeklyHours', () => {
     expect(
       schedulePosition(days, 'Asia/Tokyo', Date.parse('2026-12-06T18:00:00Z')),
     ).toEqual({day: 'Monday', minute: 180});
+  });
+});
+
+describe('formatPlaceClock', () => {
+  const now = Date.parse('2026-12-06T15:34:00Z');
+
+  it('shows the local clock after midnight in another time zone', () => {
+    expect(formatPlaceClock('Asia/Tokyo', now, 'America/New_York')).toBe('GMT+9 (0:34)');
+  });
+
+  it('omits the clock in the viewer’s time zone', () => {
+    expect(formatPlaceClock('Asia/Tokyo', now, 'Asia/Tokyo')).toBeNull();
   });
 });
