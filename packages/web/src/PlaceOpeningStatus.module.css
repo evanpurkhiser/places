@@ -43,11 +43,35 @@ button.status {
   line-height: 17px;
 }
 
+.header,
 .week,
 .day {
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
+}
+
+.header {
+  padding-inline: 8px;
+  font-size: 10px;
+  line-height: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.axis {
+  grid-column: 2;
+  position: relative;
+  min-height: 1lh;
+
+  span {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+}
+
+.clock {
+  text-align: right;
 }
 
 .week {
@@ -56,8 +80,8 @@ button.status {
 
 .day {
   align-items: start;
-
-  padding: 4px 8px;
+  --row-padding: 4px;
+  padding: var(--row-padding) 8px;
   border-radius: 4px;
 
   dd {
@@ -99,6 +123,21 @@ button.status {
 
 .shift {
   background: var(--muted);
+}
+
+.guide,
+.now {
+  position: absolute;
+  inset-block: calc(-1 * var(--row-padding));
+  width: 1px;
+}
+
+.now {
+  background: var(--danger-text);
+}
+
+.guide {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 
 .times {
