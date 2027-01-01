@@ -1,3 +1,4 @@
+import {renderQueryString} from 'nuqs/adapters/custom';
 import {createLoader} from 'nuqs/server';
 import {expect, it} from 'vitest';
 
@@ -56,4 +57,14 @@ it('rejects a generated view with inverted bounds', () => {
   expect(mapView.safeParse({type: 'bounds', bbox: [122, 24, 120, 26]}).success).toBe(
     false,
   );
+});
+
+it('uses URLSearchParams encoding for browser and generated map links', () => {
+  const query = '(name["Aoyama Premier"] OR name[下北ホール]){color:#804000}';
+  const params = new URLSearchParams({q: query, zoom: 'true'});
+  const link = getMapLink(base, {query});
+
+  expect(renderQueryString(params)).toBe(`?${params.toString()}`);
+  expect(link).toBe(`${base}?${params.toString()}`);
+  expect(load(link).query).toBe(query);
 });

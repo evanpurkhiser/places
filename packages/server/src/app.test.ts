@@ -235,7 +235,7 @@ describe('MCP endpoint', () => {
     expect(await response.json()).toMatchObject({
       result: {
         structuredContent: {
-          url: 'https://maps.example.org/?q=name[%22A+%26+B%22]&zoom=true',
+          url: 'https://maps.example.org/?q=name%5B%22A+%26+B%22%5D&zoom=true',
         },
       },
     });
