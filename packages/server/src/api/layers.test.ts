@@ -45,6 +45,26 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
   });
   afterAll(close);
 
+  it('keeps concurrent tile requests independent across apps', async () => {
+    const stalled = Promise.withResolvers<Response>();
+    const fetchTile = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(stalled.promise)
+      .mockResolvedValueOnce(Response.json({elements: []}));
+    const path = '/api/layers/transit/12/200/200';
+    const first = app.request(path);
+
+    try {
+      await vi.waitFor(() => expect(fetchTile).toHaveBeenCalledTimes(1));
+      const other = createApp(context).request(path);
+      await vi.waitFor(() => expect(fetchTile).toHaveBeenCalledTimes(2));
+      await expect(other).resolves.toHaveProperty('status', 200);
+    } finally {
+      stalled.resolve(new Response(null, {status: 503}));
+      await first;
+    }
+  });
+
   it('serves a shared vector tile for concurrent and subsequent requests', async () => {
     const point = {x: 3638, y: 1612, data: Buffer.from('other')};
     await db.insert(layerTiles).values([

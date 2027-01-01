@@ -1,8 +1,8 @@
 import {Hono} from 'hono';
 import {z} from 'zod';
 
-import type {RequestContext} from '../context.ts';
-import {layerTile, tileSchema} from '../services/layers.ts';
+import type {HttpContext} from '../context.ts';
+import {tileSchema} from '../services/layers.ts';
 
 const coordinate = z.string().regex(/^\d+$/).transform(Number);
 
@@ -10,7 +10,7 @@ const tile = z
   .object({layer: z.string(), z: coordinate, x: coordinate, y: coordinate})
   .pipe(tileSchema);
 
-export const layersApi = new Hono<{Variables: RequestContext}>();
+export const layersApi = new Hono<{Variables: HttpContext}>();
 
 layersApi.get('/:layer/:z/:x/:y', async c => {
   const parsed = tile.safeParse(c.req.param());
@@ -20,7 +20,7 @@ layersApi.get('/:layer/:z/:x/:y', async c => {
   }
 
   try {
-    const data = await layerTile(c.var, parsed.data);
+    const data = await c.var.layers.getTile(parsed.data);
 
     return new Response(new Uint8Array(data), {
       headers: {
