@@ -56,7 +56,7 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
       elements: [
         {
           id: 1,
-          tags: {colour: '#ff9500'},
+          tags: {color: '#ff9500'},
           geometry: {
             type: 'LineString',
             coordinates: [
@@ -74,7 +74,9 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
 
     for (const response of responses) {
       expect(response.status).toBe(200);
-      expect(await response.text()).toContain('#ff9500');
+      const data = await response.text();
+      expect(data).toContain('color');
+      expect(data).toContain('#ff9500');
     }
 
     expect(fetchTile).toHaveBeenCalledTimes(1);
