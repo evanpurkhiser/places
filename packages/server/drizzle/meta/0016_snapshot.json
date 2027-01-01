@@ -1,5 +1,5 @@
 {
-  "id": "eacc43d5-1223-46ba-9d95-47d8895fafd2",
+  "id": "ccaec196-4d9a-4244-b3de-7caa5a3de08b",
   "prevId": "0a41e1ef-2e8a-4584-88c9-a0a85bf8d627",
   "version": "7",
   "dialect": "postgresql",
@@ -141,6 +141,61 @@
           "value": "\"import_runs\".\"state\" in ('created', 'active', 'retry', 'completed', 'failed', 'cancelled')"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.layer_tiles": {
+      "name": "layer_tiles",
+      "schema": "",
+      "columns": {
+        "layer": {
+          "name": "layer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "z": {
+          "name": "z",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "x": {
+          "name": "x",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "y": {
+          "name": "y",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "data": {
+          "name": "data",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fetched_at": {
+          "name": "fetched_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "layer_tiles_layer_z_x_y_pk": {
+          "name": "layer_tiles_layer_z_x_y_pk",
+          "columns": ["layer", "z", "x", "y"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.namespaces": {
@@ -769,49 +824,6 @@
           "value": "\"tags\".\"name\" <> '' AND \"tags\".\"name\" = lower(btrim(\"tags\".\"name\")) AND split_part(\"tags\".\"name\", '.', 1) = btrim(split_part(\"tags\".\"name\", '.', 1)) AND split_part(\"tags\".\"name\", '.', 2) = btrim(split_part(\"tags\".\"name\", '.', 2))"
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.transit_tiles": {
-      "name": "transit_tiles",
-      "schema": "",
-      "columns": {
-        "x": {
-          "name": "x",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "y": {
-          "name": "y",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "data": {
-          "name": "data",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fetched_at": {
-          "name": "fetched_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "transit_tiles_x_y_pk": {
-          "name": "transit_tiles_x_y_pk",
-          "columns": ["x", "y"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.users": {

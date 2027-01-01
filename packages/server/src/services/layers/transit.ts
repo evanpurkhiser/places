@@ -1,9 +1,8 @@
-import {transitGridSize, transitZoom} from '@places/common/transit';
-import {and, eq, sql} from 'drizzle-orm';
+import {sql} from 'drizzle-orm';
 import {z} from 'zod';
 
-import type {Database} from '../db/index.ts';
-import {transitTiles} from '../db/schema.ts';
+import type {Config} from '../../config.ts';
+import type {Tile} from '../layers.ts';
 
 const track = z.object({
   id: z.number(),
@@ -20,15 +19,11 @@ const responseSchema = z.object({
   elements: z.array(track),
 });
 
-interface Tile {
-  x: number;
-  y: number;
-}
-
-function bounds({x, y}: Tile) {
-  const longitude = (column: number) => (column / transitGridSize) * 360 - 180;
+function bounds({x, y, z}: Tile) {
+  const gridSize = 2 ** z;
+  const longitude = (column: number) => (column / gridSize) * 360 - 180;
   const latitude = (row: number) =>
-    (Math.atan(Math.sinh(Math.PI * (1 - (2 * row) / transitGridSize))) * 180) / Math.PI;
+    (Math.atan(Math.sinh(Math.PI * (1 - (2 * row) / gridSize))) * 180) / Math.PI;
   return [latitude(y + 1), longitude(x), latitude(y), longitude(x + 1)].join(',');
 }
 
@@ -66,57 +61,16 @@ async function fetchLines(endpoint: string, tile: Tile) {
   return [...ways.values()].map(({geometry, tags}) => ({geometry, colour: tags.colour}));
 }
 
-async function refresh(db: Database, endpoint: string, tile: Tile) {
-  const lines = await fetchLines(endpoint, tile);
-  const data = sql`(
+export async function transitData(config: Config, tile: Tile) {
+  const lines = await fetchLines(config.overpassUrl, tile);
+  return sql`(
     SELECT ST_AsMVT(routes, 'routes', 8192) FROM (
       SELECT colour, ST_AsMVTGeom(
         ST_Transform(ST_GeomFromGeoJSON(geometry), 3857),
-        ST_TileEnvelope(${transitZoom}, ${tile.x}, ${tile.y}), 8192
+        ST_TileEnvelope(${tile.z}, ${tile.x}, ${tile.y}), 8192
       ) AS geom
       FROM jsonb_to_recordset(${JSON.stringify(lines)}::jsonb)
         AS ways(colour text, geometry jsonb)
     ) routes
   )`;
-  const [stored] = await db
-    .insert(transitTiles)
-    .values({...tile, data})
-    .onConflictDoUpdate({
-      target: [transitTiles.x, transitTiles.y],
-      set: {data: sql`excluded.data`, fetchedAt: sql`now()`},
-    })
-    .returning({data: transitTiles.data});
-
-  return stored!.data;
-}
-
-const pending = new Map<string, Promise<Buffer>>();
-let ready: Promise<Buffer | void> = Promise.resolve();
-const transitTileLifetime = 30 * 24 * 60 * 60 * 1000;
-
-export async function transitTile(db: Database, endpoint: string, tile: Tile) {
-  const [cached] = await db
-    .select()
-    .from(transitTiles)
-    .where(and(eq(transitTiles.x, tile.x), eq(transitTiles.y, tile.y)));
-
-  if (cached && Date.now() - cached.fetchedAt.getTime() < transitTileLifetime) {
-    return cached.data;
-  }
-
-  const key = `${tile.x}/${tile.y}`;
-  const existing = pending.get(key);
-
-  if (existing) {
-    return cached?.data ?? existing;
-  }
-
-  // Serialize cold loads to avoid bursts of requests to public Overpass servers.
-  const request = ready
-    .then(() => refresh(db, endpoint, tile))
-    .finally(() => pending.delete(key));
-  ready = request.catch(() => console.warn('Transit tile refresh failed', key));
-  pending.set(key, request);
-
-  return cached?.data ?? request;
 }

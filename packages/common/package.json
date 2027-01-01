@@ -6,7 +6,7 @@
   "type": "module",
   "exports": {
     "./voice-audio": "./src/voice-audio.ts",
-    "./transit": "./src/transit.ts",
+    "./layers": "./src/layers.ts",
     "./map-url": "./src/map-url.ts",
     "./contract": "./src/contract/index.ts",
     "./contract/namespace": "./src/contract/namespace.ts",
