@@ -9,12 +9,10 @@ import styles from './Tags.module.css';
 
 export function TagChip({
   tag,
-  removing,
-  onRemove,
+  disabled,
 }: {
   tag: Place['tags'][number];
-  removing?: boolean;
-  onRemove?: () => void;
+  disabled?: boolean;
 }) {
   const {addTag} = useSearch();
 
@@ -24,7 +22,7 @@ export function TagChip({
       className={styles.tag}
       title={note ? undefined : (tag.description ?? undefined)}
       aria-label={`Filter by ${tag.name}`}
-      disabled={removing}
+      disabled={disabled}
       onClick={() => addTag(tag.name)}
     >
       {tag.icon?.emoji && <span aria-hidden="true">{tag.icon.emoji}</span>}
@@ -33,33 +31,20 @@ export function TagChip({
     </Button>
   );
 
+  if (!note) {
+    return button;
+  }
+
   return (
-    <span className={styles.tagWrap}>
-      {note ? (
-        <Tooltip.Root>
-          <Tooltip.Trigger render={button} />
-          <Tooltip.Portal>
-            <Tooltip.Positioner className={styles.tagNotePositioner} sideOffset={5}>
-              <Tooltip.Popup className={styles.tagNote}>
-                <Note>{note}</Note>
-              </Tooltip.Popup>
-            </Tooltip.Positioner>
-          </Tooltip.Portal>
-        </Tooltip.Root>
-      ) : (
-        button
-      )}
-      {onRemove && (
-        <Button
-          className={styles.tagRemove}
-          aria-label={`Remove ${tag.name}`}
-          title={`Remove ${tag.name}`}
-          disabled={removing}
-          onClick={onRemove}
-        >
-          ×
-        </Button>
-      )}
-    </span>
+    <Tooltip.Root>
+      <Tooltip.Trigger render={button} />
+      <Tooltip.Portal>
+        <Tooltip.Positioner className={styles.tagNotePositioner} sideOffset={5}>
+          <Tooltip.Popup className={styles.tagNote}>
+            <Note>{note}</Note>
+          </Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   );
 }

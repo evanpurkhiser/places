@@ -21,11 +21,6 @@
   line-height: 1.4;
 }
 
-.tagWrap {
-  position: relative;
-  display: inline-flex;
-}
-
 .tag {
   display: inline-flex;
   align-items: center;
@@ -43,33 +38,6 @@
       background: var(--tag-hover);
     }
   }
-}
-
-.tagRemove {
-  position: absolute;
-  inset: 1px 1px 1px auto;
-  display: none;
-  aspect-ratio: 1;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-left: 1px solid var(--danger-border);
-  border-radius: 0 2px 2px 0;
-  background: var(--danger-background);
-  color: var(--danger-on-background);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-
-  @media (hover: hover) {
-    &:hover {
-      background: var(--danger-hover);
-    }
-  }
-}
-
-html[data-shift-pressed] .tagRemove:not(:disabled) {
-  display: inline-flex;
 }
 
 .trigger {
