@@ -24,6 +24,16 @@ export const open = defineFilter({
       description: 'Open for two elapsed hours from a specific instant.',
     },
     {query: '!open[@now]', description: 'Known to be closed at the current instant.'},
+    {
+      query: 'open[@now] OR (!open[@now]){color:red}',
+      description:
+        'Show open and closed places. Color only closed places red by styling the entire negation.',
+    },
+    {
+      query: 'tag[type.cafe] (open[@now] OR (!open[@now]){opacity:0.3})',
+      description:
+        'Show open cafes at full opacity and closed cafes at 30% opacity. Group both alternatives so the cafe filter applies to both.',
+    },
   ],
   parameters: {
     time: {
