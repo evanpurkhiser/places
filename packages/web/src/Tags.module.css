@@ -32,6 +32,7 @@
   color: var(--tag-text);
   font-size: 10px;
   overflow-wrap: anywhere;
+  -webkit-touch-callout: none;
 
   @media (hover: hover) {
     &:hover {
