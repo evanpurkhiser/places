@@ -6,7 +6,7 @@ import type {Tile} from '../layers.ts';
 
 const track = z.object({
   id: z.number(),
-  tags: z.object({colour: z.string()}),
+  tags: z.object({color: z.string()}),
   geometry: z.object({
     type: z.literal('LineString'),
     coordinates: z.array(z.tuple([z.number(), z.number()])).min(2),
@@ -31,7 +31,7 @@ async function fetchLines(endpoint: string, tile: Tile) {
   const box = bounds(tile);
   const url = new URL(endpoint);
 
-  // Join colours to local track geometry upstream so long-distance routes
+  // Join colors to local track geometry upstream so long-distance routes
   // only return the ways that intersect this tile.
   url.searchParams.set(
     'data',
@@ -40,7 +40,7 @@ async function fetchLines(endpoint: string, tile: Tile) {
     rel(bw.tracks)[route~"^(tram|train|subway|light_rail)$"][colour];
     foreach->.r(
       way.tracks(r.r);
-      convert track ::id=id(),::geom=geom(),colour=r.set(t["colour"]);
+      convert track ::id=id(),::geom=geom(),color=r.set(t["colour"]);
       out geom;
     );`,
   );
@@ -58,19 +58,19 @@ async function fetchLines(endpoint: string, tile: Tile) {
 
   // Both directions of a route often share the same OSM way.
   const ways = new Map(elements.map(way => [way.id, way]));
-  return [...ways.values()].map(({geometry, tags}) => ({geometry, colour: tags.colour}));
+  return [...ways.values()].map(({geometry, tags}) => ({geometry, color: tags.color}));
 }
 
 export async function transitData(config: Config, tile: Tile) {
   const lines = await fetchLines(config.overpassUrl, tile);
   return sql`(
     SELECT ST_AsMVT(routes, 'routes', 8192) FROM (
-      SELECT colour, ST_AsMVTGeom(
+      SELECT color, ST_AsMVTGeom(
         ST_Transform(ST_GeomFromGeoJSON(geometry), 3857),
         ST_TileEnvelope(${tile.z}, ${tile.x}, ${tile.y}), 8192
       ) AS geom
       FROM jsonb_to_recordset(${JSON.stringify(lines)}::jsonb)
-        AS ways(colour text, geometry jsonb)
+        AS ways(color text, geometry jsonb)
     ) routes
   )`;
 }

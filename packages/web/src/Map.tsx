@@ -407,7 +407,7 @@ function TransitLayers({
           source-layer="routes"
           layout={{visibility, 'line-cap': 'round', 'line-join': 'round'}}
           paint={{
-            'line-color': ['to-color', ['get', 'colour'], '#87919a'],
+            'line-color': ['to-color', ['get', 'color'], '#87919a'],
             'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.25, 16, 2.5],
           }}
         />
