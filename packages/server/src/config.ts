@@ -39,6 +39,9 @@ export const workersConfig = z
 export type WorkerQueueConfig = z.infer<typeof workersConfig>['gmaps-sync'];
 
 export const configSchema = z.strictObject({
+  overpassUrl: z
+    .url({protocol: /^https?$/})
+    .default('https://overpass.private.coffee/api/interpreter'),
   google: z
     .strictObject({
       tagging: googleTaggingConfig.optional(),

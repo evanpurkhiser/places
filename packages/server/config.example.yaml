@@ -6,6 +6,9 @@ server:
 database:
   url: postgres://places:places@127.0.0.1:5432/places
 
+# Overpass API for cached OpenStreetMap transit routes.
+# overpassUrl: https://overpass.private.coffee/api/interpreter
+
 # Optional Electric service for incremental web catalog sync.
 # catalog:
 #   electricUrl: http://127.0.0.1:3000
