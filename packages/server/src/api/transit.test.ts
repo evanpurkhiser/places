@@ -17,7 +17,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it.each(['4096/0', '0/4096', '12/-1', 'a/1'])('rejects invalid tile %s', async tile => {
   const app = createApp(createSelectContext([[users, [{id: 'test'}]]]));
-  const response = await app.request(`/api/transit/${tile}`);
+  const response = await app.request(`/api/layers/transit/${tile}`);
   expect(response.status).toBe(400);
 });
 
@@ -55,7 +55,7 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
       ],
     });
     const fetchTile = vi.spyOn(globalThis, 'fetch').mockResolvedValue(tile);
-    const request = () => app.request('/api/transit/3638/1612');
+    const request = () => app.request('/api/layers/transit/3638/1612');
     const responses = await Promise.all([request(), request()]);
     responses.push(await request());
 
@@ -71,7 +71,7 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
     const fetchTile = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(() => Promise.resolve(Response.json({elements: []})));
-    const request = () => app.request('/api/transit/100/100');
+    const request = () => app.request('/api/layers/transit/100/100');
     const empty = await request();
     await expect(empty.arrayBuffer()).resolves.toHaveProperty('byteLength', 0);
     await request();
@@ -90,7 +90,7 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
       .mockResolvedValueOnce(new Response(null, {status: 503}))
       .mockResolvedValueOnce(Response.json({remark: 'timeout', elements: []}))
       .mockResolvedValueOnce(Response.json({elements: []}));
-    const request = () => app.request('/api/transit/50/50');
+    const request = () => app.request('/api/layers/transit/50/50');
 
     await expect(request()).resolves.toHaveProperty('status', 502);
     await expect(request()).resolves.toHaveProperty('status', 502);

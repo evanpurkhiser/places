@@ -84,7 +84,7 @@ interface Props {
 }
 
 function transitTileUrl(x: string | number, y: string | number) {
-  return `${window.location.origin}/api/transit/${x}/${y}`;
+  return `${window.location.origin}/api/layers/transit/${x}/${y}`;
 }
 
 function prefetchTransitTile({longitude, latitude}: Point) {
