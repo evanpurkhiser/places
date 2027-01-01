@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 import {createApp} from '../app.ts';
 import {configSchema} from '../config.ts';
-import {transitTiles, users} from '../db/schema.ts';
+import {layerTiles, users} from '../db/schema.ts';
 import {testConfig} from '../fixtures/config.ts';
 import {createSelectContext} from '../fixtures/context.ts';
 import {temporaryDatabase} from '../fixtures/database.ts';
@@ -15,9 +15,16 @@ const testUrl = process.env.TEST_DATABASE_URL;
 
 afterEach(() => vi.restoreAllMocks());
 
-it.each(['4096/0', '0/4096', '12/-1', 'a/1'])('rejects invalid tile %s', async tile => {
+it.each([
+  'transit/12/4096/0',
+  'transit/12/0/4096',
+  'transit/12/12/-1',
+  'transit/12/a/1',
+  'transit/11/0/0',
+  'unknown/12/0/0',
+])('rejects invalid tile %s', async tile => {
   const app = createApp(createSelectContext([[users, [{id: 'test'}]]]));
-  const response = await app.request(`/api/layers/transit/${tile}`);
+  const response = await app.request(`/api/layers/${tile}`);
   expect(response.status).toBe(400);
 });
 
@@ -39,6 +46,12 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
   afterAll(close);
 
   it('serves a shared vector tile for concurrent and subsequent requests', async () => {
+    const point = {x: 3638, y: 1612, data: Buffer.from('other')};
+    await db.insert(layerTiles).values([
+      {...point, layer: 'other', z: 12},
+      {...point, layer: 'transit', z: 13},
+    ]);
+
     const tile = Response.json({
       elements: [
         {
@@ -55,7 +68,7 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
       ],
     });
     const fetchTile = vi.spyOn(globalThis, 'fetch').mockResolvedValue(tile);
-    const request = () => app.request('/api/layers/transit/3638/1612');
+    const request = () => app.request('/api/layers/transit/12/3638/1612');
     const responses = await Promise.all([request(), request()]);
     responses.push(await request());
 
@@ -71,13 +84,13 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
     const fetchTile = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(() => Promise.resolve(Response.json({elements: []})));
-    const request = () => app.request('/api/layers/transit/100/100');
+    const request = () => app.request('/api/layers/transit/12/100/100');
     const empty = await request();
     await expect(empty.arrayBuffer()).resolves.toHaveProperty('byteLength', 0);
     await request();
     expect(fetchTile).toHaveBeenCalledTimes(1);
     await db
-      .update(transitTiles)
+      .update(layerTiles)
       .set({fetchedAt: sql`now() - interval '31 days'`})
       .where(sql`x=100`);
     await expect(request()).resolves.toHaveProperty('status', 200);
@@ -90,7 +103,7 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
       .mockResolvedValueOnce(new Response(null, {status: 503}))
       .mockResolvedValueOnce(Response.json({remark: 'timeout', elements: []}))
       .mockResolvedValueOnce(Response.json({elements: []}));
-    const request = () => app.request('/api/layers/transit/50/50');
+    const request = () => app.request('/api/layers/transit/12/50/50');
 
     await expect(request()).resolves.toHaveProperty('status', 502);
     await expect(request()).resolves.toHaveProperty('status', 502);
