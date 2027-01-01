@@ -20,7 +20,11 @@ layersApi.get('/:layer/:z/:x/:y', async c => {
   }
 
   try {
-    const data = await c.var.layers.getTile(parsed.data);
+    const data = await c.var.layers.getTile(parsed.data, c.req.raw.signal);
+
+    if (data === null) {
+      return c.body(null, 204);
+    }
 
     return new Response(new Uint8Array(data), {
       headers: {

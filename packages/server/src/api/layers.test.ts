@@ -2,6 +2,7 @@ import {sql} from 'drizzle-orm';
 import {migrate} from 'drizzle-orm/node-postgres/migrator';
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
+import {setImmediate} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 
 import {createApp} from '../app.ts';
@@ -65,6 +66,42 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
     }
   });
 
+  it('skips abandoned cold tiles and finishes shared and in-flight requests', async () => {
+    const stalled = Promise.withResolvers<Response>();
+    const fetchTile = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValueOnce(stalled.promise)
+      .mockImplementation(() => Promise.resolve(Response.json({elements: []})));
+    // Resolve cache reads in request order while the first fetch blocks the queue.
+    const reads = createSelectContext([
+      [users, [{id: 'test'}]],
+      [layerTiles, []],
+    ]);
+    vi.spyOn(db, 'select').mockImplementation(reads.db.select);
+    const controller = new AbortController();
+    const request = (x: number, signal?: AbortSignal) =>
+      app.request(`/api/layers/transit/12/${x}/300`, {signal});
+    const active = request(300, controller.signal);
+    await vi.waitFor(() => expect(fetchTile).toHaveBeenCalledTimes(1));
+
+    const abandoned = request(301, controller.signal);
+    const shared = request(302, controller.signal);
+    const visible = request(302);
+    await setImmediate();
+
+    controller.abort();
+    stalled.resolve(Response.json({elements: []}));
+
+    await expect(active).resolves.toHaveProperty('status', 200);
+    await expect(abandoned).resolves.toHaveProperty('status', 204);
+    await expect(visible).resolves.toHaveProperty('status', 200);
+    await expect(shared).resolves.toHaveProperty('status', 200);
+    expect(fetchTile).toHaveBeenCalledTimes(2);
+
+    await expect(request(301)).resolves.toHaveProperty('status', 200);
+    expect(fetchTile).toHaveBeenCalledTimes(3);
+  });
+
   it('serves a shared vector tile for concurrent and subsequent requests', async () => {
     const point = {x: 3638, y: 1612, data: Buffer.from('other')};
     await db.insert(layerTiles).values([
@@ -115,7 +152,10 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
       .update(layerTiles)
       .set({fetchedAt: sql`now() - interval '31 days'`})
       .where(sql`x=100`);
-    await expect(request()).resolves.toHaveProperty('status', 200);
+    const stale = app.request('/api/layers/transit/12/100/100', {
+      signal: AbortSignal.abort(),
+    });
+    await expect(stale).resolves.toHaveProperty('status', 200);
     await vi.waitFor(() => expect(fetchTile).toHaveBeenCalledTimes(2));
   });
 

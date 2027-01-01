@@ -57,10 +57,13 @@ export async function refreshTile({db, config}: TileContext, tile: Tile) {
 }
 
 export function createLayerService(context: TileContext) {
-  const pending = new Map<string, Promise<Buffer>>();
-  let ready: Promise<Buffer | void> = Promise.resolve();
+  const pending = new Map<
+    string,
+    {request: Promise<Buffer | null>; signals: AbortSignal[]}
+  >();
+  let ready: Promise<Buffer | null | void> = Promise.resolve();
 
-  async function getTile(tile: Tile) {
+  async function getTile(tile: Tile, signal: AbortSignal) {
     const [cached] = await context.db.select().from(layerTiles).where(tileMatch(tile));
 
     if (cached && isFresh(tile.layer, cached.fetchedAt)) {
@@ -71,15 +74,27 @@ export function createLayerService(context: TileContext) {
     const existing = pending.get(key);
 
     if (existing) {
-      return cached?.data ?? existing;
+      existing.signals.push(signal);
+
+      return cached?.data ?? existing.request;
     }
 
-    // Serialize cold loads to avoid bursts of requests to upstream services.
-    const request = ready
-      .then(() => refreshTile(context, tile))
-      .finally(() => pending.delete(key));
+    const signals = [signal];
+    const request = ready.then(async () => {
+      try {
+        // Stale tiles refresh in the background after the response is sent.
+        if (!cached && signals.every(client => client.aborted)) {
+          return null;
+        }
+
+        return await refreshTile(context, tile);
+      } finally {
+        pending.delete(key);
+      }
+    });
+
     ready = request.catch(() => console.warn('Layer tile refresh failed', key));
-    pending.set(key, request);
+    pending.set(key, {request, signals});
 
     return cached?.data ?? request;
   }
