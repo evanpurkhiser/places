@@ -252,13 +252,15 @@ export const importRuns = pgTable(
 const vectorTile = customType<{data: Buffer}>({dataType: () => 'bytea'});
 
 // Transit tiles use a fixed zoom of 12.
-export const transitTiles = pgTable(
-  'transit_tiles',
+export const layerTiles = pgTable(
+  'layer_tiles',
   {
-    x: smallint().notNull(),
-    y: smallint().notNull(),
+    layer: text().notNull(),
+    z: smallint().notNull(),
+    x: integer().notNull(),
+    y: integer().notNull(),
     data: vectorTile().notNull(),
     fetchedAt: timestamp('fetched_at', {withTimezone: true}).defaultNow().notNull(),
   },
-  table => [primaryKey({columns: [table.x, table.y]})],
+  table => [primaryKey({columns: [table.layer, table.z, table.x, table.y]})],
 );

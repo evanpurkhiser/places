@@ -14,8 +14,8 @@ import {createPortal} from 'react-dom';
 import {Button} from '@base-ui/react/button';
 import type {MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
+import {layerZoom, tilePath} from '@places/common/layers';
 import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
-import {transitZoom} from '@places/common/transit';
 import {Info, Maximize, TrainFront} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -396,9 +396,9 @@ function TransitLayers({
       <Source
         id="transit-routes"
         type="vector"
-        tiles={[`${window.location.origin}/api/layers/transit/{x}/{y}`]}
-        minzoom={transitZoom}
-        maxzoom={transitZoom}
+        tiles={[`${window.location.origin}${tilePath('transit', '{x}', '{y}')}`]}
+        minzoom={layerZoom.transit}
+        maxzoom={layerZoom.transit}
       >
         <Layer
           id="transit-colors"
