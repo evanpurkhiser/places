@@ -4,7 +4,7 @@ import {Button} from '@base-ui/react/button';
 import type {PlaceSort} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
-import {useHotkeys, useKeyHold} from '@tanstack/react-hotkeys';
+import {useHotkeys} from '@tanstack/react-hotkeys';
 import {
   ChevronDown,
   LoaderCircle,
@@ -209,13 +209,6 @@ function PlacesApp({
     ],
     {ignoreInputs: true, ignoreDefaultPrevented: true, requireReset: true},
   );
-
-  const shiftPressed = useKeyHold('Shift');
-
-  useEffect(() => {
-    document.documentElement.toggleAttribute('data-shift-pressed', shiftPressed);
-    return () => document.documentElement.removeAttribute('data-shift-pressed');
-  }, [shiftPressed]);
 
   function updateSort(sort: PlaceSort) {
     setOrdering(current => ({...current, sort}));

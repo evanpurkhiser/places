@@ -18,12 +18,7 @@ export function TagList({place, onAdd, onRemove, disabled}: Props) {
       {place.tags
         .toSorted((a, b) => a.name.localeCompare(b.name))
         .map(tag => (
-          <TagChip
-            key={tag.id}
-            tag={tag}
-            onRemove={() => onRemove(tag)}
-            removing={disabled}
-          />
+          <TagChip key={tag.id} tag={tag} disabled={disabled} />
         ))}
       <TagPicker place={place} onRemove={onRemove} onSelect={onAdd} disabled={disabled} />
     </span>
