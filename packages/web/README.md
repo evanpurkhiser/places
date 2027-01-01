@@ -23,6 +23,8 @@ PLACES_API_URL=https://places.prk.network pnpm web
 
 The train button shows station markers and rail lines.
 At zoom 12 and above, Places loads route colors from OpenStreetMap via Overpass.
+The first GPS fix warms the tile containing your location,
+even with transit off.
 The server caches vector tiles in PostGIS and refreshes them on access
 after 30 days.
 Set `overpassUrl` in the server config to use another instance.

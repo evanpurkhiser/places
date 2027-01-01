@@ -15,7 +15,7 @@ import {Button} from '@base-ui/react/button';
 import type {MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
-import {transitZoom} from '@places/common/transit';
+import {transitGridSize, transitZoom} from '@places/common/transit';
 import {Info, Maximize, TrainFront} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -83,11 +83,26 @@ interface Props {
   onUserLocationChange: (location: Point, accuracy: number) => void;
 }
 
+function transitTileUrl(x: string | number, y: string | number) {
+  return `${window.location.origin}/api/transit/${x}/${y}`;
+}
+
+function prefetchTransitTile({longitude, latitude}: Point) {
+  const {x, y} = maplibregl.MercatorCoordinate.fromLngLat([longitude, latitude]);
+  const index = (value: number) =>
+    Math.max(0, Math.min(transitGridSize - 1, Math.floor(value * transitGridSize)));
+
+  void fetch(transitTileUrl(index(x), index(y))).catch(() => {
+    // The overlay can request the tile again when it becomes visible.
+  });
+}
+
 function useMapLocation(
   map: RefObject<MapRef | null>,
   loaded: boolean,
   onUserLocationChange: Props['onUserLocationChange'],
 ) {
+  const prefetchedTransit = useRef(false);
   const focusUserOnFirstLocation = useRef(false);
   const [locationError, setLocationError] = useState('');
   const [userLocation, setUserLocation] = useState<Point | null>(null);
@@ -102,6 +117,11 @@ function useMapLocation(
       setUserLocation(location);
       saveLastLocation(location);
       onUserLocationChange(location, coords.accuracy);
+
+      if (!prefetchedTransit.current) {
+        prefetchedTransit.current = true;
+        prefetchTransitTile(location);
+      }
     },
     [onUserLocationChange],
   );
@@ -396,7 +416,7 @@ function TransitLayers({
       <Source
         id="transit-routes"
         type="vector"
-        tiles={[`${window.location.origin}/api/transit/{x}/{y}`]}
+        tiles={[transitTileUrl('{x}', '{y}')]}
         minzoom={transitZoom}
         maxzoom={transitZoom}
       >
