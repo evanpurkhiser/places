@@ -1,3 +1,5 @@
+import {useEffect, useRef, useState} from 'react';
+
 import {Button} from '@base-ui/react/button';
 import {Tooltip} from '@base-ui/react/tooltip';
 import {AlignLeft} from 'lucide-react';
@@ -15,6 +17,15 @@ export function TagChip({
   disabled?: boolean;
 }) {
   const {addTag} = useSearch();
+  const [open, setOpen] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const held = useRef(false);
+
+  function cancelHold() {
+    window.clearTimeout(timer.current);
+  }
+
+  useEffect(() => cancelHold, []);
 
   const note = tag.note?.trim();
   const button = (
@@ -36,8 +47,32 @@ export function TagChip({
   }
 
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger render={button} />
+    <Tooltip.Root open={open} onOpenChange={setOpen}>
+      <Tooltip.Trigger
+        render={button}
+        onPointerDown={event => {
+          cancelHold();
+          held.current = false;
+
+          if (disabled || event.pointerType !== 'touch' || !event.isPrimary) {
+            return;
+          }
+
+          timer.current = window.setTimeout(() => {
+            held.current = true;
+            setOpen(true);
+          }, 500);
+        }}
+        onPointerUp={cancelHold}
+        onPointerCancel={cancelHold}
+        onPointerLeave={cancelHold}
+        onClickCapture={event => {
+          // Releasing a hold can generate a click that filters and closes the tooltip.
+          if (held.current && event.detail > 0) {
+            event.stopPropagation();
+          }
+        }}
+      />
       <Tooltip.Portal>
         <Tooltip.Positioner className={styles.tagNotePositioner} sideOffset={5}>
           <Tooltip.Popup className={styles.tagNote}>
