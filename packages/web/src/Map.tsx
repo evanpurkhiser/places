@@ -396,7 +396,7 @@ function TransitLayers({
       <Source
         id="transit-routes"
         type="vector"
-        tiles={[`${window.location.origin}/api/transit/{x}/{y}`]}
+        tiles={[`${window.location.origin}/api/layers/transit/{x}/{y}`]}
         minzoom={transitZoom}
         maxzoom={transitZoom}
       >
