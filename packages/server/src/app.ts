@@ -8,8 +8,9 @@ import {fileURLToPath} from 'node:url';
 
 import {api} from './api/index.ts';
 import {identifyUser} from './auth.ts';
-import type {Context, RequestContext} from './context.ts';
+import type {Context, HttpContext} from './context.ts';
 import {router} from './rpc/index.ts';
+import {createLayerService} from './services/layers.ts';
 
 const defaultWebRoot = fileURLToPath(new URL('../../web/dist/', import.meta.url));
 
@@ -18,7 +19,8 @@ interface AppOptions {
 }
 
 export function createApp(context: Context, options: AppOptions = {}) {
-  const app = new Hono<{Variables: RequestContext}>();
+  const app = new Hono<{Variables: HttpContext}>();
+  const layers = createLayerService(context);
   const rpc = new RPCHandler(router);
   const mcp = new MCPHandler(router, {
     serverInfo: {name: 'places', version: '0.0.0'},
@@ -32,6 +34,7 @@ export function createApp(context: Context, options: AppOptions = {}) {
     c.set('db', context.db);
     c.set('jobs', context.jobs);
     c.set('google', context.google);
+    c.set('layers', layers);
     await next();
   });
 

@@ -11,6 +11,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  smallint,
   text,
   timestamp,
   uuid,
@@ -246,4 +247,20 @@ export const importRuns = pgTable(
       inArray(table.state, importRunStates).inlineParams(),
     ),
   ],
+);
+
+const vectorTile = customType<{data: Buffer}>({dataType: () => 'bytea'});
+
+// Transit tiles use a fixed zoom of 12.
+export const layerTiles = pgTable(
+  'layer_tiles',
+  {
+    layer: text().notNull(),
+    z: smallint().notNull(),
+    x: integer().notNull(),
+    y: integer().notNull(),
+    data: vectorTile().notNull(),
+    fetchedAt: timestamp('fetched_at', {withTimezone: true}).defaultNow().notNull(),
+  },
+  table => [primaryKey({columns: [table.layer, table.z, table.x, table.y]})],
 );
