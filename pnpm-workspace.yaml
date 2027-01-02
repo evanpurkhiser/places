@@ -3,16 +3,10 @@ packages:
 allowBuilds:
   '@journeyapps/wa-sqlite': false
   esbuild: true
+  msw: false
   protobufjs: false
 minimumReleaseAgeExclude:
   - '@evanpurkhiser/*'
-  - '@orpc/client@2.0.0-beta.43'
-  - '@orpc/contract@2.0.0-beta.43'
-  - '@orpc/json-schema@2.0.0-beta.43'
-  - '@orpc/openapi@2.0.0-beta.43'
-  - '@orpc/server@2.0.0-beta.43'
-  - '@orpc/shared@2.0.0-beta.43'
-  - '@orpc/tanstack-query@2.0.0-beta.43'
   - hono@4.13.8
   - '@vitest/mocker@5.0.1'
   - '@vitest/spy@5.0.1'
