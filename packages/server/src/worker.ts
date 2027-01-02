@@ -7,6 +7,7 @@ import {registerImportWorker} from './jobs/gmaps-import.ts';
 import {registerSyncWorker} from './jobs/gmaps-sync.ts';
 import {startJobs} from './jobs/index.ts';
 import {registerInstagramImportWorker} from './jobs/instagram-import.ts';
+import {registerLayerWorker} from './jobs/layers.ts';
 import {createGooglePlaces} from './services/google/index.ts';
 import {createFFmpeg} from './services/instagram/index.ts';
 
@@ -28,6 +29,7 @@ const tagger = config.google.tagging
   : undefined;
 
 await registerImportWorker(jobs, {db, google, tagger}, config.workers['gmaps-import']);
+await registerLayerWorker(jobs, {db, config});
 await registerSyncWorker(jobs, {db, google}, config.workers['gmaps-sync']);
 
 const ffmpeg = createFFmpeg();

@@ -216,7 +216,7 @@ export const queryErrorData = z.object({
 
 const assignmentAction = oc.errors({NOT_FOUND: {message: 'Place or tag not found'}});
 
-const queryInput = z.object({
+export const queryInput = z.object({
   query: z
     .string()
     .optional()

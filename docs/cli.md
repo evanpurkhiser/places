@@ -131,6 +131,22 @@ pnpm places sync-status JOB_ID
 Sync selects places (same query syntax as `list`), queues one job per place,
 and refreshes their Google metadata.
 
+## Map layers
+
+```bash
+pnpm places layers cache --dry-run
+pnpm places layers cache --layer=transit --query 'tag[type.cafe]'
+```
+
+By default, cache all supported layers
+(currently transit) around all saved places.
+Use the same filters as `list` to narrow the selection.
+Use `--dry-run` to preview the queue and `--force` to include fresh tiles.
+
+The worker fetches one transit tile at a time,
+prioritizing tiles with more matching places
+and waiting ten seconds between requests.
+
 ## Other commands
 
 ```bash

@@ -384,7 +384,7 @@ async function orderedPlaceQuery(
   };
 }
 
-async function queryPredicate(
+export async function queryPredicate(
   context: Pick<Context, 'db' | 'google'>,
   input: Pick<PlaceSearchInput, 'query' | 'referenceLocation'> | undefined,
   options?: {includeMap: boolean},

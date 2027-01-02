@@ -1,9 +1,10 @@
 import {layerName, layerZoom} from '@places/common/layers';
-import {and, eq, sql} from 'drizzle-orm';
+import {and, count, eq, sql, type SQL} from 'drizzle-orm';
 import {z} from 'zod';
 
 import type {Context} from '../context.ts';
-import {layerTiles} from '../db/schema.ts';
+import type {Database} from '../db/index.ts';
+import {layerTiles, places} from '../db/schema.ts';
 
 import {transitData} from './layers/transit.ts';
 
@@ -100,4 +101,51 @@ export function createLayerService(context: TileContext) {
   }
 
   return {getTile};
+}
+
+export async function matchingTiles(
+  db: Database,
+  predicate: SQL | undefined,
+  layer: Tile['layer'],
+) {
+  const z = layerZoom[layer];
+  const gridSize = 2 ** z;
+  const point = sql`${places.coordinates}::geometry`;
+  const column = sql`(ST_X(${point}) + 180) / 360`;
+  const row = sql`(1 - asinh(tan(radians(ST_Y(${point})))) / pi()) / 2`;
+  const index = (fraction: SQL) =>
+    sql<number>`greatest(0, least(${gridSize - 1}, floor(${fraction} * ${gridSize})))::int`;
+
+  const tiles = db
+    .select({
+      x: index(column).as('tile_x'),
+      y: index(row).as('tile_y'),
+    })
+    .from(places)
+    .where(predicate)
+    .as('tiles');
+
+  const match = and(
+    eq(layerTiles.layer, layer),
+    eq(layerTiles.z, z),
+    eq(tiles.x, layerTiles.x),
+    eq(tiles.y, layerTiles.y),
+  );
+
+  const rows = await db
+    .select({
+      x: tiles.x,
+      y: tiles.y,
+      priority: count(),
+      fetchedAt: layerTiles.fetchedAt,
+    })
+    .from(tiles)
+    .leftJoin(layerTiles, match)
+    .groupBy(tiles.x, tiles.y, layerTiles.fetchedAt);
+
+  return rows.map(({x, y, priority, fetchedAt}) => ({
+    tile: {layer, z, x, y},
+    priority,
+    fresh: isFresh(layer, fetchedAt),
+  }));
 }
