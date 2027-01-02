@@ -15,7 +15,7 @@ import {Button} from '@base-ui/react/button';
 import type {MapResult} from '@places/common/contract/place';
 import type {Point} from '@places/common/filter-engine/values/geographic-point';
 import {mapUrlKeys, mapUrlParams} from '@places/common/map-url';
-import {Info, Maximize} from 'lucide-react';
+import {Info, Maximize, TrainFront} from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import {useQueryState, useQueryStates} from 'nuqs';
@@ -208,11 +208,15 @@ function MapImages() {
 }
 
 function MapActions({
+  transit,
+  onToggleTransit,
   canFit,
   onFit,
   onLocate,
   canLocate,
 }: {
+  transit: boolean;
+  onToggleTransit: () => void;
   canFit: boolean;
   onFit: () => void;
   onLocate: () => void;
@@ -268,6 +272,14 @@ function MapActions({
         onClick={onFit}
       >
         <Maximize size={18} />
+      </Button>
+      <Button
+        title="Transit"
+        aria-label="Transit"
+        aria-pressed={transit}
+        onClick={onToggleTransit}
+      >
+        <TrainFront size={18} />
       </Button>
       <details className={styles.attribution}>
         <summary aria-label="Map attribution" title="Map attribution">
@@ -351,6 +363,73 @@ function AreaLayers({mapResult}: Pick<Props, 'mapResult'>) {
   );
 }
 
+function TransitLayers({
+  visible,
+  theme,
+}: {
+  visible: boolean;
+  theme: (typeof mapThemes)[keyof typeof mapThemes];
+}) {
+  const visibility = visible ? 'visible' : 'none';
+  const stations = [
+    '==',
+    ['get', 'kind'],
+    'station',
+  ] satisfies maplibregl.FilterSpecification;
+
+  return (
+    <>
+      <Layer
+        id="transit-rail"
+        source="protomaps"
+        source-layer="roads"
+        type="line"
+        filter={['==', ['get', 'kind'], 'rail']}
+        layout={{visibility, 'line-cap': 'round', 'line-join': 'round'}}
+        paint={{
+          'line-color': '#87919a',
+          'line-opacity': 0.4,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 3],
+        }}
+      />
+      <Layer
+        id="transit-stations"
+        source="protomaps"
+        source-layer="pois"
+        type="circle"
+        filter={stations}
+        layout={{visibility}}
+        paint={{
+          'circle-color': '#fff',
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 2, 15, 4],
+          'circle-stroke-color': theme.label,
+          'circle-stroke-width': 2,
+        }}
+      />
+      <Layer
+        id="transit-labels"
+        source="protomaps"
+        source-layer="pois"
+        type="symbol"
+        filter={stations}
+        layout={{
+          visibility,
+          'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']],
+          'text-font': labelLayout?.['text-font'],
+          'text-size': 12,
+          'text-variable-anchor': ['top', 'bottom', 'left', 'right'],
+          'text-radial-offset': 0.7,
+        }}
+        paint={{
+          'text-color': theme.label,
+          'text-halo-color': theme.halo,
+          'text-halo-width': 1.5,
+        }}
+      />
+    </>
+  );
+}
+
 export function MapView({
   places,
   mapResult,
@@ -367,6 +446,7 @@ export function MapView({
 }: Props) {
   const map = useRef<MapRef>(null);
   const container = useRef<HTMLDivElement>(null);
+  const [transit, setTransit] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const {initialViewState, hasView, saveView} = useMapView(map);
   const [{fitResults, bounds}, setRequest] = useQueryStates(
@@ -558,6 +638,8 @@ export function MapView({
         <MapBounds onBoundsChange={onBoundsChange} />
         <MapImages />
         <MapActions
+          transit={transit}
+          onToggleTransit={() => setTransit(value => !value)}
           canFit={resultsStatus === 'ready' && hasFitTargets(places.length, mapResult)}
           onFit={fit}
           canLocate={Boolean(userLocation)}
@@ -582,6 +664,7 @@ export function MapView({
             />
           </Marker>
         )}
+        <TransitLayers visible={transit} theme={theme} />
         <AreaLayers mapResult={mapResult} />
         {/* MapLibre waits for every glyph in a source tile before drawing its symbols. */}
         <Source id="place-names" type="geojson" data={data}>

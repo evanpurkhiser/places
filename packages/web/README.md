@@ -21,6 +21,8 @@ Select another API with:
 PLACES_API_URL=https://places.prk.network pnpm web
 ```
 
+The train button shows station markers and rail lines.
+
 Pan or zoom to load saved places within the map bounds.
 Enter a filter expression such as `name[coffee]`, `tag[type.cafe]`,
 or `open[@now, for:2h]` in the search box.

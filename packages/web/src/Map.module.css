@@ -64,6 +64,12 @@
   gap: 5px;
   pointer-events: auto;
 
+  > button[aria-pressed='true'] {
+    color: var(--accent);
+    border-color: currentColor;
+    background: color-mix(in srgb, currentColor 12%, var(--surface-raised));
+  }
+
   .locationIcon::before {
     content: none;
   }
