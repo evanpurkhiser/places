@@ -1,16 +1,24 @@
+import {createORPCClient} from '@orpc/client';
+import {RPCLink} from '@orpc/client/fetch';
+import type {Client} from '@places/common/contract';
 import {sql} from 'drizzle-orm';
 import {migrate} from 'drizzle-orm/node-postgres/migrator';
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
-import {setImmediate} from 'node:timers/promises';
+import {setImmediate, setTimeout as delay} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 
 import {createApp} from '../app.ts';
 import {configSchema} from '../config.ts';
-import {layerTiles, users} from '../db/schema.ts';
+import {places, layerTiles, users} from '../db/schema.ts';
 import {testConfig} from '../fixtures/config.ts';
 import {createSelectContext} from '../fixtures/context.ts';
 import {temporaryDatabase} from '../fixtures/database.ts';
+import {startJobs} from '../jobs/index.ts';
+import {registerLayerWorker, layerQueue} from '../jobs/layers.ts';
+import {tileMatch} from '../services/layers.ts';
+
+vi.mock(import('node:timers/promises'), {spy: true});
 
 const testUrl = process.env.TEST_DATABASE_URL;
 
@@ -45,6 +53,73 @@ describe.skipIf(!testUrl)('cached transit routes', () => {
     });
   });
   afterAll(close);
+
+  it('plans distinct tiles and prioritizes the most matching places', async () => {
+    const jobs = await startJobs(url.href);
+    try {
+      const server = createApp({...context, jobs});
+      const link = new RPCLink({
+        origin: 'http://localhost',
+        url: '/rpc',
+        fetch: (url, init) => Promise.resolve(server.fetch(new Request(url, init))),
+      });
+      const client: Client = createORPCClient(link);
+      const place = (name: string, point: string) => ({
+        name,
+        googlePlaceId: name,
+        formattedAddress: name,
+        coordinates: `SRID=4326;POINT(${point})`,
+      });
+      await db
+        .insert(places)
+        .values([
+          place('Tokyo A', '139.767 35.681'),
+          place('Tokyo B', '139.768 35.682'),
+          place('NYC', '-73.994 40.708'),
+          {...place('Deleted', '0 0'), deletedAt: new Date()},
+        ]);
+      await db
+        .insert(layerTiles)
+        .values({layer: 'transit', z: 12, x: 1206, y: 1540, data: Buffer.from('old')});
+
+      const cache = client.layers.cache;
+      await expect(cache({layer: 'transit', dryRun: true})).resolves.toMatchObject({
+        matched: 3,
+        tiles: 2,
+        fresh: 1,
+        wouldQueue: 1,
+        queued: 0,
+      });
+      await expect(jobs.findJobs(layerQueue)).resolves.toHaveLength(0);
+      await expect(cache({query: 'name[NYC]'})).resolves.toMatchObject({
+        matched: 1,
+        queued: 0,
+      });
+      await expect(cache({force: true})).resolves.toMatchObject({queued: 2});
+      await expect(cache({})).resolves.toMatchObject({alreadyQueued: 1, queued: 0});
+      const [first] = await jobs.fetch(layerQueue);
+      expect(first?.data).toEqual({
+        tile: {layer: 'transit', z: 12, x: 3638, y: 1612},
+        force: true,
+      });
+
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({elements: []}));
+      vi.mocked(delay).mockResolvedValueOnce(undefined);
+      await registerLayerWorker(jobs, context);
+      await vi.waitFor(
+        async () => {
+          const [tile] = await db
+            .select()
+            .from(layerTiles)
+            .where(tileMatch({layer: 'transit', z: 12, x: 1206, y: 1540}));
+          expect(tile?.data.byteLength).toBe(0);
+        },
+        {timeout: 5000},
+      );
+    } finally {
+      await jobs.stop();
+    }
+  });
 
   it('keeps concurrent tile requests independent across apps', async () => {
     const stalled = Promise.withResolvers<Response>();

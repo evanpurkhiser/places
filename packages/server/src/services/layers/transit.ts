@@ -29,23 +29,21 @@ function bounds({x, y, z}: Tile) {
 
 async function fetchLines(endpoint: string, tile: Tile) {
   const box = bounds(tile);
-  const url = new URL(endpoint);
 
   // Join colors to local track geometry upstream so long-distance routes
   // only return the ways that intersect this tile.
-  url.searchParams.set(
-    'data',
-    `[out:json][timeout:30];
+  const query = `[out:json][timeout:30];
     way[railway~"^(tram|rail|subway|light_rail|monorail|narrow_gauge)$"](${box})->.tracks;
     rel(bw.tracks)[route~"^(tram|train|subway|light_rail)$"][colour];
     foreach->.r(
       way.tracks(r.r);
       convert track ::id=id(),::geom=geom(),color=r.set(t["colour"]);
       out geom;
-    );`,
-  );
-  const response = await fetch(url, {
-    headers: {'User-Agent': 'PlacesMap/1.0'},
+    );`;
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    body: new URLSearchParams({data: query}),
+    headers: {'User-Agent': 'PlacesMap/1.0 (+https://github.com/evanpurkhiser/places)'},
     signal: AbortSignal.timeout(45_000),
   });
 

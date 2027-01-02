@@ -3,7 +3,7 @@ import {message} from '@optique/core/message';
 import {multiple, optional} from '@optique/core/modifiers';
 import type {InferValue} from '@optique/core/parser';
 import {argument, command, constant, option} from '@optique/core/primitives';
-import {integer, string} from '@optique/core/valueparser';
+import {choice, integer, string} from '@optique/core/valueparser';
 import {zod} from '@optique/zod';
 import {createORPCClient} from '@orpc/client';
 import {RPCLink} from '@orpc/client/fetch';
@@ -17,6 +17,7 @@ import {
   referenceLocation,
 } from '@places/common/contract/place';
 import {tag, tagIcon, tagReference} from '@places/common/contract/tag';
+import {layerName} from '@places/common/layers';
 import {z} from 'zod';
 
 import {serverUrl} from './config.ts';
@@ -179,6 +180,10 @@ const placeQueryOption = option('--query', string({metavar: 'QUERY'}), {
   description: message`Filter places using tags, notes, and boolean expressions.`,
 });
 
+const layerOption = option('--layer', choice(layerName.options, {metavar: 'LAYER'}), {
+  description: message`Layer to cache (transit). Defaults to all layers.`,
+});
+
 const syncQueryOption = option('--query', string({metavar: 'QUERY'}), {
   description: message`Sync only places matching this filter query.`,
 });
@@ -267,6 +272,26 @@ export const parser = merge(
       {
         description: message`List saved places, optionally filtering and sorting the results.`,
       },
+    ),
+    command(
+      'layers',
+      command(
+        'cache',
+        object({
+          action: constant('layers-cache'),
+          layer: optional(layerOption),
+          query: optional(placeQueryOption),
+          referenceLocation: referenceLocationOption,
+          force: option('--force', {
+            description: message`Refresh tiles even when the cache is fresh.`,
+          }),
+          dryRun: option('--dry-run', {
+            description: message`Preview the work without queuing jobs.`,
+          }),
+        }),
+        {description: message`Cache map tiles containing matching saved places.`},
+      ),
+      {description: message`Manage map layers.`},
     ),
     command(
       'sync',
@@ -399,6 +424,14 @@ export function execute(args: CliArguments, client: Client) {
         query: args.query,
         sort: placeSort.parse(args.sort ?? 'recently-saved'),
         referenceLocation: args.referenceLocation,
+      });
+    case 'layers-cache':
+      return client.layers.cache({
+        layer: args.layer,
+        query: args.query,
+        referenceLocation: args.referenceLocation,
+        force: args.force,
+        dryRun: args.dryRun,
       });
     case 'sync':
       return client.places.sync({

@@ -649,6 +649,29 @@ describe('Google Maps search', () => {
   );
 });
 
+it('caches all layers by default and forwards layer and filter options', async () => {
+  const cache = vi.fn();
+  const client = {layers: {cache}} as unknown as Client;
+
+  for (const options of [
+    [],
+    ['--layer=transit', '--query=tag[type.cafe]', '--dry-run', '--force'],
+  ]) {
+    const result = parse(parser, ['layers', 'cache', ...options]);
+    expect(result.success).toBe(true);
+
+    if (result.success) {
+      await execute(result.value, client);
+    }
+  }
+
+  expect(cache.mock.calls).toEqual([
+    [{force: false, dryRun: false}],
+    [{layer: 'transit', query: 'tag[type.cafe]', force: true, dryRun: true}],
+  ]);
+  expect(parse(parser, ['layers', 'cache', '--layer=unknown']).success).toBe(false);
+});
+
 describe('place sync commands', () => {
   it('queues all places or forwards a filter query', async () => {
     const sync = vi
