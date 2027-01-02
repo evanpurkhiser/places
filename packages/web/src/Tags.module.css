@@ -33,6 +33,7 @@
   font-size: 10px;
   overflow-wrap: anywhere;
   -webkit-touch-callout: none;
+  user-select: none;
 
   @media (hover: hover) {
     &:hover {
