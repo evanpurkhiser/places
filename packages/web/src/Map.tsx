@@ -371,6 +371,7 @@ function TransitLayers({
   theme: (typeof mapThemes)[keyof typeof mapThemes];
 }) {
   const visibility = visible ? 'visible' : 'none';
+  const routeZoom = 12;
   const stations = [
     '==',
     ['get', 'kind'],
@@ -392,6 +393,25 @@ function TransitLayers({
           'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 3],
         }}
       />
+      <Source
+        id="transit-routes"
+        type="vector"
+        tiles={[`${window.location.origin}/api/layers/transit/{z}/{x}/{y}`]}
+        minzoom={routeZoom}
+        maxzoom={routeZoom}
+      >
+        <Layer
+          id="transit-colors"
+          beforeId="transit-stations"
+          type="line"
+          source-layer="routes"
+          layout={{visibility, 'line-cap': 'round', 'line-join': 'round'}}
+          paint={{
+            'line-color': ['to-color', ['get', 'color'], '#87919a'],
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.25, 16, 2.5],
+          }}
+        />
+      </Source>
       <Layer
         id="transit-stations"
         source="protomaps"
@@ -630,9 +650,14 @@ export function MapView({
           setLoaded(true);
         }}
         onMoveEnd={({target}) => saveView(target)}
-        onError={() =>
-          setError('The map could not load. Check your connection and WebGL support.')
-        }
+        onError={event => {
+          if ('sourceId' in event && event.sourceId === 'transit-routes') {
+            setError('Some transit routes could not load.');
+            return;
+          }
+
+          setError('The map could not load. Check your connection and WebGL support.');
+        }}
         onIdle={() => setError('')}
       >
         <MapBounds onBoundsChange={onBoundsChange} />
