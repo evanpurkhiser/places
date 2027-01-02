@@ -2,6 +2,7 @@ import {catalogPlace, catalogPlaceTag} from '@places/common/contract/catalog';
 import {expect, it, vi} from 'vitest';
 
 import {createCatalogReader, createTableReader} from './catalog.ts';
+import {tag} from './test-places.ts';
 
 const cafe = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -17,15 +18,6 @@ const cafe = {
 };
 
 const bakery = {...cafe, id: '00000000-0000-4000-8000-000000000002', name: 'Bakery'};
-
-const tag = {
-  id: '00000000-0000-4000-8000-000000000003',
-  name: 'coffee',
-  icon: null,
-  namespaceId: null,
-  description: null,
-  archived: false,
-};
 
 const link = {placeId: cafe.id, tagId: tag.id, note: null};
 
